@@ -42,7 +42,7 @@ Comandos (`e2e` e `simulate` chegam na etapa 2):
 | `src/core/scenario/` | formato, herança e validação dos cenários | executar código vindo de um cenário |
 | `src/core/validators/` | conferir a resposta e inferir `errorType` | conhecer a tela |
 | `src/core/telemetry/` | tipos e agregados de `latencyMs`, `isCorrect`, `skillTag` | gravar dados |
-| `src/storage/` | IndexedDB, exportar e importar JSON | conter regra do jogo |
+| `src/storage/` | IndexedDB, exportar e importar JSON; `localStorage` só para preferências lidas antes da primeira tela | conter regra do jogo |
 | `src/ui/` | telas, teclado, sons, leitura dos temas | calcular pontos ou níveis |
 | `scenarios/`, `themes/`, `locales/` | só arquivos JSON | conter código |
 | `docs/adr/` | decisões explicadas | |
@@ -133,6 +133,10 @@ Ficam em `.agents/skills/`, com uma cópia em `.claude/skills/`. Edite só a pri
 | experimentar uma ideia | `prototype` |
 | programar e testar | `implement`, `tdd`, `property-based-testing` |
 | revisar | `code-review` |
+| desenhar telas | `frontend-design` |
+| escrever e revisar React | `react-best-practices` |
+| revisar telas e acessibilidade | `web-design-guidelines` |
+| avaliar o equilíbrio do jogo | `evaluating-gameplay-balance` |
 | criar ou mudar cenários | `regras-do-jogo` |
 | comparar formas de trabalhar | `experimentos` |
 | escrever para agentes | `writing-for-agents` |

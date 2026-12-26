@@ -82,6 +82,30 @@
       "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
       "license": "CC-BY-SA-4.0",
       "sha256": "dc312863bbc3d72688c4c7f75680805b9a4b3beba24fd22588899ae16e0d391d"
+    },
+    "frontend-design": {
+      "source": "https://github.com/anthropics/skills",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "license": "Apache-2.0",
+      "sha256": "d9b5dbadc27db9adeb1287054911fb853f7032a77c8329af3e0bfc1a7ec05417"
+    },
+    "web-design-guidelines": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "license": "MIT",
+      "sha256": "099293b5ec6521eb4a303e8cfd055d8576f86d35252f92c36c9228e3a50b4fda"
+    },
+    "react-best-practices": {
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "license": "MIT",
+      "sha256": "0b3011704eab6c24ca02f6f4dda97db7569ac43df46ca087003ec7a8369c749b"
+    },
+    "evaluating-gameplay-balance": {
+      "source": "https://github.com/abagames/agentic-gamedev-skills",
+      "commit": "85d072d6237d8b4531fcdb31ca6fe3d413d11200",
+      "license": "MIT",
+      "sha256": "23c12d8fcdad624f767bfedfdec3a1e47daf576447c1533b04a5d93032e739e4"
     }
   }
 }
