@@ -47,6 +47,8 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 
 Resultado sempre inteiro e maior que zero. Divisão sempre exata.
 
+Uma soma é `carry` quando alguma coluna chega a 10, mesmo que seja só a primeira, como em 72 + 65. Nos outros casos, é `no_carry`. Assim, toda soma de dois números de dois ou de três algarismos cabe em um nível.
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |

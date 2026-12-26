@@ -68,27 +68,21 @@ describe('the levels of addition', () => {
     expect(sample(skill).filter((question) => carries(question) === 0)).toEqual([]);
   });
 
-  it('add_carry_2d carries from the units, so the tens change', () => {
-    const wrong = sample('add_carry_2d').filter(({ prompt }) => (prompt.left % 10) + (prompt.right % 10) < 10);
-    expect(wrong).toEqual([]);
+  // docs/adr/0005: no sum is left out, 72 + 65 included.
+  it('the two levels of 2 digits reach all the 8100 pairs, each in one level', () => {
+    const [without, withCarry] = (['add_no_carry_2d', 'add_carry_2d'] as const).map(
+      (skill) => new Set(take(150_000, questionList(skill, 'all')).map(({ prompt }) => `${prompt.left}+${prompt.right}`)),
+    );
+    expect(without?.size).toBe(1980);
+    expect(withCarry?.size).toBe(6120);
+    expect(new Set([...(without ?? []), ...(withCarry ?? [])]).size).toBe(8100);
   });
 
-  it('add_carry_3d carries from the units, from the tens and from both', () => {
-    const places = sample('add_carry_3d').map(({ prompt: { left, right } }) => {
-      const units = (left % 10) + (right % 10) >= 10;
-      const tens = (left % 100) + (right % 100) >= 100;
-      return [units && 'units', tens && 'tens'].filter(Boolean).join(' and ');
-    });
-    expect(new Set(places)).toEqual(new Set(['units', 'tens', 'units and tens']));
-  });
-
-  // docs/adr/0005: the first column is free, so 85 + 47 has a place too.
-  it.each<[AdditionSkill, number[]]>([
-    ['add_carry_2d', [2, 3]],
-    ['add_carry_3d', [3, 4]],
-  ])('%s gives results of %j digits', (skill, lengths) => {
-    const found = new Set(sample(skill).map(({ answerSpec }) => String(answerSpec.value).length));
-    expect([...found].sort()).toEqual(lengths);
+  it('add_carry_3d carries from every combination of columns', () => {
+    const places = sample('add_carry_3d').map(({ prompt: { left, right } }) =>
+      [10, 100, 1000].filter((place) => (left % place) + (right % place) >= place).join(' '),
+    );
+    expect(new Set(places)).toEqual(new Set(['10', '100', '1000', '10 100', '10 1000', '100 1000', '10 100 1000']));
   });
 
   it('add_1d reaches every pair of digits', () => {
@@ -106,9 +100,9 @@ describe('the lists of engine version 1', () => {
     ['add_1d', '1 + 3 = 4, 1 + 9 = 10, 2 + 7 = 9, 3 + 8 = 11'],
     ['add_2d_1d', '81 + 6 = 87, 94 + 8 = 102, 19 + 9 = 28, 32 + 9 = 41'],
     ['add_no_carry_2d', '51 + 47 = 98, 64 + 21 = 85, 10 + 16 = 26, 47 + 20 = 67'],
-    ['add_carry_2d', '33 + 49 = 82, 33 + 19 = 52, 16 + 78 = 94, 19 + 21 = 40'],
+    ['add_carry_2d', '48 + 74 = 122, 36 + 48 = 84, 16 + 28 = 44, 45 + 25 = 70'],
     ['add_no_carry_3d', '214 + 115 = 329, 513 + 362 = 875, 263 + 504 = 767, 374 + 205 = 579'],
-    ['add_carry_3d', '443 + 174 = 617, 477 + 503 = 980, 831 + 384 = 1215, 988 + 206 = 1194'],
+    ['add_carry_3d', '909 + 171 = 1080, 377 + 803 = 1180, 398 + 443 = 841, 888 + 496 = 1384'],
   ])('%s starts with %s', (skill, expected) => {
     const shown = take(4, questionList(skill, 'carry-one')).map(
       ({ prompt, answerSpec }) => `${prompt.left} + ${prompt.right} = ${answerSpec.value}`,

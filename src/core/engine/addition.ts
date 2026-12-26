@@ -8,33 +8,37 @@ export interface Operands {
   right: number;
 }
 
-/** Whether a column must carry the one, must not, or may do either. */
-type Carry = 'carry' | 'no_carry' | 'either';
+type Column = 'carry' | 'no_carry';
+
+// Units first. Every way to carry at least once, so no sum is left out.
+const carrying2d: Column[][] = [
+  ['carry', 'no_carry'],
+  ['no_carry', 'carry'],
+  ['carry', 'carry'],
+];
+const carrying3d: Column[][] = [
+  ...carrying2d.flatMap((lower): Column[][] => [
+    [...lower, 'no_carry'],
+    [...lower, 'carry'],
+  ]),
+  ['no_carry', 'no_carry', 'carry'],
+];
 
 /** Draws the two numbers of a sum. A new `add_` skill does not compile until it is here. */
 export const additions: Record<AdditionSkill, (random: Random) => Operands> = {
   add_1d: (random) => ({ left: random.int(1, 9), right: random.int(1, 9) }),
   add_2d_1d: (random) => ({ left: random.int(10, 99), right: random.int(1, 9) }),
   add_no_carry_2d: (random) => fromColumns(random, ['no_carry', 'no_carry']),
-  // The leading column may carry too, but never alone: 72 + 65 changes no other digit.
-  add_carry_2d: (random) => fromColumns(random, ['carry', 'either']),
+  add_carry_2d: (random) => fromColumns(random, random.pick(carrying2d)),
   add_no_carry_3d: (random) => fromColumns(random, ['no_carry', 'no_carry', 'no_carry']),
-  add_carry_3d: (random) =>
-    fromColumns(
-      random,
-      random.pick<Carry[]>([
-        ['carry', 'no_carry', 'either'],
-        ['no_carry', 'carry', 'either'],
-        ['carry', 'carry', 'either'],
-      ]),
-    ),
+  add_carry_3d: (random) => fromColumns(random, random.pick(carrying3d)),
 };
 
 const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const digitPairs = digits.flatMap((left) => digits.map((right) => ({ left, right })));
 
 /** Builds both numbers digit by digit, from the units up, choosing only among pairs that fit. */
-function fromColumns(random: Random, columns: readonly Carry[]): Operands {
+function fromColumns(random: Random, columns: readonly Column[]): Operands {
   const total = { left: 0, right: 0 };
   let place = 1;
   let carried = 0;
@@ -45,7 +49,7 @@ function fromColumns(random: Random, columns: readonly Carry[]): Operands {
       digitPairs.filter(
         (option) =>
           Math.min(option.left, option.right) >= smallest &&
-          (wanted === 'either' || carriesWith(option) === (wanted === 'carry')),
+          carriesWith(option) === (wanted === 'carry'),
       ),
     );
     total.left += pair.left * place;
