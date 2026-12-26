@@ -39,6 +39,11 @@ export function readRecord({ id, version, fingerprint }: RulesVersion): Promise<
   });
 }
 
+/** False on a device that never kept a run. */
+export function hasRuns(): Promise<boolean> {
+  return transact('readonly', async ({ store }) => (await resultOf(store.count())) > 0);
+}
+
 /** Every run in one file. `today` only names it. */
 export async function exportRuns(today: Date): Promise<{ name: string; text: string }> {
   const runs = await transact('readonly', ({ store }) => resultOf<StoredRun[]>(store.getAll()));
