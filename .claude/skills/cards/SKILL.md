@@ -13,7 +13,7 @@ O card manda no trabalho: ele diz o que fazer, qual skill usar em cada passo e q
 
 1. Atualize os dois repositórios: `git pull` e `git -C ../carry-one-cards pull`.
 2. Leia `../carry-one-cards/BOARD.md` e pegue o primeiro card `ready`, ou o que a pessoa pediu.
-3. Abra o card e cada card em `depends_on`. Todos precisam estar em `done`.
+3. Abra o card e cada card em `depends_on`. Todos precisam estar em `done`, ou em `review` quando só falta Rafael olhar.
 4. Se `needs_ok` for `true`, procure em "Registro" o sim de Rafael com data. Sem ele, pergunte e espere.
 
 Pronto quando você consegue dizer em uma frase o que o card entrega.
@@ -22,7 +22,7 @@ Pronto quando você consegue dizer em uma frase o que o card entrega.
 
 1. Mude `status` para `doing`, preencha `owner` e `updated`, e envie: `git -C ../carry-one-cards add -A`, `git -C ../carry-one-cards commit -m "<mensagem>"` e `git -C ../carry-one-cards push`.
 2. Se o push falhar porque outro agente mudou o card, atualize e escolha outro. Nunca force.
-3. Abra o registro: `node ../carry-one-cards/tools/record.mjs start CO-NNN --agent <agente> --model <modelo> --effort <esforço>`. Escreva `desconhecido` no que você não souber.
+3. Abra o registro: `node ../carry-one-cards/tools/record.mjs start CO-NNN --agent <agente> --model <modelo> --effort <esforço>`. Escreva `desconhecido` no que você não souber. Se o código está em outra pasta, como a de um worktree, ponha `CARRY_ONE_DIR=<pasta>` antes de cada comando do `record.mjs`.
 
 Pronto quando o push passou e o registro existe.
 
@@ -58,7 +58,13 @@ Se um passo não serve para o card, escreva o motivo em "Registro" em vez de pul
 
 ## Passar adiante
 
-Parou no meio? Rode o `finish` com `--result stopped`, volte `status` para `ready`, limpe `owner` e escreva em "Próximo passo" uma frase que outro agente siga sem perguntar. Diga também o que você tentou e não funcionou.
+Parou no meio? Rode o `finish` com `--result stopped`, volte `status` para `ready`, limpe `owner` e escreva em "Próximo passo" uma frase que outro agente siga sem perguntar. Diga também:
+
+- o que você tentou e não funcionou;
+- o último commit, o branch e a pasta, porque trabalho não enviado só existe nela;
+- o que ainda não foi testado.
+
+Depois atualize `BOARD.md` e `journal/`, e envie o `carry-one-cards`.
 
 ## Achou um defeito em um card já fechado
 

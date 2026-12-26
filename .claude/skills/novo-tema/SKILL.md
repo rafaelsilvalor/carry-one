@@ -47,6 +47,7 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 ### Tipografia
 
 - `text` é a fonte dos textos, e `display`, a da conta, do título e dos destaques.
+- `weight` é um número inteiro de 100 a 900: 400 é o normal e 700, o negrito.
 - `family` é uma lista por ordem de preferência. O jogo não baixa fontes: vale a primeira que existir no aparelho.
 - A olho: termine cada lista com uma genérica, como `system-ui`, `sans-serif`, `serif` ou `monospace`, e ponha antes só fontes comuns em computador e celular. Prefira as que têm algarismos de mesma largura, para o placar não tremer, e de mesma altura, para a conta ficar alinhada: Georgia, por exemplo, desce o 3 e o 9.
 
