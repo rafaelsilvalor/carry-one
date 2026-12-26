@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+.DS_Store
+.scratch/
+# Exports from the game hold training data. Never commit them.
+*.carryone.json
