@@ -8,8 +8,10 @@ export type SkillTag =
   | 'add_carry_3d'
   | 'sub_1d'
   | 'sub_2d_1d'
+  | 'sub_3d_1d'
   | 'sub_no_borrow_2d'
   | 'sub_borrow_2d'
+  | 'sub_3d_2d'
   | 'sub_no_borrow_3d'
   | 'sub_borrow_round'
   | 'sub_borrow_3d';

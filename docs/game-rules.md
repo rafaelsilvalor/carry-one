@@ -49,10 +49,12 @@ Resultado sempre inteiro e maior que zero. Divisão sempre exata.
 
 Uma soma é `carry` quando alguma coluna chega a 10, mesmo que seja só a primeira, como em 72 + 65. Nos outros casos, é `no_carry`. Assim, toda soma de dois números de dois ou de três algarismos cabe em um nível.
 
+Uma subtração é `borrow` quando alguma coluna precisa de empréstimo, e `no_borrow` nos outros casos. `sub_borrow_round` parte de uma centena inteira. `sub_1d` desfaz uma soma de `add_1d`, e por isso vai até 18 − 9. Níveis com dois tamanhos no nome, como `sub_3d_2d`, misturam contas com e sem empréstimo.
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |
-| Subtração | `sub_1d` 13 − 7, `sub_2d_1d` 52 − 7, `sub_no_borrow_2d` 78 − 35, `sub_borrow_2d` 72 − 38, `sub_no_borrow_3d` 785 − 342, `sub_borrow_round` 300 − 148, `sub_borrow_3d` 523 − 187 | 2 |
+| Subtração | `sub_1d` 13 − 7, `sub_2d_1d` 52 − 7, `sub_3d_1d` 523 − 7, `sub_no_borrow_2d` 78 − 35, `sub_borrow_2d` 72 − 38, `sub_3d_2d` 523 − 87, `sub_no_borrow_3d` 785 − 342, `sub_borrow_round` 300 − 148, `sub_borrow_3d` 523 − 187 | 2 |
 | Tabuada | `mul_table_2_5` 4 × 7, `mul_table_6_9` 7 × 8, `mul_table_10_12` 12 × 7 | 3 |
 | Multiplicação | `mul_2d_1d` 34 × 6, `mul_near_base_2d` 49 × 21, `mul_2d_2d` 43 × 27 | 3 |
 | Divisão | `div_table` 56 ÷ 8, `div_exact_2d_1d` 84 ÷ 6, `div_exact_3d_1d` 318 ÷ 6 | 3 |

@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AdditionSkill } from '../src/core/engine/addition';
-import type { Question } from '../src/core/engine/question';
+import type { Question, SkillTag } from '../src/core/engine/question';
 import { engineVersion, questionList } from '../src/core/engine/questionList';
-
-/** The seed is the whole input, so each property runs over hundreds of them. */
-const seeds = Array.from({ length: 300 }, (_, i) => `seed-${i}`);
-
-function take(count: number, list: Iterator<Question, never>): Question[] {
-  return Array.from({ length: count }, () => list.next().value);
-}
-
-/** The questions of a skill over every seed. */
-function sample(skill: AdditionSkill): Question[] {
-  return seeds.flatMap((seed) => take(10, questionList(skill, seed)));
-}
+import { sample, seeds, take } from './samples';
 
 function digitSum(value: number): number {
   return [...String(value)].reduce((sum, digit) => sum + Number(digit), 0);
@@ -96,16 +85,25 @@ describe('the lists of engine version 1', () => {
     expect(engineVersion).toBe(1);
   });
 
-  it.each<[AdditionSkill, string]>([
+  it.each<[SkillTag, string]>([
     ['add_1d', '1 + 3 = 4, 1 + 9 = 10, 2 + 7 = 9, 3 + 8 = 11'],
     ['add_2d_1d', '81 + 6 = 87, 94 + 8 = 102, 19 + 9 = 28, 32 + 9 = 41'],
     ['add_no_carry_2d', '51 + 47 = 98, 64 + 21 = 85, 10 + 16 = 26, 47 + 20 = 67'],
     ['add_carry_2d', '48 + 74 = 122, 36 + 48 = 84, 16 + 28 = 44, 45 + 25 = 70'],
     ['add_no_carry_3d', '214 + 115 = 329, 513 + 362 = 875, 263 + 504 = 767, 374 + 205 = 579'],
     ['add_carry_3d', '909 + 171 = 1080, 377 + 803 = 1180, 398 + 443 = 841, 888 + 496 = 1384'],
+    ['sub_1d', '3 - 1 = 2, 13 - 5 = 8, 13 - 7 = 6, 5 - 1 = 4'],
+    ['sub_2d_1d', '26 - 7 = 19, 23 - 2 = 21, 31 - 5 = 26, 18 - 1 = 17'],
+    ['sub_3d_1d', '226 - 8 = 218, 530 - 5 = 525, 163 - 2 = 161, 133 - 1 = 132'],
+    ['sub_no_borrow_2d', '33 - 31 = 2, 95 - 63 = 32, 78 - 73 = 5, 98 - 33 = 65'],
+    ['sub_borrow_2d', '93 - 65 = 28, 30 - 17 = 13, 47 - 28 = 19, 80 - 16 = 64'],
+    ['sub_3d_2d', '966 - 36 = 930, 670 - 79 = 591, 621 - 10 = 611, 596 - 21 = 575'],
+    ['sub_no_borrow_3d', '978 - 440 = 538, 786 - 400 = 386, 771 - 730 = 41, 594 - 493 = 101'],
+    ['sub_borrow_round', '400 - 281 = 119, 500 - 337 = 163, 700 - 374 = 326, 900 - 835 = 65'],
+    ['sub_borrow_3d', '942 - 649 = 293, 719 - 382 = 337, 703 - 427 = 276, 350 - 203 = 147'],
   ])('%s starts with %s', (skill, expected) => {
     const shown = take(4, questionList(skill, 'carry-one')).map(
-      ({ prompt, answerSpec }) => `${prompt.left} + ${prompt.right} = ${answerSpec.value}`,
+      ({ prompt, answerSpec }) => `${prompt.left} ${prompt.operator === 'add' ? '+' : '-'} ${prompt.right} = ${answerSpec.value}`,
     );
     expect(shown.join(', ')).toBe(expected);
   });
