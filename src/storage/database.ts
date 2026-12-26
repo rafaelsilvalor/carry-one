@@ -1,0 +1,98 @@
+// Named after the game because GitHub Pages serves other projects from the same origin.
+const databaseName = 'carry-one';
+const storeName = 'runs';
+const indexName = 'by_rules_and_total';
+
+/** What the screen can explain. `blocked` is a browser that denies storage, `full` is no space left. */
+export type StorageFailure = 'blocked' | 'full' | 'failed';
+
+export class StorageError extends Error {
+  override name = 'StorageError';
+
+  constructor(
+    readonly reason: StorageFailure,
+    cause: unknown,
+  ) {
+    super(`Storage ${reason}`, { cause });
+  }
+}
+
+/** The runs, and the same runs in order of scenario id, version, fingerprint, engine version and total. */
+export interface Runs {
+  store: IDBObjectStore;
+  byRulesAndTotal: IDBIndex;
+}
+
+/**
+ * Everything `work` does is kept, or nothing is. It resolves only once the data is on the disk, and
+ * rejects with a `StorageError`. `work` may only wait for requests: the transaction closes otherwise.
+ */
+export async function transact<T>(mode: 'readonly' | 'readwrite', work: (runs: Runs) => Promise<T>): Promise<T> {
+  try {
+    const database = await open();
+    try {
+      return await within(database.transaction(storeName, mode, { durability: 'strict' }), work);
+    } finally {
+      // An open connection would stop another tab from upgrading the database.
+      database.close();
+    }
+  } catch (error) {
+    throw new StorageError(failureOf(error), error);
+  }
+}
+
+export function resultOf<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function open(): Promise<IDBDatabase> {
+  if (typeof indexedDB === 'undefined') throw new DOMException('No IndexedDB', 'SecurityError');
+  const request = indexedDB.open(databaseName, 1);
+  request.onupgradeneeded = () => {
+    const rules = ['scenario.id', 'scenario.version', 'scenario.fingerprint', 'engineVersion', 'total'];
+    request.result
+      .createObjectStore(storeName, { keyPath: 'id' })
+      .createIndex(indexName, rules.map((field) => `result.${field}`));
+  };
+  return resultOf(request);
+}
+
+async function within<T>(transaction: IDBTransaction, work: (runs: Runs) => Promise<T>): Promise<T> {
+  const finished = new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error);
+  });
+  // It is awaited below only when the work succeeds.
+  finished.catch(() => undefined);
+  try {
+    const store = transaction.objectStore(storeName);
+    const value = await work({ store, byRulesAndTotal: store.index(indexName) });
+    await finished;
+    return value;
+  } catch (error) {
+    // Without space, the request fails with a vague AbortError and the transaction knows why.
+    const cause = transaction.error ?? error;
+    try {
+      transaction.abort();
+    } catch {
+      // It had already ended.
+    }
+    throw cause;
+  }
+}
+
+function failureOf(error: unknown): StorageFailure {
+  switch (error instanceof Error ? error.name : '') {
+    case 'QuotaExceededError':
+      return 'full';
+    // Firefox answers InvalidStateError where it does not allow IndexedDB.
+    case 'SecurityError':
+    case 'InvalidStateError':
+      return 'blocked';
+    default:
+      return 'failed';
+  }
+}
