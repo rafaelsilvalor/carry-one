@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import './ui/base.css';
+import './ui/fonts/fonts.css';
 import { catalogs } from './ui/i18n/catalogs';
 import { I18nProvider } from './ui/i18n/I18nProvider';
 import { PSEUDO_LOCALE, withPseudoLocale } from './ui/i18n/pseudoLocale';

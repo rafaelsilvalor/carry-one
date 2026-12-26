@@ -15,7 +15,7 @@
   },
   "typography": {
     "text": { "family": ["system-ui", "sans-serif"], "weight": 400 },
-    "display": { "family": ["system-ui", "sans-serif"], "weight": 600 }
+    "display": { "family": ["Big Shoulders Display", "system-ui", "sans-serif"], "weight": 800 }
   },
   "sounds": {
     "hit": [

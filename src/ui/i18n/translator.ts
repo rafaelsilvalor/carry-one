@@ -15,6 +15,8 @@ export interface Translator {
   text(key: MessageKey, values?: Message['values']): string;
   /** For what the core returns. */
   message(message: Message): string;
+  /** For a number without a sentence around it. */
+  number(value: number): string;
 }
 
 const baseOf = (locale: string) => locale.split('-')[0];
@@ -38,7 +40,7 @@ export function createTranslator(catalogs: Catalogs, locale: string): Translator
       return value === undefined ? placeholder : numbers.format(value);
     });
   };
-  return { locale, message, text: (key, values = {}) => message({ key, values }) };
+  return { locale, message, number: (value) => numbers.format(value), text: (key, values = {}) => message({ key, values }) };
 }
 
 /** The languages for the picker. Each one brings its own name in its file. */

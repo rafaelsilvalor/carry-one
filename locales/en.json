@@ -1,7 +1,27 @@
 {
   "app.name": "CarryOne",
+  "end.again": "Play again",
+  "end.total": "Points: {points}",
   "language.label": "Language",
   "language.name": "English",
   "prompt.add": "{left} + {right}",
-  "prompt.subtract": "{left} − {right}"
+  "prompt.subtract": "{left} − {right}",
+  "run.answer": "Your answer",
+  "run.confirm": "OK",
+  "run.erase": "Erase",
+  "run.gain": "+{points}",
+  "run.inARow": "{streak} in a row",
+  "run.keypad": "Number keys",
+  "run.leave": "Leave the run",
+  "run.leaveQuestion": "Leave the run?",
+  "run.leaveWarning": "A run left in the middle does not count for the record. The clock does not stop while you decide.",
+  "run.mistakesLeft": "Mistakes left",
+  "run.points": "Points",
+  "run.rungUp": "Rung {rung}",
+  "run.saidHit": "Right. +{points}",
+  "run.saidMiss": "Wrong. The answer is {answer}",
+  "run.stay": "Keep playing",
+  "run.streak": "Streak",
+  "run.typed": "You typed",
+  "start.play": "Play"
 }

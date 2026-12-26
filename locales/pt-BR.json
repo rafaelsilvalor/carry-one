@@ -1,7 +1,27 @@
 {
   "app.name": "CarryOne",
+  "end.again": "Jogar de novo",
+  "end.total": "Pontos: {points}",
   "language.label": "Idioma",
   "language.name": "Português (Brasil)",
   "prompt.add": "{left} + {right}",
-  "prompt.subtract": "{left} − {right}"
+  "prompt.subtract": "{left} − {right}",
+  "run.answer": "Sua resposta",
+  "run.confirm": "OK",
+  "run.erase": "Apagar",
+  "run.gain": "+{points}",
+  "run.inARow": "{streak} seguidas",
+  "run.keypad": "Teclado numérico",
+  "run.leave": "Sair da run",
+  "run.leaveQuestion": "Sair da run?",
+  "run.leaveWarning": "Uma run encerrada no meio não vale recorde. O tempo não para enquanto você decide.",
+  "run.mistakesLeft": "Erros restantes",
+  "run.points": "Pontos",
+  "run.rungUp": "Degrau {rung}",
+  "run.saidHit": "Certo. +{points}",
+  "run.saidMiss": "Errado. A resposta é {answer}",
+  "run.stay": "Continuar jogando",
+  "run.streak": "Sequência",
+  "run.typed": "Você digitou",
+  "start.play": "Jogar"
 }

@@ -1,0 +1,306 @@
+/*
+ * One line, a huge question and almost nothing else. While the person calculates, only the digits
+ * of the answer change, inside cells that already have their place.
+ */
+.run {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  /* Another theme can have a wider font: its digits shrink to the width that these sizes expect. */
+  font-size-adjust: ch-width 0.4735;
+  line-height: 1.02;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.run p {
+  margin: 0;
+}
+
+.run i {
+  display: inline-block;
+  width: 1ch;
+  font-style: normal;
+  text-align: center;
+}
+
+.run svg {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.run button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.run button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The corners */
+.run-corner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  padding: 12px 0 0 16px;
+  color: var(--color-muted);
+  font-size: 1.125rem;
+}
+
+.run-points {
+  grid-area: 1 / 2;
+}
+
+.run-mistakes {
+  grid-column: 1 / -1;
+}
+
+.run-leave {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: var(--color-muted);
+}
+
+/* The points and the streak only stand out between one question and the next. */
+.run[data-moment='hit'] :is(.run-points, .run-streak) {
+  color: var(--color-hit);
+}
+
+.run[data-moment='miss'] .run-mistakes {
+  color: var(--color-miss);
+}
+
+/* The question */
+.run-stage {
+  --size: min(36cqh, 24cqw);
+  grid-column: 1 / -1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  container-type: size;
+  white-space: nowrap;
+}
+
+.run-question,
+.run-answer {
+  font-size: var(--size);
+}
+
+.run-answer {
+  display: flex;
+  border-bottom: max(4px, 0.03em) solid var(--color-line);
+}
+
+.run-answer i {
+  height: 1.02em;
+}
+
+.run-note {
+  height: 1.3em;
+  padding-top: 0.2em;
+  font-size: max(18px, var(--size) * 0.32);
+}
+
+.run[data-moment='hit'] :is(.run-answer, .run-note) {
+  color: var(--color-hit);
+  border-color: var(--color-hit);
+}
+
+.run[data-moment='hit'] .run-note {
+  animation: run-rise 0.2s ease-out;
+}
+
+.run-answer .run-wrong {
+  background: var(--color-miss);
+  color: var(--color-ink);
+}
+
+.run[data-moment='miss'] .run-note {
+  color: var(--color-miss);
+}
+
+/* The keys */
+.run-keys {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  padding-top: 1px;
+  background: var(--color-surface);
+}
+
+.run-keys button {
+  min-width: 0;
+  height: 54px;
+  padding: 0;
+  background: var(--color-bg);
+  font-size: 1.75rem;
+}
+
+.run-keys button:active {
+  background: var(--color-surface);
+}
+
+/* The whole screen, over everything. Taps go through it, to the key that skips it. */
+.run-shout {
+  --tone: var(--color-streak);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.2em;
+  container-type: size;
+  background: var(--tone);
+  color: var(--color-ink);
+  font-size: clamp(1.5rem, 7vmin, 4rem);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: run-cover 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.run[data-moment='rung'] .run-shout {
+  --tone: var(--color-rung);
+}
+
+.run-shout strong {
+  font-size: min(190cqw / var(--length), 56cqh);
+  font-weight: inherit;
+  /* Room for the tail of a g. */
+  line-height: 1.25;
+  animation: run-slam 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+/* Leaving */
+.run-leaving {
+  width: min(26rem, 100vw - 2rem);
+  padding: 1.25rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 2px solid var(--color-line);
+  font-family: var(--font-text);
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+  line-height: 1.4;
+}
+
+.run-leaving::backdrop {
+  background: var(--color-bg);
+  opacity: 0.8;
+}
+
+.run-leaving h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: var(--font-display-weight);
+  line-height: 1.1;
+}
+
+.run-leaving div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.run .run-leaving button {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+}
+
+/* Wide enough for one row of twelve keys: a phone on its side, a tablet or a computer. */
+@media (min-width: 560px) {
+  .run-corner {
+    grid-template-columns: auto auto 1fr;
+    column-gap: 32px;
+  }
+
+  .run-points {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+
+  .run-mistakes {
+    grid-column: 2;
+  }
+
+  .run-keys {
+    grid-template-columns: repeat(12, 1fr);
+  }
+
+  /* The zero comes after the nine. */
+  .run-zero {
+    order: 1;
+  }
+
+  .run-erase {
+    order: 2;
+  }
+
+  .run-confirm {
+    order: 3;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 600px) {
+  .run-corner {
+    padding: 18px 8px 0 28px;
+    font-size: 1.5rem;
+  }
+
+  .run-leave {
+    width: 64px;
+    height: 64px;
+    font-size: 1.25rem;
+  }
+
+  .run-keys button {
+    height: 72px;
+    font-size: 2.125rem;
+  }
+}
+
+/* Every animation has only a start, which the theme can bring closer to the end: 0 has no motion. */
+@keyframes run-rise {
+  from {
+    transform: translateY(calc(var(--effect-intensity) * 0.5em));
+  }
+}
+
+@keyframes run-cover {
+  from {
+    clip-path: inset(calc(var(--effect-intensity) * 100%) 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes run-slam {
+  from {
+    transform: scale(calc(1 - var(--effect-intensity) * 0.6));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run * {
+    animation: none !important;
+  }
+}

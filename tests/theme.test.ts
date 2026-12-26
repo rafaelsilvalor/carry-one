@@ -193,4 +193,13 @@ describe('applying a theme', () => {
     expect(looks.length).toBeGreaterThan(5);
     for (const [line, value] of looks) expect(value, line).toMatch(/var\(--/);
   });
+  it('is the only source of colors and fonts for the run screen', () => {
+    const css = readFileSync(new URL('../src/ui/run/run.css', import.meta.url), 'utf8');
+    const used = [...css.matchAll(/var\((--(?:color|font|effect)-[\w-]+)\)/g)].map(([, name]) => name);
+    expect(used.length).toBeGreaterThan(5);
+    expect(Object.keys(pageWith(mix))).toEqual(expect.arrayContaining(used));
+    const looks = [...css.matchAll(/^\s*(?:color|background|border-color|font-family):(.*);/gm)];
+    for (const [line, value] of looks) expect(value, line).toMatch(/var\(--|none/);
+    expect(css).not.toMatch(/#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\(/i);
+  });
 });

@@ -29,6 +29,10 @@ describe('createTranslator', () => {
     expect(createTranslator(catalogs, 'en').message(subtraction)).toBe('12,345 \u2212 678');
   });
 
+  it('writes a number alone as the language does', () => {
+    expect(createTranslator(catalogs, 'pt-BR').number(12345)).toBe('12.345');
+  });
+
   it('uses English when the language lacks the text', () => {
     const partial = { en: { 'language.label': 'Language' }, es: {} };
     expect(createTranslator(partial, 'es').text('language.label')).toBe('Language');
