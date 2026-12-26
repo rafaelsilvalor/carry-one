@@ -137,6 +137,7 @@ Ficam em `.agents/skills/`, com uma cópia em `.claude/skills/`. Edite só a pri
 | escrever e revisar React | `react-best-practices` |
 | revisar telas e acessibilidade | `web-design-guidelines` |
 | avaliar o equilíbrio do jogo | `evaluating-gameplay-balance` |
+| criar ou mudar um nível de conta | `nova-habilidade` |
 | criar ou mudar cenários | `regras-do-jogo` |
 | comparar formas de trabalhar | `experimentos` |
 | escrever para agentes | `writing-for-agents` |
