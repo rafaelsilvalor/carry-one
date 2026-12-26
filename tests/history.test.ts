@@ -1,4 +1,4 @@
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
@@ -19,7 +19,10 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { storage: { persist } });
   persist.mockReset().mockResolvedValue(false);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const runWith = (hits: number) => play(scenario, 'ana', (answered) => answered < hits) as EndedClimb;
 
@@ -32,6 +35,13 @@ function keep(run: EndedClimb): Keeping {
 async function stored() {
   const { text } = await exportRuns(new Date());
   return (JSON.parse(text) as { runs: { id: string; endedAt: number }[] }).runs;
+}
+
+/** Everything can be read, but nothing fits. */
+function fillStorage() {
+  return vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => {
+    throw new DOMException('', 'QuotaExceededError');
+  });
 }
 
 const file = (text: string) => ({ text: () => Promise.resolve(text) });
@@ -69,6 +79,50 @@ describe('keeping a run', () => {
     expect(await stored()).toHaveLength(1);
   });
 
+  it('keeps the record it has read when saving fails, also while trying again', async () => {
+    const first = runWith(5);
+    await keep(first).kept;
+    const full = fillStorage();
+    const failed = keep(runWith(7));
+    const known = { record: first.result.total };
+    expect(await failed.kept).toMatchObject({ ...known, failure: 'full' });
+    const working = indexedDB;
+    vi.stubGlobal('indexedDB', undefined);
+    const again = failed.retry();
+    expect(await again.kept).toMatchObject({ ...known, failure: 'blocked' });
+    vi.stubGlobal('indexedDB', working);
+    full.mockRestore();
+    expect(await again.retry().kept).toMatchObject({ ...known, failure: null });
+  });
+
+  it('saves a run that failed before, together with the next one', async () => {
+    const full = fillStorage();
+    const lost = runWith(7);
+    expect(await keep(lost).kept).toMatchObject({ failure: 'full' });
+    full.mockRestore();
+    expect(await keep(runWith(5)).kept).toMatchObject({ record: lost.result.total, failure: null });
+    expect(await stored()).toHaveLength(2);
+  });
+
+  it('counts no record in a run without points', async () => {
+    await keep(runWith(0)).kept;
+    expect(await keep(runWith(5)).kept).toMatchObject({ record: null });
+  });
+
+  it('warns of nothing when the run was not even saved', async () => {
+    const full = fillStorage();
+    const failed = keep(runWith(5));
+    expect(await failed.mayLose).toBe(false);
+    expect(persist).not.toHaveBeenCalled();
+    full.mockRestore();
+    expect(await failed.retry().mayLose).toBe(true);
+  });
+
+  it('warns when the browser cannot promise anything', async () => {
+    vi.stubGlobal('navigator', {});
+    expect(await keep(runWith(5)).mayLose).toBe(true);
+  });
+
   it('asks the browser to keep the data only after the first run', async () => {
     expect(await keep(runWith(5)).mayLose).toBe(true);
     expect(await keep(runWith(6)).mayLose).toBe(false);
@@ -99,17 +153,29 @@ describe('the report of an import', () => {
     ['another version', '{"schema":2,"runs":[]}', 'history.otherSchema'],
     ['a broken run', '{"schema":1,"runs":[{}]}', 'history.invalid'],
   ])('refuses %s in plain words', async (_name, text, reason) => {
-    expect(keys(await importHistory(file(text)))).toEqual(['history.importFailed', reason]);
+    expect(keys((await importHistory(file(text))).report)).toEqual(['history.importFailed', reason]);
   });
 
   it('refuses a file that cannot be read', async () => {
     const gone = { text: () => Promise.reject(new DOMException('Gone', 'NotReadableError')) };
-    expect(keys(await importHistory(gone))).toEqual(['history.importFailed', 'history.notJson']);
+    expect(keys((await importHistory(gone)).report)).toEqual(['history.importFailed', 'history.notJson']);
   });
 
   it('says that the storage is the problem', async () => {
     vi.stubGlobal('indexedDB', undefined);
-    expect(keys(await importHistory(file('{"schema":1,"runs":[]}')))).toEqual(['history.importFailed', 'storage.blocked']);
+    expect(keys((await importHistory(file('{"schema":1,"runs":[]}'))).report)).toEqual(['history.importFailed', 'storage.blocked']);
+  });
+});
+
+describe('the first runs of a device, when they are imported', () => {
+  it('ask the browser to keep them, once, and warn when it does not', async () => {
+    await keep(runWith(5)).kept;
+    const { text } = await exportRuns(new Date());
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    persist.mockClear();
+    expect(await (await importHistory(file(text))).mayLose).toBe(true);
+    expect(await (await importHistory(file(text))).mayLose).toBe(false);
+    expect(persist).toHaveBeenCalledTimes(1);
   });
 });
 

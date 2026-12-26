@@ -4,12 +4,6 @@ import { describePrompt, type Message, type SkillTag } from '../../core/engine/q
 import type { MessageKey } from '../i18n/translator';
 import type { ScreenText } from '../screenText';
 
-/**
- * A press this early on the result was meant for the run: someone in a hurry to skip the last
- * feedback presses Enter, or taps OK, just as the screen changes.
- */
-export const ignorePressMs = 600;
-
 /** Does not compile while a level has no name in locales/. */
 export function skillName(skillTag: SkillTag): MessageKey {
   return `skill.${skillTag}`;

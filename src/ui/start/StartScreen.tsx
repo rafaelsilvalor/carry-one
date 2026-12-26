@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Scenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
+import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { readRecordTotal } from '../recordTotal';
@@ -8,24 +9,31 @@ import { Digits } from '../run/Digits';
 import '../screens.css';
 import { failureOf, storageProblem, type ScreenText } from '../screenText';
 import { Texts } from '../Texts';
+import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { downloadFile } from './downloadFile';
 import { exportHistory, importHistory } from './history';
 
 type RecordRead = { total: number | null } | { failure: StorageFailure };
 
+/** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
+const waitingMs = 200;
+
 interface Props {
   scenario: Scenario;
+  /** From another screen, whose last press may still be coming. */
+  isReturning: boolean;
   onPlay(): void;
   /** The preferences: language, sound. */
   children: ReactNode;
 }
 
-export function StartScreen({ scenario, onPlay, children }: Props) {
+export function StartScreen({ scenario, isReturning, onPlay, children }: Props) {
   const { text, pick } = useI18n();
   const [record, setRecord] = useState<RecordRead | null>(null);
   /** Another number reads the record again. */
   const [reading, setReading] = useState(0);
   const [report, setReport] = useState<ScreenText[]>([]);
+  const ignoreEarlyPress = useEarlyPressGuard(isReturning);
   const playButton = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -40,13 +48,28 @@ export function StartScreen({ scenario, onPlay, children }: Props) {
     };
   }, [scenario, reading]);
 
+  const showWaiting = (key: MessageKey) => {
+    setReport([{ key }]);
+    return new Promise((resolve) => setTimeout(resolve, waitingMs));
+  };
+
   const onFile = async (input: HTMLInputElement) => {
     const [chosen] = input.files ?? [];
     if (chosen === undefined) return;
-    setReport(await importHistory(chosen));
+    await showWaiting('history.importing');
+    const { report: outcome, mayLose } = await importHistory(chosen);
+    setReport(outcome);
     // The same file, once corrected, can be chosen again.
     input.value = '';
     setReading((count) => count + 1);
+    if (await mayLose) {
+      setReport((current) => (current === outcome ? [...outcome, { key: 'storage.mayLose' }] : current));
+    }
+  };
+
+  const onExport = async () => {
+    await showWaiting('history.exporting');
+    setReport(await exportHistory(downloadFile));
   };
 
   const retry = () => {
@@ -57,7 +80,7 @@ export function StartScreen({ scenario, onPlay, children }: Props) {
   };
 
   return (
-    <main className="screen start">
+    <main className="screen start" onClickCapture={ignoreEarlyPress}>
       <div className="screen-body">
         <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
           {text('app.name')}
@@ -76,7 +99,7 @@ export function StartScreen({ scenario, onPlay, children }: Props) {
       </div>
       <div className="start-options">
         {children}
-        <button type="button" onClick={async () => setReport(await exportHistory(downloadFile))}>
+        <button type="button" onClick={() => void onExport()}>
           {text('history.export')}
         </button>
         <button type="button" onClick={() => file.current?.click()}>

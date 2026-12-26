@@ -58,13 +58,24 @@ const result = z.strictObject({
   weakPoint: skillTag.nullable(),
 });
 
-const runFormat = z.strictObject({
-  id: z.string().min(1),
-  /** Milliseconds since 1970, in UTC. */
-  endedAt: count.max(lastDate),
-  result,
-  answers: z.array(answer).readonly(),
-});
+function countHits(answers: readonly z.infer<typeof answer>[]): number {
+  return answers.filter(({ attempt }) => attempt.isCorrect).length;
+}
+
+const runFormat = z
+  .strictObject({
+    id: z.string().min(1),
+    /** Milliseconds since 1970, in UTC. */
+    endedAt: count.max(lastDate),
+    result,
+    answers: z.array(answer).readonly(),
+  })
+  // The record trusts these numbers, so a damaged or edited file must not bring others.
+  .refine(({ result }) => result.total === result.points + result.bonus, { path: ['result', 'total'] })
+  .refine(({ result, answers }) => result.hits === countHits(answers), { path: ['result', 'hits'] })
+  .refine(({ result, answers }) => result.mistakes === answers.length - countHits(answers), {
+    path: ['result', 'mistakes'],
+  });
 
 /** Raise it when this format changes: files already exported keep the old number. */
 const schema = 1;

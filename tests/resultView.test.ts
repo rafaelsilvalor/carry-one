@@ -36,6 +36,7 @@ describe('how the run went', () => {
 
   it('gives the typical time in seconds, with one decimal', () => {
     expect(performed(hit(start(), 3249)).seconds).toBe(3.2);
+    expect(performed(hit(start(), 3251)).seconds).toBe(3.3);
   });
 
   it('shows a missed question of the weak point', () => {
@@ -44,6 +45,17 @@ describe('how the run went', () => {
     expect(performed(run).weakPoint).toEqual({
       name: 'skill.add_1d',
       example: describePrompt(shown(missed).prompt),
+    });
+  });
+
+  it('names the level of the weak point, with a question of that level', () => {
+    // Slow and wrong in the first level too, but the second one went worse.
+    let run = miss(start(), 20_000);
+    for (let i = 0; i < 5; i += 1) run = hit(run);
+    const inSecond = run;
+    expect(performed(miss(inSecond, 100)).weakPoint).toEqual({
+      name: 'skill.sub_1d',
+      example: describePrompt(shown(inSecond).prompt),
     });
   });
 
@@ -67,6 +79,16 @@ describe('the run next to the record', () => {
     ['says nothing of a first run without points', 0, null, [false]],
   ])('%s', (_name, total, record, expected) => {
     expect(keysOf({ total }, record)).toEqual(expected);
+  });
+
+  it('gives the number it was compared with', () => {
+    expect(standingOf(resultWith({ total: 500 }), 500).texts).toEqual([
+      { key: 'result.tiedRecord', values: { record: 500 } },
+    ]);
+    expect(standingOf(resultWith({ total: 501 }), 500).texts).toContainEqual({
+      key: 'result.previousRecord',
+      values: { record: 500 },
+    });
   });
 
   it('says how much is missing', () => {

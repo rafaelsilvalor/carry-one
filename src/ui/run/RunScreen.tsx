@@ -37,11 +37,16 @@ interface Props {
   scenario: Scenario;
   /** Give the screen a `key` with the seed: another seed is another run. */
   seed: string;
+  /**
+   * As soon as the run ends, still under the last feedback, so closing the page there loses nothing.
+   * React can repeat it with the same run.
+   */
+  onFinish(run: EndedClimb): void;
   /** Once, after the last feedback or on leaving. */
   onEnd(run: EndedClimb): void;
 }
 
-export function RunScreen({ scenario, seed, onEnd }: Props) {
+export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
   const i18n = useI18n();
   const { text } = i18n;
   const { play } = useSound();
@@ -78,6 +83,12 @@ export function RunScreen({ scenario, seed, onEnd }: Props) {
     const timer = setTimeout(() => dispatch({ type: 'feedbackOver' }), holdMs[feedback.moment]);
     return () => clearTimeout(timer);
   }, [feedback]);
+
+  const finished = view.run.state === 'ended' ? view.run : null;
+  const tellFinish = useEffectEvent(onFinish);
+  useEffect(() => {
+    if (finished !== null) tellFinish(finished);
+  }, [finished]);
 
   // Before the paint, so the run never leaves an empty screen behind.
   const tellEnd = useEffectEvent(onEnd);

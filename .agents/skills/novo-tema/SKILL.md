@@ -32,7 +32,7 @@ Sempre `#rrggbb`. Cada cor tem um papel:
 | `surface` | teclas e controles | |
 | `text` | conta e textos | 4,5 sobre `bg` e `surface` |
 | `muted` | texto secundário | 4,5 sobre `bg` |
-| `hit`, `miss`, `rung`, `streak` | acerto, erro, degrau e sequência | 4,5 sobre `bg` |
+| `hit`, `miss`, `rung`, `streak` | acerto, erro, degrau e sequência | 4,5 sobre `bg`; `rung` também é o anel de foco, com 3 sobre `surface` |
 | `line` | linha da conta e bordas | 3 sobre `bg` |
 | `ink` | texto em cima de uma cor viva | 4,5 sobre `line`, `text`, `hit`, `miss`, `rung` e `streak` |
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { EndedClimb } from '../../core/engine/climb';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
@@ -7,8 +7,9 @@ import '../screens.css';
 import { storageProblem } from '../screenText';
 import { useSound } from '../sound/useSound';
 import { Texts } from '../Texts';
+import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import type { Keeping, Kept } from './keepRun';
-import { ignorePressMs, performanceOf, standingOf, type Performance, type Standing } from './resultView';
+import { performanceOf, standingOf, type Performance, type Standing } from './resultView';
 
 interface Props {
   run: EndedClimb;
@@ -24,11 +25,14 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
   const [keeping, setKeeping] = useState(firstKeeping);
   const [kept, setKept] = useState<Kept | null>(null);
   const [mayLose, setMayLose] = useState(false);
-  const shownAt = useRef(0);
+  /** A status that is there from the start is not read out. */
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const ignoreEarlyPress = useEarlyPressGuard(true);
   const playButton = useRef<HTMLButtonElement>(null);
 
-  useLayoutEffect(() => {
-    shownAt.current = performance.now();
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSpeaking(true), 100);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -61,12 +65,8 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
     playButton.current?.focus({ preventScroll: true });
   };
 
-  const unlessTooEarly = (action: () => void) => () => {
-    if (performance.now() - shownAt.current >= ignorePressMs) action();
-  };
-
   return (
-    <main className="screen result" data-new-record={isNewRecord || undefined}>
+    <main className="screen result" data-new-record={isNewRecord || undefined} onClickCapture={ignoreEarlyPress}>
       <div className="screen-body">
         <div className="result-score">
           <h1>{text(`result.${result.outcome}`)}</h1>
@@ -91,18 +91,20 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
               </button>
             </div>
           ) : null}
-          {mayLose ? <p className="prose result-notice">{text('result.mayLose')}</p> : null}
+          {mayLose ? <p className="prose result-notice">{text('storage.mayLose')}</p> : null}
         </div>
       </div>
       <div className="screen-actions">
-        <PlayButton ref={playButton} onPlay={unlessTooEarly(onPlay)}>{text('result.again')}</PlayButton>
-        <button type="button" className="to-start" onClick={unlessTooEarly(onStart)}>
+        <PlayButton ref={playButton} onPlay={onPlay}>{text('result.again')}</PlayButton>
+        <button type="button" className="to-start" onClick={onStart}>
           {text('result.toStart')}
         </button>
       </div>
       {/* The focus goes to the button, so this says what the eyes get first. */}
       <p className="sr-only" role="status">
-        {performed !== null && standing !== null ? (
+        {!isSpeaking ? null : performed === null ? (
+          text('result.noAnswers')
+        ) : standing !== null ? (
           <>
             {text('result.total')} {number(result.total)}. <Texts texts={standing.texts} />
           </>

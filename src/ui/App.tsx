@@ -12,7 +12,7 @@ import { SoundToggle } from './sound/SoundToggle';
 import { StartScreen } from './start/StartScreen';
 
 type Screen =
-  | { name: 'start' }
+  | { name: 'start'; isReturning: boolean }
   | { name: 'run'; seed: string }
   | { name: 'result'; run: EndedClimb; keeping: Keeping | null };
 
@@ -21,7 +21,7 @@ if (!loaded.ok) console.error('Refused scenario:', loaded.errors);
 
 export function App() {
   const { text } = useI18n();
-  const [screen, setScreen] = useState<Screen>({ name: 'start' });
+  const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
   const play = () => setScreen({ name: 'run', seed: randomId(2) });
 
   if (!loaded.ok) {
@@ -36,7 +36,7 @@ export function App() {
   switch (screen.name) {
     case 'start':
       return (
-        <StartScreen scenario={scenario} onPlay={play}>
+        <StartScreen scenario={scenario} isReturning={screen.isReturning} onPlay={play}>
           <LanguagePicker />
           <SoundToggle />
         </StartScreen>
@@ -47,6 +47,7 @@ export function App() {
           key={screen.seed}
           scenario={scenario}
           seed={screen.seed}
+          onFinish={keepRun}
           onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run) })}
         />
       );
@@ -56,7 +57,7 @@ export function App() {
           run={screen.run}
           keeping={screen.keeping}
           onPlay={play}
-          onStart={() => setScreen({ name: 'start' })}
+          onStart={() => setScreen({ name: 'start', isReturning: true })}
         />
       );
   }

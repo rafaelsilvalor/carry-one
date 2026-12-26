@@ -163,6 +163,9 @@ describe('exporting and importing', () => {
     ['an accuracy above 1', ['result', 'accuracy'], 1.1],
     ['a fingerprint of another shape', ['result', 'scenario', 'fingerprint'], 'zz'],
     ['a date that does not exist', ['endedAt'], 1e300],
+    ['a total that is not the sum', ['result', 'total'], 77_777],
+    ['other hits than its answers', ['result', 'hits'], 9],
+    ['other mistakes than its answers', ['result', 'mistakes'], 9],
     ['a hit with an error type', ['answers', 0, 'attempt', 'errorType'], 'unknown'],
   ])('writes nothing when one run has %s', async (_name, path, value) => {
     const bad = changed(runOf('bad', 3), path, value);
