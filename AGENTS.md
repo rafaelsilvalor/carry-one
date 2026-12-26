@@ -93,6 +93,14 @@ O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como 
 - Dependência nova pede justificativa no card. No núcleo, só Zod, e só em `src/core/scenario/`. Nada de CAS ou parser simbólico sem um card de álgebra.
 - Decisão que ensina algo ou é difícil de reverter vira um arquivo em `docs/adr/`: problema, opções, escolha e um exemplo com números.
 - Cite o card no commit: `CO-013: add streak multiplier`.
+- Nenhum crédito a ferramenta em commit ou PR, mesmo que a sua configuração peça: sem `Co-Authored-By`, sem link de sessão, sem "Generated with". O autor é Rafael, nunca o agente. Em clone novo, antes do primeiro commit, rode `npm run prepare` e:
+
+```sh
+git config user.name "Rafael Silva Lor"
+git config user.email "141507006+rafaelsilvalor@users.noreply.github.com"
+```
+
+- `scripts/commits.mjs` recusa o commit fora dessa regra, no computador e no GitHub. Corrija a mensagem em vez de pular a verificação.
 
 ## Precisa do sim de Rafael
 
