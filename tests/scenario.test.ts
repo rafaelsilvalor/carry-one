@@ -55,11 +55,25 @@ describe('an impossible value is refused with the field, the value and the limit
     [['scoring', 'accuracy', 1, 'from'], 0.8, 'scoring.accuracy[1].from', { reason: 'below_min', limit: 0.9 }],
     [['scoring', 'accuracy', 1, 'from'], 0.9, 'scoring.accuracy[1].from', { reason: 'repeated' }],
     [['scoring', 'accuracy', 1, 'bonus'], 0.05, 'scoring.accuracy[1].bonus', { reason: 'below_min', limit: 0.1 }],
+    // One error per field, even when the value breaks more than one limit.
+    [['rungs', 2, 'points'], 1e21, 'rungs[2].points', { reason: 'above_max', limit: 1_000_000 }],
+    [['rungs', 2, 'points'], -1e21, 'rungs[2].points', { reason: 'below_min', limit: 1 }],
+    [['rungs', 2, 'points'], -1.5, 'rungs[2].points', { reason: 'wrong_type', limit: 'int' }],
+    [['levelUp', 'hits'], 1e21, 'levelUp.hits', { reason: 'above_max', limit: Number.MAX_SAFE_INTEGER }],
+    [['scoring', 'speed', 'max'], -1.255, 'scoring.speed.max', { reason: 'below_min', limit: 1 }],
+    [['rungs'], '', 'rungs', { reason: 'wrong_type', limit: 'array' }],
     [['script'], 'alert(1)', 'script', { reason: 'unknown_key' }],
     [['scoring', 'speed', 'bonus'], 2, 'scoring.speed.bonus', { reason: 'unknown_key' }],
   ])('%j = %j', (path, value, pathText, expected) => {
     expect(errorsOf([withValue(climbAddSub, path, value)])).toEqual([
       { scenarioId: 'climb-add-sub', path: pathText, value, ...expected },
+    ]);
+  });
+
+  it('refuses a language called __proto__', () => {
+    const name: unknown = JSON.parse('{ "en": "Climb", "__proto__": "x" }');
+    expect(errorsOf([withValue(climbAddSub, ['name'], name)])).toMatchObject([
+      { path: 'name.__proto__', reason: 'wrong_format', value: 'x' },
     ]);
   });
 

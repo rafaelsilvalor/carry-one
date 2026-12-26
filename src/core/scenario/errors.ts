@@ -12,6 +12,7 @@ export type ScenarioErrorReason =
   | 'scenario_not_found'
   | 'scenario_repeated'
   | 'parent_other_version'
+  | 'parent_too_deep'
   | 'parent_cycle';
 
 /** Data for a message: the core never returns text. */

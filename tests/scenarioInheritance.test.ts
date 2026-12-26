@@ -49,6 +49,14 @@ describe('extends', () => {
     ]);
   });
 
+  // The file wrote only `min`, so the error cannot be in the `max` it inherited.
+  it('points at the field this file wrote when it conflicts with an inherited one', () => {
+    const inverted = { ...fast, scoring: { speed: { min: 3 } } };
+    expect(errorsOf([climbAddSub, inverted], 'fast')).toEqual([
+      { scenarioId: 'fast', path: 'scoring.speed.min', reason: 'above_max', value: 3, limit: 1.5 },
+    ]);
+  });
+
   it('says when the problem is in the parent', () => {
     expect(errorsOf([withValue(climbAddSub, ['levelUp', 'hits'], 0), fast], 'fast')).toEqual([
       { scenarioId: 'climb-add-sub', path: 'levelUp.hits', reason: 'below_min', value: 0, limit: 1 },
@@ -98,6 +106,22 @@ describe('a file that cannot be resolved is refused', () => {
       ]);
     },
   );
+
+  it('when it inherits through too many files', () => {
+    const chain = (parents: number) => [
+      climbAddSub,
+      ...Array.from({ length: parents }, (_, i) => ({
+        ...identity,
+        id: `child-${i + 1}`,
+        extends: i === 0 ? 'climb-add-sub@1' : `child-${i}@1`,
+      })),
+    ];
+    expect(errorsOf(chain(16), 'child-16')).toEqual([]);
+    expect(errorsOf(chain(17), 'child-17')).toEqual([
+      { scenarioId: 'child-1', path: 'extends', reason: 'parent_too_deep', value: 'climb-add-sub@1', limit: 16 },
+    ]);
+    expect(errorsOf(chain(10_000), 'child-10000')).toMatchObject([{ reason: 'parent_too_deep' }]);
+  });
 
   it('when it inherits from itself, directly or not', () => {
     expect(errorsOf([{ ...fast, extends: 'fast@1' }], 'fast')).toEqual([

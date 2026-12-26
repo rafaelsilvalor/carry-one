@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { skillTags } from '../engine/questionList';
 import type { ScenarioError, ScenarioErrorReason } from './errors';
 
-// The ceilings keep points × speed × streak × bonus, all in whole hundredths,
-// far below the largest exact integer.
+// With these ceilings, points × speed × streak, with both multipliers in hundredths, is at most
+// 1e14, and whole numbers are exact up to about 9e15. The bonus is not in this product: scoring
+// rounds each hit first, and applies the bonus to the total of the run.
 const maxPoints = 1_000_000;
 const maxRefMs = 3_600_000;
 const maxMultiplier = 100;
@@ -15,8 +16,15 @@ const localePattern = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const positiveInt = z.int().min(1);
 const text = z.string().regex(/\S/);
 
-function refuse(reason: ScenarioErrorReason, limit?: ScenarioError['limit']) {
-  return { params: { reason, limit } };
+interface Refusal {
+  reason: ScenarioErrorReason;
+  limit?: ScenarioError['limit'];
+  /** The same conflict seen from the other field of the same object. */
+  other?: { key: string; reason: ScenarioErrorReason; limit: number };
+}
+
+function refuse(reason: ScenarioErrorReason, limit?: ScenarioError['limit'], other?: Refusal['other']) {
+  return { params: { reason, limit, other } };
 }
 
 /** Scoring counts in whole hundredths, so 1.255 has no exact place there. */
@@ -30,14 +38,16 @@ function hundredths(min: number, max: number) {
 
 /** English is what the game shows when the language of the player is missing. */
 const localizedText = z
-  .object({ en: text })
-  .catchall(text)
+  .unknown()
+  // Before Zod reads the object, because it drops a `__proto__` key without an error.
   .superRefine((texts, context) => {
+    if (typeof texts !== 'object' || texts === null || Array.isArray(texts)) return;
     for (const locale of Object.keys(texts)) {
       if (localePattern.test(locale)) continue;
       context.addIssue({ code: 'custom', path: [locale], ...refuse('wrong_format', localePattern.source) });
     }
-  });
+  })
+  .pipe(z.object({ en: text }).catchall(text));
 
 const rung = z.strictObject({
   skills: z
@@ -60,7 +70,9 @@ const speed = z
     fullAt: hundredths(0, 0.99),
   })
   .superRefine(({ min, max }, context) => {
-    if (max < min) context.addIssue({ code: 'custom', path: ['max'], ...refuse('below_min', min) });
+    if (max >= min) return;
+    const other = { key: 'min', reason: 'above_max', limit: max } as const;
+    context.addIssue({ code: 'custom', path: ['max'], ...refuse('below_min', min, other) });
   });
 
 const accuracy = z
@@ -118,18 +130,26 @@ export function rulesOf(scenario: ScenarioData): ScenarioRules {
   return onlyRules.parse(scenario);
 }
 
-/** Every problem of the resolved data, or the data itself. */
-export function validate(data: object, scenarioId: string): ScenarioData | ScenarioError[] {
+/**
+ * The resolved data, or its problems, one for each field. `written` is what the file itself has,
+ * without what it inherited, so an error points at something its author can find.
+ */
+export function validate(data: object, scenarioId: string, written: object = data): ScenarioData | ScenarioError[] {
   const result = scenarioFormat.safeParse(data);
   if (result.success) return result.data;
-  return result.error.issues.flatMap((issue) => toErrors(issue, data, scenarioId));
+  const errors = new Map<string, ScenarioError>();
+  for (const error of result.error.issues.flatMap((issue) => toErrors(issue, data, scenarioId, written))) {
+    const earlier = errors.get(error.path);
+    // Zod checks its own limits before ours, so between two of the same kind the last is the tighter.
+    if (earlier === undefined || earlier.reason === error.reason) errors.set(error.path, error);
+  }
+  return [...errors.values()];
 }
 
-function toErrors(issue: z.core.$ZodIssue, data: object, scenarioId: string): ScenarioError[] {
+function toErrors(issue: z.core.$ZodIssue, data: object, scenarioId: string, written: object): ScenarioError[] {
   const value = valueAt(data, issue.path);
-  function error(reason: ScenarioErrorReason, limit?: ScenarioError['limit'], key?: string): ScenarioError {
-    const path = key === undefined ? issue.path : [...issue.path, key];
-    const found = key === undefined ? value : valueAt(data, path);
+  function error(reason: ScenarioErrorReason, limit?: ScenarioError['limit'], path = issue.path): ScenarioError {
+    const found = valueAt(data, path);
     return {
       scenarioId,
       path: pathText(path),
@@ -139,7 +159,7 @@ function toErrors(issue: z.core.$ZodIssue, data: object, scenarioId: string): Sc
     };
   }
 
-  if (issue.code === 'unrecognized_keys') return issue.keys.map((key) => error('unknown_key', undefined, key));
+  if (issue.code === 'unrecognized_keys') return issue.keys.map((key) => error('unknown_key', undefined, [...issue.path, key]));
   if (value === undefined) return [error('missing')];
   switch (issue.code) {
     case 'invalid_type':
@@ -153,8 +173,9 @@ function toErrors(issue: z.core.$ZodIssue, data: object, scenarioId: string): Sc
     case 'invalid_value':
       return [error('not_allowed', issue.values.map(String))];
     case 'custom': {
-      const { reason, limit } = issue.params as Pick<ScenarioError, 'reason' | 'limit'>;
-      return [error(reason, limit)];
+      const { reason, limit, other } = issue.params as unknown as Refusal;
+      if (other === undefined || valueAt(written, issue.path) !== undefined) return [error(reason, limit)];
+      return [error(other.reason, other.limit, [...issue.path.slice(0, -1), other.key])];
     }
     default:
       throw new Error(`The format has a rule without an error: ${issue.code}`);

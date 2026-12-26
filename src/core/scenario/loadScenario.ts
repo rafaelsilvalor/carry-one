@@ -7,6 +7,9 @@ export type Scenario = ScenarioData & RulesVersion;
 
 export type LoadedScenario = { ok: true; scenario: Scenario } | { ok: false; errors: ScenarioError[] };
 
+/** How many files a scenario can inherit through. Nobody can follow more than a few by hand. */
+const maxParents = 16;
+
 type JsonObject = Record<string, unknown>;
 
 /**
@@ -31,6 +34,7 @@ function resolve(files: readonly JsonObject[], id: string, children: readonly st
   if (parentId === undefined) return [{ ...refused, reason: 'wrong_format', limit: extendsPattern.source }];
   const lineage = [...children, id];
   if (lineage.includes(parentId)) return [{ ...refused, reason: 'parent_cycle' }];
+  if (lineage.length > maxParents) return [{ ...refused, reason: 'parent_too_deep', limit: maxParents }];
   if (!files.some((candidate) => candidate.id === parentId)) return [{ ...refused, reason: 'scenario_not_found' }];
 
   const parent = resolve(files, parentId, lineage);
@@ -38,7 +42,7 @@ function resolve(files: readonly JsonObject[], id: string, children: readonly st
   if (String(parent.version) !== version) {
     return [{ ...refused, reason: 'parent_other_version', limit: `${parentId}@${parent.version}` }];
   }
-  return validate(merge(rulesOf(parent), own), id);
+  return validate(merge(rulesOf(parent), own), id, own);
 }
 
 /** Objects merge key by key. Anything else, lists included, is replaced whole. */
@@ -47,7 +51,7 @@ function merge(parent: JsonObject, child: JsonObject): JsonObject {
     const inherited = Object.hasOwn(parent, key) ? parent[key] : undefined;
     return [key, isObject(inherited) && isObject(value) ? merge(inherited, value) : value];
   });
-  // Unlike assigning, fromEntries keeps a `__proto__` key as data, so the format refuses it.
+  // Unlike assigning, fromEntries keeps a `__proto__` key as data, and the format refuses it.
   return Object.fromEntries([...Object.entries(parent), ...changes]);
 }
 
