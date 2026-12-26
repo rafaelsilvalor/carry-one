@@ -1,0 +1,87 @@
+{
+  "own": [
+    "cards",
+    "experimentos",
+    "regras-do-jogo"
+  ],
+  "skills": {
+    "code-review": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "c7d86536e62ea63019a9d7d5be0833679825dabb7dfa6eb48c418f580b508e01"
+    },
+    "codebase-design": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "ec83a04b07941b39d385b1a38a26e24ff302ce5ef6accec5576551a66741a081"
+    },
+    "domain-modeling": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "8b73b2369f9bce5f0b70c1654b4e4c7be118a3a17b3380c7c09018890506a7d6"
+    },
+    "grill-with-docs": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "eee63c9c044293fdd6edd54626327c259df5b998bdc98ac3f811545e899370b4"
+    },
+    "grilling": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "47257f12dae5c14639d5e89ce4bed2b91c247feb621174c526eb37dda2579253"
+    },
+    "implement": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "68997c4744e47ff7de51883011032b50e946913c98f0377db103a14495f68457"
+    },
+    "prototype": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "ef9eebb759e117e2c70336b9bf6e53dd54d32c0d866ca46d6832927b5b68b059"
+    },
+    "setup-matt-pocock-skills": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "6e9d38d94291782b975caf769f5082f648aef39ecfa3f0ae5fb139f4bd9a6996"
+    },
+    "tdd": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "66eaf8d004c18e66fd5a999fe2c374c23410f3f627b012c76e1ade10c6face1c"
+    },
+    "to-spec": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "4ac354b46ee6ba68e14ce4dd42272b9fefd7903c8a69748396d3c6d4683cb484"
+    },
+    "to-tickets": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "31c6a1849b2e3ecf8e9f837f42111ae09920a3bc04e6e3db59a08976b22cf103"
+    },
+    "writing-for-agents": {
+      "source": "https://github.com/mattpocock/skills",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "license": "MIT",
+      "sha256": "51be66df4b56bc8b434e2edd7dc0a4096b49db15e825acd858a3ad7506cdae08"
+    },
+    "property-based-testing": {
+      "source": "https://github.com/trailofbits/skills",
+      "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "dc312863bbc3d72688c4c7f75680805b9a4b3beba24fd22588899ae16e0d391d"
+    }
+  }
+}
