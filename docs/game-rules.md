@@ -37,7 +37,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - **Sobe de nível:** 18 das últimas 20 contas do nível certas e dentro do tempo-alvo.
 - **Desce de nível:** menos de 14 certas nas últimas 20.
 - Depois de subir ou descer, a contagem recomeça.
-- **Revisão:** o tipo de conta errada volta na mesma sessão, e depois em 1, 3, 7 e 14 dias, com outros números. Três contas certas passam a revisão. Um erro devolve o tipo ao dia 1. Depois dos 14 dias, ele sai da fila.
+- **Revisão:** o tipo de conta errada volta na mesma sessão, e depois em 1, 3, 7 e 14 dias, com outros números. Cada intervalo conta da última revisão feita, não do primeiro erro: quem passa a revisão de 1 dia no dia 11 revê no dia 14. Três contas certas passam a revisão. Um erro devolve o tipo ao intervalo de 1 dia. Depois dos 14 dias, ele sai da fila.
 - Erros de qualquer run entram na fila, e a revisão só acontece no Treino.
 - **Tempo-alvo:** parte do tempo no teste inicial. Com o nível dominado, o jogo sugere 10% a menos, e a pessoa aceita ou não. Nível sem teste começa com o tempo de referência.
 - **Maestria** de um nível: a parte das últimas 20 contas certa e no tempo-alvo. Com 90%, está dominado. Depois da revisão de 14 dias, está firme.
