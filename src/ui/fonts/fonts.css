@@ -3,5 +3,9 @@
   font-family: 'Big Shoulders Display';
   src: url('./big-shoulders-display-latin.woff2') format('woff2');
   font-weight: 100 900;
-  font-display: block;
+  /*
+   * If it is late, this visit keeps the next font of the theme: a question is never invisible
+   * while its time runs, and never moves when the font arrives.
+   */
+  font-display: optional;
 }

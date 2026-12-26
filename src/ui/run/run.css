@@ -57,7 +57,9 @@
   gap: 2px 16px;
   padding: 12px 0 0 16px;
   color: var(--color-muted);
-  font-size: 1.125rem;
+  /* Larger letters in the browser grow these texts only as far as their line allows. */
+  font-size: min(1.125rem, 4.9vw);
+  white-space: nowrap;
 }
 
 .run-points {
@@ -148,14 +150,14 @@
   height: 54px;
   padding: 0;
   background: var(--color-bg);
-  font-size: 1.75rem;
+  font-size: min(1.75rem, 40px);
 }
 
 .run-keys button:active {
   background: var(--color-surface);
 }
 
-/* The whole screen, over everything. Taps go through it, to the key that skips it. */
+/* The whole screen, over everything. A tap anywhere skips it. */
 .run-shout {
   --tone: var(--color-streak);
   position: fixed;
@@ -167,14 +169,18 @@
   container-type: size;
   background: var(--tone);
   color: var(--color-ink);
-  font-size: clamp(1.5rem, 7vmin, 4rem);
+  font-size: min(clamp(1.5rem, 7vmin, 4rem), 10vw);
   white-space: nowrap;
-  pointer-events: none;
   animation: run-cover 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .run[data-moment='rung'] .run-shout {
   --tone: var(--color-rung);
+}
+
+/* The buttons it covers do not react to a pointer, not even while it is still coming in. */
+.run:is([data-moment='rung'], [data-moment='streak']) > button {
+  pointer-events: none;
 }
 
 .run-shout strong {
@@ -230,6 +236,7 @@
   .run-corner {
     grid-template-columns: auto auto 1fr;
     column-gap: 32px;
+    font-size: min(1.125rem, 3.2vw);
   }
 
   .run-points {
@@ -243,6 +250,10 @@
 
   .run-keys {
     grid-template-columns: repeat(12, 1fr);
+  }
+
+  .run-keys button {
+    font-size: min(1.75rem, 4.5vw, 40px);
   }
 
   /* The zero comes after the nine. */
@@ -262,7 +273,7 @@
 @media (min-width: 800px) and (min-height: 600px) {
   .run-corner {
     padding: 18px 8px 0 28px;
-    font-size: 1.5rem;
+    font-size: min(1.5rem, 3.2vw);
   }
 
   .run-leave {
@@ -273,7 +284,7 @@
 
   .run-keys button {
     height: 72px;
-    font-size: 2.125rem;
+    font-size: min(2.125rem, 4.5vw, 52px);
   }
 }
 

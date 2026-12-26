@@ -119,7 +119,9 @@ describe('feedback', () => {
   });
 
   it('lasts longer on a mistake than on a hit', () => {
-    expect(holdMs.miss).toBeGreaterThan(holdMs.hit);
+    // Time to read two numbers, and compare them.
+    expect(holdMs.miss).toBeGreaterThanOrEqual(2000);
+    expect(holdMs.hit).toBeLessThanOrEqual(600);
   });
 });
 
@@ -158,6 +160,7 @@ describe('the columns of a mistake', () => {
   it.each([
     ['one digit', '724', 734, [' 7', ' 3*', ' 4']],
     ['a digit too few', '34', 734, [' 7*', ' 3', ' 4']],
+    ['a digit too few before a zero', '4', 104, [' 1*', ' 0', ' 4']],
     ['a digit too many', '1734', 734, [' *', ' 7', ' 3', ' 4']],
     ['zeros at the front, which are not mistakes', '0724', 734, [' ', ' 7', ' 3*', ' 4']],
   ])('are compared from the units: %s', (_name, typed, right, expected) => {

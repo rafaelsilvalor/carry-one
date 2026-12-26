@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useReducer,
   useRef,
+  useState,
   type CSSProperties,
 } from 'react';
 import type { Climb, EndedClimb } from '../../core/engine/climb';
@@ -45,6 +46,14 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
   const { text } = i18n;
   const [view, dispatch] = useReducer(updateView, { scenario, seed }, startView);
   const leaving = useRef<HTMLDialogElement>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
+
+  const askToLeave = useCallback(() => {
+    leaving.current?.showModal();
+    // The focus on the first button may have scrolled past the question of the dialog.
+    leaving.current?.scrollTo(0, 0);
+    setIsLeaving(true);
+  }, []);
 
   const feedback = view.phase === 'feedback' ? view : null;
   const asked = view.phase === 'question' ? view.run.question : null;
@@ -85,7 +94,7 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
 
       const at = performance.now();
       const focused = event.target instanceof HTMLButtonElement ? event.target : null;
-      if (event.key === 'Escape') leaving.current?.showModal();
+      if (event.key === 'Escape') askToLeave();
       else if (event.key === 'Backspace') dispatch({ type: 'erase' });
       else if (isDigit) {
         // Whoever types on the keyboard will press Enter to answer, not to press a focused button.
@@ -97,7 +106,7 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [askToLeave]);
 
   const onPress = useCallback((key: Key) => {
     const at = performance.now();
@@ -123,7 +132,7 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
         type="button"
         className="run-leave"
         aria-label={text('run.leave')}
-        onClick={() => leaving.current?.showModal()}
+        onClick={askToLeave}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" />
@@ -135,10 +144,19 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
         <Note feedback={feedback} />
       </div>
       <Keypad onPress={onPress} />
-      {feedback?.moment === 'rung' || feedback?.moment === 'streak' ? <Shout feedback={feedback} /> : null}
-      <LeaveDialog ref={leaving} onLeave={() => dispatch({ type: 'leave' })} />
+      {feedback?.moment === 'rung' || feedback?.moment === 'streak' ? <Shout feedback={feedback} onSkip={() => onPress('confirm')} /> : null}
+      <LeaveDialog
+        ref={leaving}
+        onLeave={() => dispatch({ type: 'leave' })}
+        onClose={() => setIsLeaving(false)}
+      />
       <p className="sr-only" role="status">
-        {announcement(i18n, view)}
+        {/* Nobody hears what changes under the dialog, so it is said when the dialog closes. */}
+        {isLeaving ? '' : announcement(i18n, view)}
+      </p>
+      {/* Apart from the question, which would be said again with each digit. */}
+      <p className="sr-only" aria-live="polite">
+        {view.phase === 'question' ? view.typed : ''}
       </p>
     </main>
   );
@@ -173,13 +191,13 @@ const Corner = memo(function Corner({ run }: { run: Climb }) {
 
 function AnswerLine({ typed, feedback }: { typed: string; feedback: Feedback | null }) {
   const { text } = useI18n();
-  const columns =
-    feedback?.moment === 'miss'
-      ? wrongColumns(typed, feedback.given.question.answerSpec.value)
-      : [...typed].map((digit) => ({ digit, isWrong: false }));
+  const isMiss = feedback?.moment === 'miss';
+  const columns = isMiss
+    ? wrongColumns(typed, feedback.given.question.answerSpec.value)
+    : [...typed].map((digit) => ({ digit, isWrong: false }));
   const answer = columns.map(({ digit }) => digit).join('');
   return (
-    <p className="run-answer" role="img" aria-label={`${text('run.answer')} ${answer}`}>
+    <p className="run-answer" role="img" aria-label={`${text(isMiss ? 'run.rightAnswer' : 'run.answer')} ${answer}`}>
       {Array.from({ length: answerCells }, (_, i) => (
         <i key={i} className={columns[i]?.isWrong ? 'run-wrong' : undefined}>
           {columns[i]?.digit}
@@ -206,11 +224,12 @@ function Note({ feedback }: { feedback: Feedback | null }) {
 }
 
 /** The whole screen in one color, only for a new rung or for the streak. */
-function Shout({ feedback }: { feedback: Feedback }) {
+function Shout({ feedback, onSkip }: { feedback: Feedback; onSkip(): void }) {
   const { text } = useI18n();
   const [first = '', ...others] = headlines(text, feedback);
   return (
-    <div className="run-shout" aria-hidden="true">
+    // On the click and not on the way down, or the same tap would press what is under it.
+    <div className="run-shout" aria-hidden="true" onClick={onSkip}>
       <strong style={{ '--length': first.length } as CSSProperties}>{first}</strong>
       {others.map((headline) => (
         <p key={headline}>{headline}</p>

@@ -17,6 +17,7 @@
   "run.leaveWarning": "Uma run encerrada no meio não vale recorde. O tempo não para enquanto você decide.",
   "run.mistakesLeft": "Erros restantes",
   "run.points": "Pontos",
+  "run.rightAnswer": "Resposta certa",
   "run.rungUp": "Degrau {rung}",
   "run.saidHit": "Certo. +{points}",
   "run.saidMiss": "Errado. A resposta é {answer}",

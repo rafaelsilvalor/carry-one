@@ -17,6 +17,7 @@
   "run.leaveWarning": "A run left in the middle does not count for the record. The clock does not stop while you decide.",
   "run.mistakesLeft": "Mistakes left",
   "run.points": "Points",
+  "run.rightAnswer": "Right answer",
   "run.rungUp": "Rung {rung}",
   "run.saidHit": "Right. +{points}",
   "run.saidMiss": "Wrong. The answer is {answer}",

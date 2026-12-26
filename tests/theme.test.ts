@@ -198,8 +198,11 @@ describe('applying a theme', () => {
     const used = [...css.matchAll(/var\((--(?:color|font|effect)-[\w-]+)\)/g)].map(([, name]) => name);
     expect(used.length).toBeGreaterThan(5);
     expect(Object.keys(pageWith(mix))).toEqual(expect.arrayContaining(used));
-    const looks = [...css.matchAll(/^\s*(?:color|background|border-color|font-family):(.*);/gm)];
-    for (const [line, value] of looks) expect(value, line).toMatch(/var\(--|none/);
-    expect(css).not.toMatch(/#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\(/i);
+    const looks = [...css.matchAll(/^\s*(--tone|(?:[\w-]+-)?color|background|border[\w-]*|outline|fill|stroke|box-shadow|font-family):(.*);/gm)];
+    expect(looks.length).toBeGreaterThan(20);
+    for (const [line, , value = ''] of looks) {
+      const words = value.replace(/var\(--[\w-]+\)|-?[\d.]+(?:[a-z]+|%)?/g, '').match(/[#\w-]+/g) ?? [];
+      expect(['none', 'solid', 'max', 'currentColor', 'transparent'], line).toEqual(expect.arrayContaining(words));
+    }
   });
 });
