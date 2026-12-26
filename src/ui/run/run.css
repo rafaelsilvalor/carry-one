@@ -231,6 +231,22 @@
   border-radius: 6px;
 }
 
+/* A phone with the page zoomed to 200%. */
+@media (max-width: 250px) {
+  .run-corner {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .run-points {
+    grid-area: auto;
+  }
+
+  :is(.run-sound, .run-leave) {
+    width: 36px;
+  }
+}
+
 /* Wide enough for one row of twelve keys: a phone on its side, a tablet or a computer. */
 @media (min-width: 560px) {
   .run-corner {
@@ -253,7 +269,7 @@
   }
 
   .run-keys button {
-    font-size: min(1.75rem, 4.5vw, 40px);
+    font-size: min(1.75rem, 4vw, 40px);
   }
 
   /* The zero comes after the nine. */
