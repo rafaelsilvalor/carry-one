@@ -98,6 +98,14 @@ O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como 
 
 Criar ou publicar repositório, publicar o jogo, instalar ou atualizar skills, acrescentar serviço fora do GitHub, apagar dados e mudar uma regra marcada como decidida no documento do projeto.
 
+## Permissões dos agentes
+
+- Livre: editar, testar e fazer commit nesta pasta, e trabalhar no `carry-one-cards`, com push.
+- Pergunta antes: push neste repositório, que é aberto, e qualquer comando que apague algo.
+- Nunca: forçar push ou ler `.env` e exportações do jogo.
+
+`.claude/settings.json` e `.codex/rules/` só trazem as travas, porque são públicos. As liberdades ficam em arquivos pessoais, explicados em `../carry-one-cards/setup/README.md`. Não contorne uma pergunta escrevendo o comando de outro jeito.
+
 ## Privacidade
 
 Este repositório é aberto. Nunca coloque aqui dados de treino, exportações do jogo, conteúdo dos cards, chaves ou senhas. O treino fica só no aparelho de quem joga.

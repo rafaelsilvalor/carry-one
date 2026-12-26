@@ -1,0 +1,66 @@
+# Only restrictions live here, because this repository is public.
+# Codex loads this file after you trust the project.
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Pushing publishes to a public repository.",
+    match = ["git push", "git push origin main"],
+    not_match = ["git -C ../carry-one-cards push"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f"]],
+    decision = "forbidden",
+    justification = "Never rewrite published history.",
+    match = ["git push --force", "git push -f origin main"],
+)
+
+prefix_rule(
+    pattern = ["git", ["clean", "remote"]],
+    decision = "prompt",
+    justification = "Deletes files or changes where pushes go.",
+    match = ["git clean -fd", "git remote add x y"],
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "prompt",
+    justification = "Discards work that was not committed.",
+    match = ["git reset --hard HEAD~1"],
+)
+
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "prompt",
+    justification = "Deletes a branch that may not be merged.",
+    match = ["git branch -D old"],
+)
+
+prefix_rule(
+    pattern = [["rm", "rmdir", "Remove-Item"]],
+    decision = "prompt",
+    justification = "Deletes files.",
+    match = ["rm -r dist"],
+)
+
+prefix_rule(
+    pattern = ["gh", ["repo", "release", "workflow"]],
+    decision = "prompt",
+    justification = "Changes the public project on GitHub.",
+    match = ["gh release create v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt",
+    justification = "Merging publishes to a public repository.",
+    match = ["gh pr merge 3"],
+)
+
+prefix_rule(
+    pattern = ["npm", "publish"],
+    decision = "forbidden",
+    justification = "This game is not an npm package.",
+    match = ["npm publish"],
+)

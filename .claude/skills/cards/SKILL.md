@@ -5,11 +5,13 @@ description: Conduz o trabalho do CarryOne por cards. Use ao começar qualquer t
 
 # Cards
 
+Trabalhe sempre a partir da pasta `carry-one`, com os comandos escritos como estão aqui. As permissões dos agentes foram feitas para essa forma.
+
 O card manda no trabalho: ele diz o que fazer, qual skill usar em cada passo e quando está pronto. Os cards ficam em `../carry-one-cards`. Sem acesso a essa pasta, pare e avise.
 
 ## Escolher
 
-1. Atualize os dois repositórios com `git pull`.
+1. Atualize os dois repositórios: `git pull` e `git -C ../carry-one-cards pull`.
 2. Leia `../carry-one-cards/BOARD.md` e pegue o primeiro card `ready`, ou o que a pessoa pediu.
 3. Abra o card e cada card em `depends_on`. Todos precisam estar em `done`.
 4. Se `needs_ok` for `true`, procure em "Registro" o sim de Rafael com data. Sem ele, pergunte e espere.
@@ -18,9 +20,9 @@ Pronto quando você consegue dizer em uma frase o que o card entrega.
 
 ## Assumir
 
-1. Mude `status` para `doing`, preencha `owner` e `updated`, e faça commit e push no `carry-one-cards`.
+1. Mude `status` para `doing`, preencha `owner` e `updated`, e envie: `git -C ../carry-one-cards add -A`, `git -C ../carry-one-cards commit -m "<mensagem>"` e `git -C ../carry-one-cards push`.
 2. Se o push falhar porque outro agente mudou o card, atualize e escolha outro. Nunca force.
-3. Abra o registro: `node tools/record.mjs start CO-NNN --agent <agente> --model <modelo> --effort <esforço>`, dentro de `carry-one-cards`. Escreva `desconhecido` no que você não souber.
+3. Abra o registro: `node ../carry-one-cards/tools/record.mjs start CO-NNN --agent <agente> --model <modelo> --effort <esforço>`. Escreva `desconhecido` no que você não souber.
 
 Pronto quando o push passou e o registro existe.
 
@@ -49,10 +51,10 @@ Se um passo não serve para o card, escreva o motivo em "Registro" em vez de pul
 ## Fechar
 
 1. Confira os critérios de aceite um a um e marque só o que você viu funcionar.
-2. Rode `node tools/record.mjs finish CO-NNN --result done --failed-checks <n> --human-fixes <n>`.
+2. Rode `node ../carry-one-cards/tools/record.mjs finish CO-NNN --result done --failed-checks <n> --human-fixes <n>`.
 3. Mude `status` para `review` quando houver algo que Rafael vê ou decide, e para `done` nos outros casos.
 4. Preencha "Próximo passo", atualize `BOARD.md` e acrescente uma linha em `journal/AAAA-MM-DD.md`.
-5. Faça commit e push nos dois repositórios.
+5. Faça commit nos dois repositórios e push no `carry-one-cards`. O push do `carry-one` publica: peça o sim, e siga com o próximo passo enquanto ele não vem.
 
 ## Passar adiante
 
@@ -60,7 +62,7 @@ Parou no meio? Rode o `finish` com `--result stopped`, volte `status` para `read
 
 ## Achou um defeito em um card já fechado
 
-Crie um card para a correção e rode `node tools/record.mjs defect CO-NNN --note "<o que quebrou>"` no card de origem. É assim que se descobre, depois, o que funcionou de verdade.
+Crie um card para a correção e rode `node ../carry-one-cards/tools/record.mjs defect CO-NNN --note "<o que quebrou>"` no card de origem. É assim que se descobre, depois, o que funcionou de verdade.
 
 ## Criar um card
 

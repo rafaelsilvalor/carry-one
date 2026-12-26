@@ -19,16 +19,16 @@ Pronto quando Rafael disse sim para a ficha, porque cada tentativa gasta uso do 
 
 ## Rodar
 
-1. `node tools/eval.mjs prepare T01 --experiment EXP-001 --variant A` cria uma pasta limpa, com o jogo na versão fixa e sem acesso aos testes escondidos.
+1. `node ../carry-one-cards/tools/eval.mjs prepare T01 --experiment EXP-001 --variant A` cria uma pasta limpa, com o jogo na versão fixa e sem acesso aos testes escondidos.
 2. Abra uma sessão nova do agente nessa pasta e cole o `PROMPT.md`. Não ajude nem corrija.
-3. Quando o agente disser que terminou, rode `node tools/eval.mjs grade <pasta> --agent <agente> --model <modelo> --effort <esforço> --minutes <n>`.
+3. Quando o agente disser que terminou, rode `node ../carry-one-cards/tools/eval.mjs grade <pasta> --agent <agente> --model <modelo> --effort <esforço> --minutes <n>`.
 4. Alterne as variantes: A, B, A, B. Assim, uma mudança no serviço no meio do dia pesa igual nos dois lados.
 
 Uma tentativa que caiu por erro de conexão não conta como falha. Repita e anote.
 
 ## Concluir
 
-1. Rode `node tools/report.mjs --experiment EXP-001`.
+1. Rode `node ../carry-one-cards/tools/report.mjs --experiment EXP-001`.
 2. Copie a tabela para a ficha e escreva a decisão, mesmo que seja "não deu para saber".
 3. Releia as tentativas que falharam. O motivo ensina mais que a contagem.
 

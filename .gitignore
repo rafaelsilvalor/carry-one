@@ -7,3 +7,6 @@ dist/
 .scratch/
 # Exports from the game hold training data. Never commit them.
 *.carryone.json
+# Personal agent settings stay on your computer.
+.claude/settings.local.json
+.claude/worktrees/
