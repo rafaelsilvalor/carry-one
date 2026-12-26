@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "simulate": "node scripts/simulate.mjs",
     "skills:check": "node scripts/skills.mjs check",
     "skills:sync": "node scripts/skills.mjs sync",
     "check": "npm run typecheck && npm run lint && npm run test && npm run skills:check"
