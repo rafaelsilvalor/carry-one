@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -45,6 +45,24 @@ describe('commits carry no tool credits', () => {
   it('accepts a plain commit and prose that names a trailer', () => {
     commit('CO-001: x');
     commit('CO-001: x\n\nRefuses a `Co-Authored-By:` line.');
+  });
+
+  // Written by hand, so the test needs no key: only the header matters.
+  it.each([
+    ['refuses a commit signed with an SSH key', 'SSH', 'CO-001: x', 1],
+    ['accepts a merge signed by GitHub', 'PGP', 'CO-001: x', 0],
+    ['accepts a message that quotes a signature', '', 'CO-001: x\n\n-----BEGIN SSH SIGNATURE-----', 0],
+  ])('%s', (_name, type, message, status) => {
+    commit('CO-001: base');
+    const base = git(['rev-parse', 'HEAD']).trim();
+    const who = `${person} 1700000000 +0000`;
+    const signature = type && `gpgsig -----BEGIN ${type} SIGNATURE-----\n abc\n -----END ${type} SIGNATURE-----\n`;
+    const tree = git(['rev-parse', 'HEAD^{tree}']).trim();
+    const body = `tree ${tree}\nparent ${base}\nauthor ${who}\ncommitter ${who}\n${signature}\n${message}\n`;
+    const id = git(['hash-object', '-t', 'commit', '-w', '--stdin'], body).trim();
+    const result = spawnSync(process.execPath, ['scripts/commits.mjs', 'check', `${base}..${id}`], { cwd: clone, encoding: 'utf8' });
+    expect(result.status).toBe(status);
+    if (status === 1) expect(result.stderr).toContain('signed with an SSH key');
   });
 
   it('cleans the last commit', () => {

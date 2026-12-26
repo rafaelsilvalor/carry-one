@@ -1,5 +1,5 @@
 // Keeps commits free of tool credits: no co-author, session link or tool footer,
-// and no tool as the author. Settings ask each agent not to write them; this check
+// no tool as the author and no tool signature. Settings ask each agent not to write them; this check
 // holds when an agent did not read the settings.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -58,7 +58,12 @@ const commands = {
   check(range) {
     const problems = git(['rev-list', range]).split('\n').filter(Boolean).flatMap((commit) => {
       const [authors, message] = git(['show', '-s', '--format=%an <%ae> / %cn <%ce>%x00%B', commit]).split('\0');
-      return problemsIn(message, authors).map((problem) => `${commit.slice(0, 7)} ${problem}`);
+      const problems = problemsIn(message, authors);
+      // Cloud sessions sign with a key that is not the maintainer's. Any SSH signature is
+      // refused, because that key can change. GitHub signs its own merges with PGP.
+      const [headers] = git(['cat-file', 'commit', commit]).split('\n\n');
+      if (/^gpgsig\S* -----BEGIN SSH SIGNATURE-----/m.test(headers)) problems.push('signed with an SSH key: run "npm run prepare" and commit again');
+      return problems.map((problem) => `${commit.slice(0, 7)} ${problem}`);
     });
     if (problems.length > 0) fail(problems);
     console.log(`No tool credits in ${range}`);
