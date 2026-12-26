@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const person = 'A Person <person@example.com>';
 let clone = '';
@@ -19,13 +19,18 @@ function commit(message: string, author = person): string {
 }
 
 beforeAll(() => {
+  // The cloud environment sets these, and they win over the identity each test configures.
+  for (const role of ['AUTHOR', 'COMMITTER']) for (const part of ['NAME', 'EMAIL']) vi.stubEnv(`GIT_${role}_${part}`, undefined);
   clone = mkdtempSync(join(tmpdir(), 'carry-one-commits-'));
   for (const part of ['.githooks', 'scripts']) cpSync(part, join(clone, part), { recursive: true });
   git(['init', '--quiet']);
   execFileSync(process.execPath, ['scripts/commits.mjs', 'setup'], { cwd: clone });
 });
 
-afterAll(() => rmSync(clone, { recursive: true, force: true }));
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(clone, { recursive: true, force: true });
+});
 
 describe('commits carry no tool credits', () => {
   it.each([
