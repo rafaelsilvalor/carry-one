@@ -1,0 +1,57 @@
+# Regras do jogo
+
+O que o jogo faz, em um lugar só. Os números ficam nos cenários; aqui está o que eles significam. Os termos estão em [GLOSSARY.md](../GLOSSARY.md).
+
+## Runs
+
+| Run | Começa e sobe | Acaba | Vale recorde |
+| --- | --- | --- | --- |
+| Escalada | no degrau 1, e sobe com 5 acertos no degrau, seguidos ou não | no 3º erro ou ao completar o último degrau | sim |
+| Sprint | fica na dificuldade escolhida | em 2 minutos; a conta em andamento não vale | sim |
+| Treino | no ponto fraco, e se adapta à pessoa | em 10 minutos | não |
+
+- Cada degrau tem uma lista fixa de contas, tirada da semente. Quem erra recebe a próxima da mesma lista. Assim, duas pessoas com a mesma semente veem as mesmas contas.
+- Cada run nova usa outra semente. Só o Treino depende de quem joga.
+- Sair no meio encerra a run sem recorde. Não há pausa nas que valem recorde.
+- O tempo de resposta vai do aparecimento da conta até o Enter. Não há limite por conta na Escalada.
+
+## Pontos
+
+Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado para inteiro.
+
+- **Velocidade:** ×1,5 até metade do tempo de referência. Daí cai em linha reta e chega a ×1 no tempo de referência.
+- **Sequência:** ×1, com +0,2 a cada 5 acertos seguidos, até ×2. O 5º acerto já vale ×1,2. O erro zera.
+- **Bônus no fim da run:** +10% a partir de 90% de acerto, +25% com 100%.
+- Os multiplicadores são contados em centésimos inteiros, para dar o mesmo resultado em qualquer aparelho.
+
+| Base | Tempo | Referência | Sequência | Pontos |
+| --- | --- | --- | --- | --- |
+| 100 | 3 s | 9 s | 10 | 210 |
+| 60 | 4,5 s | 6 s | 10 | 105 |
+| 60 | 8 s | 6 s | 4 | 60 |
+| 120 | 5 s | 11 s | 25 | 360 |
+
+## Treino, revisão e maestria
+
+- **Mistura:** cerca de 70% do ponto fraco, 20% de erros recentes e 10% de aquecimento.
+- **Sobe de nível:** 18 das últimas 20 contas do nível certas e dentro do tempo-alvo.
+- **Desce de nível:** menos de 14 certas nas últimas 20.
+- Depois de subir ou descer, a contagem recomeça.
+- **Revisão:** o tipo de conta errada volta na mesma sessão, e depois em 1, 3, 7 e 14 dias, com outros números. Três contas certas passam a revisão. Um erro devolve o tipo ao dia 1. Depois dos 14 dias, ele sai da fila.
+- Erros de qualquer run entram na fila, e a revisão só acontece no Treino.
+- **Tempo-alvo:** parte do tempo no teste inicial. Com o nível dominado, o jogo sugere 10% a menos, e a pessoa aceita ou não. Nível sem teste começa com o tempo de referência.
+- **Maestria** de um nível: a parte das últimas 20 contas certa e no tempo-alvo. Com 90%, está dominado. Depois da revisão de 14 dias, está firme.
+- O Treino mostra pontos e sequência, mas não vale recorde.
+
+## Níveis
+
+Resultado sempre inteiro e maior que zero. Divisão sempre exata.
+
+| Área | Níveis | Etapa |
+| --- | --- | --- |
+| Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |
+| Subtração | `sub_1d` 13 − 7, `sub_2d_1d` 52 − 7, `sub_no_borrow_2d` 78 − 35, `sub_borrow_2d` 72 − 38, `sub_no_borrow_3d` 785 − 342, `sub_borrow_round` 300 − 148, `sub_borrow_3d` 523 − 187 | 2 |
+| Tabuada | `mul_table_2_5` 4 × 7, `mul_table_6_9` 7 × 8, `mul_table_10_12` 12 × 7 | 3 |
+| Multiplicação | `mul_2d_1d` 34 × 6, `mul_near_base_2d` 49 × 21, `mul_2d_2d` 43 × 27 | 3 |
+| Divisão | `div_table` 56 ÷ 8, `div_exact_2d_1d` 84 ÷ 6, `div_exact_3d_1d` 318 ÷ 6 | 3 |
+| Sequência | `chain_3step` 8 × 7 − 19 + 6 | 3 |

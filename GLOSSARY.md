@@ -1,0 +1,54 @@
+# CarryOne
+
+Vocabulário do jogo. O nome em inglês é o que aparece no código.
+
+## Treino
+
+**Área** (`area`):
+Um grupo de contas do mesmo tipo: soma, subtração, tabuada, multiplicação, divisão ou sequência.
+_Evite_: categoria, módulo
+
+**Nível** (`skill`):
+Um tipo de conta bem definido dentro de uma **área**, identificado por um `skillTag`, como `add_carry_2d`.
+_Evite_: fase, habilidade genérica
+
+**Conta** (`question`):
+Uma pergunta de um **nível**, com um enunciado e uma resposta certa.
+_Evite_: exercício, problema
+
+**Maestria** (`mastery`):
+A parte das últimas 20 **contas** de um **nível** que saiu certa e dentro do **tempo-alvo**.
+_Evite_: pontos, score
+
+**Tempo-alvo** (`targetTime`):
+O tempo pessoal que a pessoa tenta bater em um **nível**. Mede a **maestria**, nunca dá pontos.
+_Evite_: tempo de referência
+
+## Jogo
+
+**Run** (`run`):
+Uma série de **contas** com começo, fim e placar. Os tipos são Escalada, Sprint e Treino.
+_Evite_: partida, sessão
+
+**Escalada** (`climb`):
+**Run** que começa fácil e sobe **degrau** por **degrau**.
+
+**Degrau** (`rung`):
+Uma parada da **Escalada**, com um ou mais **níveis**, seus pontos e seu **tempo de referência**.
+_Evite_: nível, fase
+
+**Tempo de referência** (`refMs`):
+O tempo de um **degrau**, igual para todas as pessoas. Decide os pontos de velocidade.
+_Evite_: tempo-alvo
+
+**Sequência** (`streak`):
+Acertos seguidos em uma **run**. Um erro zera.
+_Evite_: combo
+
+**Cenário** (`scenario`):
+Um arquivo só de dados com todas as regras de uma **run**.
+_Evite_: modo, configuração
+
+**Tema** (`theme`):
+Um arquivo só de dados com a aparência e os sons. Nunca muda regras.
+_Evite_: skin
