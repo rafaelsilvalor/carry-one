@@ -6,6 +6,7 @@ import './ui/fonts/fonts.css';
 import { catalogs } from './ui/i18n/catalogs';
 import { I18nProvider } from './ui/i18n/I18nProvider';
 import { PSEUDO_LOCALE, withPseudoLocale } from './ui/i18n/pseudoLocale';
+import { SoundProvider } from './ui/sound/SoundProvider';
 import { applyTheme } from './ui/theme/applyTheme';
 import { chooseTheme, loadThemes } from './ui/theme/loadThemes';
 import { themeFiles } from './ui/theme/themeFiles';
@@ -25,7 +26,9 @@ if (theme) applyTheme(theme, document.documentElement);
 createRoot(root).render(
   <StrictMode>
     <I18nProvider {...language}>
-      <App />
+      <SoundProvider sounds={theme?.sounds}>
+        <App />
+      </SoundProvider>
     </I18nProvider>
   </StrictMode>,
 );

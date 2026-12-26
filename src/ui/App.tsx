@@ -5,6 +5,7 @@ import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
 import { RunScreen } from './run/RunScreen';
 import { scenarioFiles } from './scenarioFiles';
+import { SoundToggle } from './sound/SoundToggle';
 
 type Screen = { name: 'start' } | { name: 'run'; seed: string } | { name: 'end'; run: EndedClimb };
 
@@ -42,7 +43,7 @@ export function App() {
           {text(screen.name === 'end' ? 'end.again' : 'start.play')}
         </button>
       </p>
-      <LanguagePicker />
+      <LanguagePicker /> <SoundToggle />
     </main>
   );
 }
