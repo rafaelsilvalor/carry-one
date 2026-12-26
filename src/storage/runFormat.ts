@@ -89,6 +89,16 @@ export function writeFile(runs: readonly StoredRun[]): string {
   return JSON.stringify({ schema, runs });
 }
 
+/** Null when there are so many errors that listing them overflows the stack. */
+function checkFile(data: unknown) {
+  try {
+    return fileFormat.safeParse(data);
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
 export function readFile(text: string): StoredRun[] | { errors: ImportError[] } {
   let data: unknown;
   try {
@@ -96,7 +106,8 @@ export function readFile(text: string): StoredRun[] | { errors: ImportError[] } 
   } catch {
     return { errors: [{ path: '', reason: 'not_json' }] };
   }
-  const file = fileFormat.safeParse(data);
+  const file = checkFile(data);
+  if (file === null) return { errors: [{ path: '', reason: 'invalid' }] };
   if (file.success) return file.data.runs;
   const other = z.object({ schema: z.number() }).safeParse(data);
   if (other.success && other.data.schema !== schema) return { errors: [{ path: 'schema', reason: 'other_schema' }] };

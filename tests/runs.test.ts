@@ -175,6 +175,11 @@ describe('exporting and importing', () => {
   });
 });
 
+it('refuses a file with more errors than the browser can list', async () => {
+  const broken = changed(runOf('a', 3), ['answers'], Array(130_000).fill(0));
+  expect(await importRuns(fileWith(broken))).toEqual({ ok: false, errors: [{ path: '', reason: 'invalid' }] });
+});
+
 describe('a storage that fails', () => {
   it.each([
     ['is missing', undefined, 'blocked'],
@@ -187,6 +192,20 @@ describe('a storage that fails', () => {
     await expect(readRecord(scenario)).rejects.toMatchObject(failure);
     await expect(exportRuns(today)).rejects.toMatchObject(failure);
     await expect(importRuns(fileWith())).rejects.toMatchObject(failure);
+  });
+
+  it('says so when everything was accepted but could not be written', async () => {
+    const add = IDBObjectStore.prototype.add;
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, value: unknown) {
+      const request = add.call(this, value);
+      // One more request, whose answer comes after the run was accepted and before it is written.
+      request.addEventListener('success', () => {
+        this.get('a').onsuccess = () => this.transaction.abort();
+      });
+      return request;
+    });
+    await expect(saveRun(runOf('a', 3))).rejects.toMatchObject({ reason: 'failed' });
+    expect(await recordId()).toBeUndefined();
   });
 
   it('leaves nothing of an import that fills it up halfway', async () => {

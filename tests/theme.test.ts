@@ -187,7 +187,7 @@ describe('applying a theme', () => {
 
   it('is the only source of colors and fonts for the stylesheet', () => {
     const css = readFileSync(new URL('../src/ui/base.css', import.meta.url), 'utf8');
-    const used = [...css.matchAll(/var\((--[\w-]+)\)/g)].map(([, name]) => name);
+    const used = [...css.matchAll(/var\((--[\w-]+)[,)]/g)].map(([, name]) => name);
     expect(Object.keys(pageWith(mix))).toEqual(expect.arrayContaining(used));
     const looks = [...css.matchAll(/^\s*(?:color|background|border|outline|font-family|font-weight):(.*);/gm)];
     expect(looks.length).toBeGreaterThan(5);

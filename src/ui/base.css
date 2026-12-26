@@ -1,7 +1,8 @@
 /* Colors and fonts come only from the theme: see src/ui/theme/applyTheme.ts. */
 :root {
   background: var(--color-bg);
-  color: var(--color-text);
+  /* Without any theme, the browser's own colors stay readable. */
+  color: var(--color-text, CanvasText);
   font-family: var(--font-text);
   font-weight: var(--font-text-weight);
   font-variant-numeric: tabular-nums lining-nums;
@@ -35,13 +36,13 @@ select {
   min-height: 44px;
   padding: 0 0.75rem;
   background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-line);
+  color: var(--color-text, CanvasText);
+  border: 1px solid var(--color-line, currentColor);
   border-radius: 6px;
   font: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-rung);
+  outline: 3px solid var(--color-rung, currentColor);
   outline-offset: 2px;
 }
