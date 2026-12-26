@@ -30,5 +30,3 @@ Pronto quando a frase do começo é verdade na tabela de depois, e `npm run chec
 3. Rode a simulação e os três pontos acima.
 
 Recordes de versões diferentes não se comparam. Por isso, junte vários ajustes em uma versão só, em vez de gastar uma versão por número.
-
-Enquanto `npm run simulate` não existir, faça a conta à mão com os exemplos de `docs/game-rules.md` e diga no card que a simulação ficou pendente.
