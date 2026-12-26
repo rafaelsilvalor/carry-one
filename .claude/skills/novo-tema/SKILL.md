@@ -40,7 +40,7 @@ Escolha nesta ordem, para não refazer:
 
 1. `bg` e `text`, bem distantes. `surface` fica perto de `bg`.
 2. `ink` do lado de `bg`: quase preto no tema escuro, quase branco no claro.
-3. As outras cores, do lado de `text`. Quando `ink` é igual a `bg` ou mais extremo, a cor que passa de 4,5 sobre `bg` passa também com `ink`. Só `line` pede atenção: ela aceita 3 sobre `bg`, mas precisa de 4,5 com `ink`.
+3. As outras cores, do lado de `text`. Quando `ink` é igual a `bg` ou mais extremo, a cor que passa de 4,5 sobre `bg` passa também com `ink`. Só `line` pede atenção: ela aceita 3 sobre `bg`, mas precisa de 4,5 com `ink`, então escolha-a já para 4,5. No tema claro, `line` e `muted` saem mais escuras do que parece natural: com `bg` `#fdf6e9`, `#a08a60` e `#6f7f80` foram recusadas, e `#7f6b45` e `#566869` passaram.
 
 A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelho de mesma claridade se confundem para quem tem daltonismo.
 
@@ -48,7 +48,7 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 
 - `text` é a fonte dos textos, e `display`, a da conta, do título e dos destaques.
 - `family` é uma lista por ordem de preferência. O jogo não baixa fontes: vale a primeira que existir no aparelho.
-- A olho: termine cada lista com uma genérica, como `system-ui`, `sans-serif`, `serif` ou `monospace`, e ponha antes só fontes comuns em computador e celular. Prefira as que têm algarismos de mesma largura, para o placar não tremer.
+- A olho: termine cada lista com uma genérica, como `system-ui`, `sans-serif`, `serif` ou `monospace`, e ponha antes só fontes comuns em computador e celular. Prefira as que têm algarismos de mesma largura, para o placar não tremer, e de mesma altura, para a conta ficar alinhada: Georgia, por exemplo, desce o 3 e o 9.
 
 ### Sons
 
@@ -69,7 +69,7 @@ Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou man
 1. Rode `npx vitest run tests/theme.test.ts`. A falha aparece em "are all found and all valid", com uma entrada por problema:
    - `low_contrast`: `path` é a cor da frente, `background` o papel que está atrás, `ratio` o que deu e `limit` o que precisa. Afaste as duas cores em claridade, mudando a que não estraga outros pares.
    - Outro `reason`: o campo em `path` está fora do formato. O contraste só é medido depois que o formato inteiro está certo, então rode de novo.
-2. Veja na tela. O jogo abre sempre com a Mistura: troque por um momento `chooseTheme(themes)` por `chooseTheme(themes, '<id>')` em `src/main.tsx`, rode `npm run dev`, olhe no tamanho de computador e de celular, e desfaça a troca.
+2. Veja na tela. O jogo abre sempre com a Mistura: troque por um momento `chooseTheme(themes)` por `chooseTheme(themes, '<id>')` em `src/main.tsx`, rode `npm run dev`, olhe no tamanho de computador e de celular, e desfaça a troca. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
 3. Repasse cada item marcado "a olho".
 
 O limite de contraste está certo e a cor é que muda: `src/ui/theme/format.ts` e o teste ficam como estão.
