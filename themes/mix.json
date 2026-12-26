@@ -1,0 +1,39 @@
+{
+  "id": "mix",
+  "name": { "pt-BR": "Mistura", "en": "Mix" },
+  "colors": {
+    "bg": "#07231f",
+    "surface": "#12403a",
+    "line": "#5b978a",
+    "text": "#f3f8f5",
+    "muted": "#a3c7bd",
+    "ink": "#04140f",
+    "hit": "#ffd84a",
+    "miss": "#ff9a88",
+    "rung": "#74e2ff",
+    "streak": "#ff9ad5"
+  },
+  "typography": {
+    "text": { "family": ["system-ui", "sans-serif"], "weight": 400 },
+    "display": { "family": ["system-ui", "sans-serif"], "weight": 600 }
+  },
+  "sounds": {
+    "hit": [
+      { "wave": "triangle", "frequency": 660, "durationMs": 60, "gain": 0.16 },
+      { "wave": "triangle", "frequency": 990, "durationMs": 90, "gain": 0.16 }
+    ],
+    "miss": [{ "wave": "sine", "frequency": 196, "durationMs": 180, "gain": 0.2 }],
+    "rung": [
+      { "wave": "square", "frequency": 523, "durationMs": 70, "gain": 0.08 },
+      { "wave": "square", "frequency": 659, "durationMs": 70, "gain": 0.08 },
+      { "wave": "square", "frequency": 784, "durationMs": 140, "gain": 0.08 }
+    ],
+    "record": [
+      { "wave": "square", "frequency": 523, "durationMs": 90, "gain": 0.08 },
+      { "wave": "square", "frequency": 659, "durationMs": 90, "gain": 0.08 },
+      { "wave": "square", "frequency": 784, "durationMs": 90, "gain": 0.08 },
+      { "wave": "square", "frequency": 1047, "durationMs": 240, "gain": 0.08 }
+    ]
+  },
+  "effectIntensity": 0.7
+}

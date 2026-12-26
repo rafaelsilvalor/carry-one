@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { skillTags } from '../engine/questionList';
-import type { ScenarioError, ScenarioErrorReason } from './errors';
+import type { FormatError, FormatErrorReason, ScenarioError } from './errors';
 
 // With these ceilings, points × speed × streak, with both multipliers in hundredths, is at most
 // 1e14, and whole numbers are exact up to about 9e15. The bonus is not in this product: scoring
@@ -13,17 +13,18 @@ const idPattern = '[a-z0-9]+(?:-[a-z0-9]+)*';
 export const extendsPattern = new RegExp(`^(${idPattern})@([1-9][0-9]*)$`);
 const localePattern = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
+export const idFormat = z.string().regex(new RegExp(`^${idPattern}$`));
 const positiveInt = z.int().min(1);
 const text = z.string().regex(/\S/);
 
 interface Refusal {
-  reason: ScenarioErrorReason;
-  limit?: ScenarioError['limit'];
+  reason: FormatErrorReason;
+  limit?: FormatError['limit'];
   /** The same conflict seen from the other field of the same object. */
-  other?: { key: string; reason: ScenarioErrorReason; limit: number };
+  other?: { key: string; reason: FormatErrorReason; limit: number };
 }
 
-function refuse(reason: ScenarioErrorReason, limit?: ScenarioError['limit'], other?: Refusal['other']) {
+function refuse(reason: FormatErrorReason, limit?: FormatError['limit'], other?: Refusal['other']) {
   return { params: { reason, limit, other } };
 }
 
@@ -37,7 +38,7 @@ function hundredths(min: number, max: number) {
 }
 
 /** English is what the game shows when the language of the player is missing. */
-const localizedText = z
+export const localizedText = z
   .unknown()
   // Before Zod reads the object, because it drops a `__proto__` key without an error.
   .superRefine((texts, context) => {
@@ -111,7 +112,7 @@ const rulesFormat = z.strictObject({
 
 const scenarioFormat = z.strictObject({
   schema: z.literal(1),
-  id: z.string().regex(new RegExp(`^${idPattern}$`)),
+  id: idFormat,
   version: positiveInt,
   author: text,
   name: localizedText,
@@ -130,15 +131,20 @@ export function rulesOf(scenario: ScenarioData): ScenarioRules {
   return onlyRules.parse(scenario);
 }
 
-/**
- * The resolved data, or its problems, one for each field. `written` is what the file itself has,
- * without what it inherited, so an error points at something its author can find.
- */
+/** The resolved data, or its problems. `written` is the file itself, without what it inherited. */
 export function validate(data: object, scenarioId: string, written: object = data): ScenarioData | ScenarioError[] {
   const result = scenarioFormat.safeParse(data);
   if (result.success) return result.data;
-  const errors = new Map<string, ScenarioError>();
-  for (const error of result.error.issues.flatMap((issue) => toErrors(issue, data, scenarioId, written))) {
+  return errorsIn(result.error, data, written).map((error) => ({ scenarioId, ...error }));
+}
+
+/**
+ * The problems Zod found in `data`, one for each field. Themes use it too. `written` is what the file
+ * itself has, without what it inherited, so an error points at something its author can find.
+ */
+export function errorsIn(found: z.ZodError, data: unknown, written: unknown = data): FormatError[] {
+  const errors = new Map<string, FormatError>();
+  for (const error of found.issues.flatMap((issue) => toErrors(issue, data, written))) {
     const earlier = errors.get(error.path);
     // Zod checks its own limits before ours, so between two of the same kind the last is the tighter.
     if (earlier === undefined || earlier.reason === error.reason) errors.set(error.path, error);
@@ -146,12 +152,11 @@ export function validate(data: object, scenarioId: string, written: object = dat
   return [...errors.values()];
 }
 
-function toErrors(issue: z.core.$ZodIssue, data: object, scenarioId: string, written: object): ScenarioError[] {
+function toErrors(issue: z.core.$ZodIssue, data: unknown, written: unknown): FormatError[] {
   const value = valueAt(data, issue.path);
-  function error(reason: ScenarioErrorReason, limit?: ScenarioError['limit'], path = issue.path): ScenarioError {
+  function error(reason: FormatErrorReason, limit?: FormatError['limit'], path = issue.path): FormatError {
     const found = valueAt(data, path);
     return {
-      scenarioId,
       path: pathText(path),
       reason,
       ...(found === undefined ? {} : { value: found }),
