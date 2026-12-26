@@ -3,46 +3,59 @@ import type { EndedClimb } from '../core/engine/climb';
 import { loadScenario } from '../core/scenario/loadScenario';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
+import { randomId } from './randomId';
+import { keepRun, type Keeping } from './result/keepRun';
+import { ResultScreen } from './result/ResultScreen';
 import { RunScreen } from './run/RunScreen';
 import { scenarioFiles } from './scenarioFiles';
+import { StartScreen } from './start/StartScreen';
 
-type Screen = { name: 'start' } | { name: 'run'; seed: string } | { name: 'end'; run: EndedClimb };
+type Screen =
+  | { name: 'start' }
+  | { name: 'run'; seed: string }
+  | { name: 'result'; run: EndedClimb; keeping: Keeping | null };
 
 const loaded = loadScenario(scenarioFiles, 'climb-add-sub');
 if (!loaded.ok) console.error('Refused scenario:', loaded.errors);
 
-/** Not randomUUID, which only exists on https and localhost: a phone may open the game by its address. */
-function newSeed(): string {
-  return crypto.getRandomValues(new Uint32Array(2)).join('-');
-}
-
 export function App() {
   const { text } = useI18n();
   const [screen, setScreen] = useState<Screen>({ name: 'start' });
+  const play = () => setScreen({ name: 'run', seed: randomId(2) });
 
-  if (loaded.ok && screen.name === 'run') {
-    const { seed } = screen;
+  if (!loaded.ok) {
     return (
-      <RunScreen key={seed} scenario={loaded.scenario} seed={seed} onEnd={(run) => setScreen({ name: 'end', run })} />
+      <main>
+        <h1>{text('app.name')}</h1>
+        <p>{text('start.scenarioFailed')}</p>
+      </main>
     );
   }
-  return (
-    <main>
-      <h1>{text('app.name')}</h1>
-      {screen.name === 'end' ? <p>{text('end.total', { points: screen.run.result.total })}</p> : null}
-      <p>
-        <button
-          type="button"
-          autoFocus
-          disabled={!loaded.ok}
-          // Enter still held from the last answer would start another run.
-          onKeyDown={(event) => event.repeat && event.preventDefault()}
-          onClick={() => setScreen({ name: 'run', seed: newSeed() })}
-        >
-          {text(screen.name === 'end' ? 'end.again' : 'start.play')}
-        </button>
-      </p>
-      <LanguagePicker />
-    </main>
-  );
+  const { scenario } = loaded;
+  switch (screen.name) {
+    case 'start':
+      return (
+        <StartScreen scenario={scenario} onPlay={play}>
+          <LanguagePicker />
+        </StartScreen>
+      );
+    case 'run':
+      return (
+        <RunScreen
+          key={screen.seed}
+          scenario={scenario}
+          seed={screen.seed}
+          onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run) })}
+        />
+      );
+    case 'result':
+      return (
+        <ResultScreen
+          run={screen.run}
+          keeping={screen.keeping}
+          onPlay={play}
+          onStart={() => setScreen({ name: 'start' })}
+        />
+      );
+  }
 }

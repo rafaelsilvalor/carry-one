@@ -1,0 +1,349 @@
+/*
+ * The start and the result: the same world as the run. One huge thing, quiet words around it, and
+ * the action at the bottom, where the keys of the run are.
+ */
+.screen {
+  --front: var(--color-text, CanvasText);
+  --quiet: var(--color-muted, CanvasText);
+  --rule: var(--color-line, currentColor);
+  --side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: 0;
+  color: var(--front);
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: 1.375rem;
+  /* As in run.css: a wider font shrinks to the width that these sizes expect. */
+  font-size-adjust: ch-width 0.4735;
+  line-height: 1.15;
+  touch-action: manipulation;
+}
+
+/* The action stays over the end of a long page, and must not cover what has the focus. */
+html:has(.screen) {
+  scroll-padding-bottom: 7rem;
+}
+
+.screen :where(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+
+.screen :where(h1, h2) {
+  font-weight: inherit;
+  text-wrap: balance;
+}
+
+.screen .digits i {
+  display: inline-block;
+  width: 1ch;
+  font-style: normal;
+  text-align: center;
+}
+
+.screen strong {
+  font-weight: inherit;
+}
+
+.screen .prose {
+  max-width: 34rem;
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.screen-body {
+  flex: 1;
+  padding: 16px var(--side);
+  overflow-wrap: break-word;
+}
+
+.screen button {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+/* The action */
+.screen-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  background: var(--color-bg);
+}
+
+.screen .play {
+  flex: 1;
+  min-height: 88px;
+  padding: 0 var(--side);
+  background: var(--color-text, CanvasText);
+  color: var(--color-ink, Canvas);
+  border: 0;
+  border-radius: 0;
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.screen .play:hover {
+  background: var(--color-line);
+}
+
+.screen .play:focus-visible {
+  outline: 4px solid var(--color-ink, Canvas);
+  outline-offset: -10px;
+}
+
+.screen .to-start {
+  padding: 0 1.25rem;
+  background: var(--color-surface);
+  color: var(--color-text, CanvasText);
+  border: 0;
+  border-radius: 0;
+}
+
+.screen .to-start:focus-visible {
+  outline-offset: -6px;
+}
+
+.problem {
+  color: var(--color-miss);
+}
+
+.problem button {
+  margin-top: 0.5rem;
+}
+
+/* The start */
+.start .screen-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  container-type: inline-size;
+}
+
+.start h1 {
+  /* Eight letters from side to side, like the question of the run. */
+  font-size: min(27cqw, 38vh, 17rem);
+  line-height: 0.95;
+  /* Room for the tail of the y. */
+  padding-bottom: 0.1em;
+}
+
+.start h2 {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.start-scenario .prose {
+  margin-top: 0.25rem;
+  color: var(--quiet);
+}
+
+.start-record {
+  min-height: 1.15em;
+  color: var(--quiet);
+}
+
+.start-record strong {
+  color: var(--front);
+}
+
+.start-report:empty {
+  display: none;
+}
+
+.start-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  padding: 8px var(--side) max(8px, env(safe-area-inset-bottom));
+  color: var(--quiet);
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+}
+
+.start-options :is(button, select) {
+  max-width: 100%;
+  padding: 0;
+  background: var(--color-bg);
+  color: inherit;
+  border: 0;
+}
+
+.start-options :is(button, select):hover {
+  color: var(--front);
+}
+
+/* The result */
+.result .screen-body {
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+}
+
+.result-score {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.result h1 {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.sum {
+  margin-top: 0.75rem;
+}
+
+.sum div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.screen dt {
+  color: var(--quiet);
+}
+
+.sum .sum-total {
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+  border-top: max(4px, 0.03em) solid var(--rule);
+  /* A digit is 0.4735em wide. */
+  font-size: min(200cqw / var(--length), 40vh, 16rem);
+  line-height: 0.98;
+}
+
+.result-record {
+  min-height: 1.15em;
+  margin-top: 0.25rem;
+}
+
+.facts {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.facts div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.facts .weak-point {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.weak-example {
+  color: var(--quiet);
+}
+
+.result-details > * + * {
+  margin-top: 1rem;
+}
+
+.result-notice {
+  color: var(--quiet);
+}
+
+/* The only full color outside the run. */
+.result[data-new-record] {
+  --front: var(--color-ink);
+  --quiet: var(--color-ink);
+  --rule: var(--color-ink);
+  background: var(--color-hit);
+}
+
+.result[data-new-record] .result-record strong {
+  display: block;
+  font-size: min(16cqw, 5rem);
+  line-height: 1;
+}
+
+.result[data-new-record] .play {
+  background: var(--color-ink);
+  color: var(--color-hit);
+}
+
+.result[data-new-record] .play:hover {
+  background: var(--color-bg);
+}
+
+.result[data-new-record] .play:focus-visible {
+  outline-color: var(--color-hit);
+}
+
+.result[data-new-record] .problem {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result[data-new-record] {
+    animation: record-cover 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* As in run.css: only a start, which the theme can bring closer to the end. */
+@keyframes record-cover {
+  from {
+    clip-path: inset(calc(var(--effect-intensity) * 100%) 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* Side by side: a phone on its side, a tablet or a computer. */
+@media (min-width: 640px) {
+  .result .screen-body {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 5vw;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 600px) {
+  .screen {
+    --side: 48px;
+    font-size: 2rem;
+  }
+
+  .screen .prose {
+    font-size: 1.125rem;
+  }
+
+  .start h2,
+  .result h1 {
+    font-size: 2.75rem;
+  }
+
+  .screen .play {
+    min-height: 128px;
+    font-size: 4.5rem;
+  }
+
+  .start-options {
+    font-size: 1rem;
+  }
+}
+
+@media (max-height: 420px) {
+  .screen {
+    font-size: 1.125rem;
+  }
+
+  .screen .play {
+    min-height: 60px;
+    font-size: 2rem;
+  }
+
+  .start .screen-body {
+    gap: 0.5rem;
+  }
+}

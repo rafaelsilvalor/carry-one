@@ -1,0 +1,182 @@
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { EndedClimb } from '../../core/engine/climb';
+import { useI18n } from '../i18n/useI18n';
+import { PlayButton } from '../PlayButton';
+import { Digits } from '../run/Digits';
+import '../screens.css';
+import { storageProblem } from '../screenText';
+import { Texts } from '../Texts';
+import type { Keeping, Kept } from './keepRun';
+import { ignorePressMs, performanceOf, standingOf, type Performance, type Standing } from './resultView';
+
+interface Props {
+  run: EndedClimb;
+  /** From `keepRun`: `null` when there was nothing to save. */
+  keeping: Keeping | null;
+  /** Once, when the screen celebrates. */
+  onNewRecord?(): void;
+  onPlay(): void;
+  onStart(): void;
+}
+
+export function ResultScreen({ run, keeping: firstKeeping, onNewRecord, onPlay, onStart }: Props) {
+  const { text, number } = useI18n();
+  const [keeping, setKeeping] = useState(firstKeeping);
+  const [kept, setKept] = useState<Kept | null>(null);
+  const [mayLose, setMayLose] = useState(false);
+  const shownAt = useRef(0);
+  const playButton = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
+
+  useEffect(() => {
+    if (keeping === null) return;
+    let isCurrent = true;
+    void keeping.kept.then((next) => isCurrent && setKept(next));
+    void keeping.mayLose.then((next) => isCurrent && setMayLose(next));
+    return () => {
+      isCurrent = false;
+    };
+  }, [keeping]);
+
+  const { result } = run;
+  const performed = performanceOf(run);
+  // A run left in the middle does not need the record to know that it sets none.
+  const record = result.countsForRecord ? kept?.record : null;
+  const standing = performed === null || record === undefined ? null : standingOf(result, record);
+  const isNewRecord = standing?.isNewRecord ?? false;
+
+  const tellNewRecord = useEffectEvent(() => onNewRecord?.());
+  useEffect(() => {
+    if (isNewRecord) tellNewRecord();
+  }, [isNewRecord]);
+
+  const retry = (failed: Keeping) => {
+    setKept(null);
+    setKeeping(failed.retry());
+    // The button that was pressed goes away, and would leave the keyboard nowhere.
+    playButton.current?.focus();
+  };
+
+  const unlessTooEarly = (action: () => void) => () => {
+    if (performance.now() - shownAt.current >= ignorePressMs) action();
+  };
+
+  return (
+    <main className="screen result" data-new-record={isNewRecord || undefined}>
+      <div className="screen-body">
+        <div className="result-score">
+          <h1>{text(`result.${result.outcome}`)}</h1>
+          {performed === null ? (
+            <p className="prose">{text('result.noAnswers')}</p>
+          ) : (
+            <>
+              <Sum points={result.points} bonus={result.bonus} total={result.total} />
+              <RecordLine standing={standing} />
+            </>
+          )}
+        </div>
+        <div className="result-details">
+          {performed === null ? null : <Details run={run} performed={performed} />}
+          {kept !== null && kept.failure !== null && keeping !== null ? (
+            <div className="problem" role="alert">
+              <p className="prose">
+                <Texts texts={storageProblem('result.saveFailed', kept.failure)} />
+              </p>
+              <button type="button" onClick={() => retry(keeping)}>
+                {text('storage.retry')}
+              </button>
+            </div>
+          ) : null}
+          {mayLose ? <p className="prose result-notice">{text('result.mayLose')}</p> : null}
+        </div>
+      </div>
+      <div className="screen-actions">
+        <PlayButton ref={playButton} onPlay={unlessTooEarly(onPlay)}>{text('result.again')}</PlayButton>
+        <button type="button" className="to-start" onClick={unlessTooEarly(onStart)}>
+          {text('result.toStart')}
+        </button>
+      </div>
+      {/* The focus goes to the button, so this says what the eyes get first. */}
+      <p className="sr-only" role="status">
+        {performed !== null && standing !== null ? (
+          <>
+            {text('result.total')} {number(result.total)}. <Texts texts={standing.texts} />
+          </>
+        ) : null}
+      </p>
+    </main>
+  );
+}
+
+/** Written as a sum on paper: the parts, the line and what they add up to. */
+function Sum({ points, bonus, total }: { points: number; bonus: number; total: number }) {
+  const { text, number } = useI18n();
+  const written = number(total);
+  return (
+    <dl className="sum">
+      <div>
+        <dt>{text('result.points')}</dt>
+        <dd>
+          <Digits>{number(points)}</Digits>
+        </dd>
+      </div>
+      <div>
+        <dt>{text('result.bonus')}</dt>
+        <dd>
+          <Digits>{text('run.gain', { points: bonus })}</Digits>
+        </dd>
+      </div>
+      <div className="sum-total" style={{ '--length': Math.max(written.length, 3) } as CSSProperties}>
+        <dt className="sr-only">{text('result.total')}</dt>
+        <dd>
+          <Digits>{written}</Digits>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Its line is kept until the record is known, so nothing moves. */
+function RecordLine({ standing }: { standing: Standing | null }) {
+  const { text } = useI18n();
+  const [first, ...others] = standing?.texts ?? [];
+  return (
+    <p className="result-record">
+      {first ? <strong>{text(first.key, first.values)}</strong> : null} <Texts texts={others} />
+    </p>
+  );
+}
+
+function Details({ run, performed }: { run: EndedClimb; performed: Performance }) {
+  const { text, number, message } = useI18n();
+  const { result, scenario } = run;
+  const { percent, seconds, weakPoint } = performed;
+  const facts = [
+    [text('result.accuracy'), text('result.percent', { percent })],
+    [text('result.typicalTime'), text('result.seconds', { seconds })],
+    [text('result.bestStreak'), number(result.bestStreak)],
+    [text('result.rung'), text('result.rungOf', { rung: result.rung, rungs: scenario.rungs.length })],
+  ] as const;
+  return (
+    <dl className="facts">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            <Digits>{value}</Digits>
+          </dd>
+        </div>
+      ))}
+      <div className="weak-point">
+        <dt>{text('result.weakPoint')}</dt>
+        <dd>{text(weakPoint.name)}</dd>
+        <dd className="weak-example">
+          {text('result.weakExample')} <Digits>{message(weakPoint.example)}</Digits>
+        </dd>
+      </div>
+    </dl>
+  );
+}
