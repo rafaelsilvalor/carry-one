@@ -13,7 +13,7 @@ const git = (args, input) => execFileSync('git', args, { cwd: root, encoding: 'u
 const creditLines = [
   /^\s*co-authored-by\s*:/i,
   /^\s*claude-session\s*:/i,
-  /^\W*generated (with|by) \[?(claude|codex|gemini|antigravity)/i,
+  /^[\W_]*generated (with|by) \[?(claude|codex|gemini|antigravity)/i,
 ];
 const maintainer = { name: 'Rafael Silva Lor', email: '141507006+rafaelsilvalor@users.noreply.github.com' };
 const toolAuthor = /@(anthropic|openai)\.com>/i;
