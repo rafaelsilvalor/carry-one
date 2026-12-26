@@ -1,0 +1,41 @@
+/** Every level of the game, named as in docs/game-rules.md. A new level starts here. */
+export type SkillTag =
+  | 'add_1d'
+  | 'add_2d_1d'
+  | 'add_no_carry_2d'
+  | 'add_carry_2d'
+  | 'add_no_carry_3d'
+  | 'add_carry_3d'
+  | 'sub_1d'
+  | 'sub_2d_1d'
+  | 'sub_no_borrow_2d'
+  | 'sub_borrow_2d'
+  | 'sub_no_borrow_3d'
+  | 'sub_borrow_round'
+  | 'sub_borrow_3d';
+
+/** What appears. A formula or a chart will be another `kind`, joined with `|`. */
+export type Prompt = { kind: 'operation'; operator: 'add' | 'subtract'; left: number; right: number };
+
+/** What is right. Another way of being right will be another `kind`, joined with `|`. */
+export type AnswerSpec = { kind: 'exact_number'; value: number };
+
+export interface Question {
+  skillTag: SkillTag;
+  prompt: Prompt;
+  answerSpec: AnswerSpec;
+}
+
+/** A translation key and its values: the core never returns text. */
+export interface Message {
+  key: string;
+  values: Record<string, number>;
+}
+
+// No default case on purpose: a new kind stops compiling until it is handled.
+export function describePrompt(prompt: Prompt): Message {
+  switch (prompt.kind) {
+    case 'operation':
+      return { key: `prompt.${prompt.operator}`, values: { left: prompt.left, right: prompt.right } };
+  }
+}
