@@ -19,6 +19,8 @@ interface AnsweredQuestion {
   inputSource: 'physical_keyboard' | 'on_screen_keypad';
 }
 
-/** One answered question. Only a wrong answer has an `errorType`. */
-export type Attempt = AnsweredQuestion &
-  ({ isCorrect: true; errorType: null } | { isCorrect: false; errorType: ErrorType });
+/** Only a wrong answer has an `errorType`. */
+export type Grade = { isCorrect: true; errorType: null } | { isCorrect: false; errorType: ErrorType };
+
+/** One answered question. */
+export type Attempt = AnsweredQuestion & Grade;
