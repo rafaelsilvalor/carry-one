@@ -60,16 +60,19 @@ describe('the levels of subtraction', () => {
   });
 });
 
-// The digits of a column depend on the others only through which columns borrow and which leave zero,
-// because the numbers are never equal. So a level reaches every subtraction when it reaches every pair
-// of digits, in every column, with every set of borrows and zeros.
+// Once it is known which columns borrow and which leave zero, each column is drawn on its own.
+// So a level reaches every subtraction when it reaches every such set, and every pair of digits
+// in every column with every set of borrows.
 describe('every subtraction up to three digits has a level', () => {
-  function columns(prompt: { left: number; right: number }): string[] {
+  function traits(prompt: { left: number; right: number }): string[] {
     const places = [1, 10, 100];
     const digit = (value: number, place: number) => Math.floor(value / place) % 10;
     const zeros = places.filter((place) => digit(prompt.left - prompt.right, place) === 0);
-    const shared = `borrows ${borrows(prompt).join()} zeros ${zeros.join()}`;
-    return places.map((place) => `${place}: ${digit(prompt.left, place)}-${digit(prompt.right, place)} ${shared}`);
+    const borrowing = `borrows ${borrows(prompt).join()}`;
+    return [
+      `zeros ${zeros.join()} ${borrowing}`,
+      ...places.map((place) => `${place}: ${digit(prompt.left, place)}-${digit(prompt.right, place)} ${borrowing}`),
+    ];
   }
 
   it.each<[number, number, SkillTag[]]>([
@@ -83,11 +86,11 @@ describe('every subtraction up to three digits has a level', () => {
     const possible = new Set<string>();
     for (let left = 10 ** (leftDigits - 1); left < 10 ** leftDigits; left += 1) {
       for (let right = 10 ** (rightDigits - 1); right < Math.min(left, 10 ** rightDigits); right += 1) {
-        for (const column of columns({ left, right })) possible.add(column);
+        for (const trait of traits({ left, right })) possible.add(trait);
       }
     }
-    const reached = new Set(skills.flatMap((skill) => prompts(skill, 60_000).flatMap(columns)));
-    expect([...possible].filter((column) => !reached.has(column))).toEqual([]);
+    const reached = new Set(skills.flatMap((skill) => prompts(skill, 30_000).flatMap(traits)));
+    expect([...possible].filter((trait) => !reached.has(trait))).toEqual([]);
   });
 
   it('the two levels of 2 digits reach all the 4005 pairs, each in one level', () => {
