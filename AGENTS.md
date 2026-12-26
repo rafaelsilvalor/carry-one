@@ -139,6 +139,7 @@ Ficam em `.agents/skills/`, com uma cópia em `.claude/skills/`. Edite só a pri
 | avaliar o equilíbrio do jogo | `evaluating-gameplay-balance` |
 | criar ou mudar um nível de conta | `nova-habilidade` |
 | criar ou mudar cenários | `regras-do-jogo` |
+| criar ou mudar um tema | `novo-tema` |
 | comparar formas de trabalhar | `experimentos` |
 | escrever para agentes | `writing-for-agents` |
 

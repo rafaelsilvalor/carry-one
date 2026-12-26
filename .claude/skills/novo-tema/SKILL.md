@@ -1,0 +1,77 @@
+---
+name: novo-tema
+description: Cria ou muda um tema do CarryOne, um arquivo em themes/ com cores, contraste, tipografia, sons, efeitos e nome nos idiomas. Use ao criar um tema e ao ajustar a aparência ou os sons de um que já existe.
+---
+
+# Novo tema
+
+Um tema é um arquivo JSON em `themes/`, e nada mais: o jogo e o teste o encontram sozinhos. O teste recusa valor impossível e contraste baixo, com o campo, o valor e o limite. O que ele não vê está marcado aqui como **a olho**.
+
+## Definir
+
+1. Escreva em uma frase a sensação do tema e o fundo, claro ou escuro, por exemplo "papel e caneta: claro, com serifa e quase sem som".
+2. Confira se a frase cabe em cores, fontes, sons e intensidade dos efeitos. Textura, imagem, arquivo de fonte, animação nova ou regra do jogo não cabem: crie um card com a skill `cards` e siga só com o que cabe.
+
+Pronto quando a frase está no card.
+
+## Criar o arquivo
+
+Copie `themes/mix.json` para `themes/<id>.json` e troque os valores, mantendo todos os campos. O `id` é igual ao nome do arquivo, em minúsculas, números e hífens. Para mudar um tema que já existe, edite o arquivo dele e siga as mesmas seções.
+
+### Nome
+
+Preencha `en` e `pt-BR`. O teste só cobra `en`; sem `pt-BR`, quem joga em português vê o nome em inglês (a olho).
+
+### Cores
+
+Sempre `#rrggbb`. Cada cor tem um papel:
+
+| Papel | Onde aparece | Contraste mínimo |
+| --- | --- | --- |
+| `bg` | fundo da página | |
+| `surface` | teclas e controles | |
+| `text` | conta e textos | 4,5 sobre `bg` e `surface` |
+| `muted` | texto secundário | 4,5 sobre `bg` |
+| `hit`, `miss`, `rung`, `streak` | acerto, erro, degrau e sequência | 4,5 sobre `bg` |
+| `line` | linha da conta e bordas | 3 sobre `bg` |
+| `ink` | texto em cima de uma cor viva | 4,5 sobre `line`, `text`, `hit`, `miss`, `rung` e `streak` |
+
+Escolha nesta ordem, para não refazer:
+
+1. `bg` e `text`, bem distantes. `surface` fica perto de `bg`.
+2. `ink` do lado de `bg`: quase preto no tema escuro, quase branco no claro.
+3. As outras cores, do lado de `text`. Quando `ink` é igual a `bg` ou mais extremo, a cor que passa de 4,5 sobre `bg` passa também com `ink`. Só `line` pede atenção: ela aceita 3 sobre `bg`, mas precisa de 4,5 com `ink`.
+
+A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelho de mesma claridade se confundem para quem tem daltonismo.
+
+### Tipografia
+
+- `text` é a fonte dos textos, e `display`, a da conta, do título e dos destaques.
+- `family` é uma lista por ordem de preferência. O jogo não baixa fontes: vale a primeira que existir no aparelho.
+- A olho: termine cada lista com uma genérica, como `system-ui`, `sans-serif`, `serif` ou `monospace`, e ponha antes só fontes comuns em computador e celular. Prefira as que têm algarismos de mesma largura, para o placar não tremer.
+
+### Sons
+
+`hit` toca no acerto, `miss` no erro, `rung` ao subir de degrau e `record` no recorde. Cada um é uma lista de notas tocadas em sequência; `[]` é silêncio.
+
+- Limites: 6 notas por som; cada nota com 20 a 250 ms, 100 a 4000 Hz e `gain` até 0,3.
+- A olho: `square` e `sawtooth` soam mais altas que `sine` e `triangle` com o mesmo `gain`. A Mistura usa 0,08 em `square` e 0,16 em `triangle`.
+- A olho: `hit` é o que mais se repete, então fica curto, com até uns 150 ms no total. `miss` é mais grave que `hit`, sem soar como castigo. `record` é o mais longo.
+
+### Efeitos
+
+`effectIntensity` vai de 0, só a troca de cor, a 1, a festa inteira. A Mistura usa 0,7. O jogo cuida de `prefers-reduced-motion`.
+
+Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou mantido da Mistura de propósito.
+
+## Verificar
+
+1. Rode `npx vitest run tests/theme.test.ts`. A falha aparece em "are all found and all valid", com uma entrada por problema:
+   - `low_contrast`: `path` é a cor da frente, `background` o papel que está atrás, `ratio` o que deu e `limit` o que precisa. Afaste as duas cores em claridade, mudando a que não estraga outros pares.
+   - Outro `reason`: o campo em `path` está fora do formato. O contraste só é medido depois que o formato inteiro está certo, então rode de novo.
+2. Veja na tela. O jogo abre sempre com a Mistura: troque por um momento `chooseTheme(themes)` por `chooseTheme(themes, '<id>')` em `src/main.tsx`, rode `npm run dev`, olhe no tamanho de computador e de celular, e desfaça a troca.
+3. Repasse cada item marcado "a olho".
+
+O limite de contraste está certo e a cor é que muda: `src/ui/theme/format.ts` e o teste ficam como estão.
+
+Pronto quando `npm run check` passa, `git status` mostra só o arquivo do tema e o card tem a frase, o que foi visto na tela e o que não deu para conferir, como sons sem ninguém para ouvir.
