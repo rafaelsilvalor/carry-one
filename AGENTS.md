@@ -100,6 +100,7 @@ git config user.name "Rafael Silva Lor"
 git config user.email "141507006+rafaelsilvalor@users.noreply.github.com"
 ```
 
+- Na nuvem, `npm run prepare` também define o autor e desliga a assinatura, que seria com a chave da ferramenta. Rode-o em cada repositório da sessão. Branch não começa com o nome de uma ferramenta.
 - `scripts/commits.mjs` recusa o commit fora dessa regra, no computador e no GitHub. Corrija a mensagem em vez de pular a verificação.
 
 ## Precisa do sim de Rafael

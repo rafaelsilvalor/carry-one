@@ -5,6 +5,18 @@
     "pr": "",
     "sessionUrl": false
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/commits.mjs\" setup"
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "ask": [
       "Bash(git push *)",

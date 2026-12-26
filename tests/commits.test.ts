@@ -53,6 +53,23 @@ describe('commits carry no tool credits', () => {
     expect(git(['log', '-1', '--format=%B']).trim()).toBe('CO-001: y\n\nWhy.');
   });
 
+  // A cloud session commits as the tool and signs with the tool's key, unless told otherwise.
+  it.each([
+    ['in a cloud session, sets the maintainer and stops signing', 'true', ['Rafael Silva Lor', '141507006+rafaelsilvalor@users.noreply.github.com', 'false']],
+    ['on a computer, keeps the identity of whoever cloned it', '', ['', '', '']],
+  ])('%s', (_name, remote, expected) => {
+    const keys = ['user.name', 'user.email', 'commit.gpgsign'];
+    for (const key of keys) git(['config', '--local', key, 'before']);
+    for (const key of keys) git(['config', '--local', '--unset', key]);
+    execFileSync(process.execPath, ['scripts/commits.mjs', 'setup'], { cwd: clone, env: { ...process.env, CLAUDE_CODE_REMOTE: remote } });
+    expect(keys.map((key) => git(['config', '--local', '--default', '', '--get', key]).trim())).toEqual(expected);
+  });
+
+  it('runs the setup when a session starts', () => {
+    const settings = readFileSync('.claude/settings.json', 'utf8');
+    expect(JSON.parse(settings)).toHaveProperty('hooks.SessionStart.0.hooks.0.command', 'node "$CLAUDE_PROJECT_DIR/scripts/commits.mjs" setup');
+  });
+
   it('asks Claude Code not to write them', () => {
     const settings = JSON.parse(readFileSync('.claude/settings.json', 'utf8')) as { attribution?: unknown };
     expect(settings.attribution).toEqual({ commit: '', pr: '', sessionUrl: false });

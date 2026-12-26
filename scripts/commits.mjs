@@ -15,6 +15,7 @@ const creditLines = [
   /^\s*claude-session\s*:/i,
   /^\W*generated (with|by) \[?(claude|codex|gemini|antigravity)/i,
 ];
+const maintainer = { name: 'Rafael Silva Lor', email: '141507006+rafaelsilvalor@users.noreply.github.com' };
 const toolAuthor = /@(anthropic|openai)\.com>/i;
 
 export function problemsIn(message, authors = '') {
@@ -38,9 +39,16 @@ function fail(problems) {
 }
 
 const commands = {
-  // Turns the hook on in this clone. Runs from "prepare", so it never breaks an install.
+  // Turns the hook on in this clone. Runs from "prepare", so it never breaks an install,
+  // and when a Claude Code session starts.
   setup() {
-    if (existsSync(join(root, '.git'))) git(['config', 'core.hooksPath', '.githooks']);
+    if (!existsSync(join(root, '.git'))) return;
+    git(['config', 'core.hooksPath', '.githooks']);
+    // A cloud session commits as the tool and signs with the tool's key.
+    if (process.env.CLAUDE_CODE_REMOTE !== 'true') return;
+    git(['config', 'user.name', maintainer.name]);
+    git(['config', 'user.email', maintainer.email]);
+    git(['config', 'commit.gpgsign', 'false']);
   },
   hook(file) {
     const authors = `${git(['var', 'GIT_AUTHOR_IDENT'])}${git(['var', 'GIT_COMMITTER_IDENT'])}`;
