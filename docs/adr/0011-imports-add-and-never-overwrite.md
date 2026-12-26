@@ -13,7 +13,7 @@
 1. Comparar por `id` e `version`. Se alguém mudar uma regra e esquecer de aumentar a versão, o recorde fica injusto.
 2. Comparar por `id`, `version`, impressão digital e versão do motor. Uma mudança esquecida começa um recorde novo.
 
-**Escolha:** a opção 3 para juntar e a opção 2 para o recorde. O arquivo é conferido inteiro antes de gravar, e tudo entra em uma transação só: ou entra tudo, ou nada. A semente fica guardada, mas não separa recordes, porque cada run usa outra. No empate, vale a run mais antiga. Nenhuma run é apagada: a que não se compara continua no histórico.
+**Escolha:** a opção 3 para juntar e a opção 2 para o recorde. O arquivo é conferido inteiro antes de gravar, e tudo entra em uma transação só: ou entra tudo, ou nada. A conferência inclui as contas: o total é a soma dos pontos e do bônus, e os acertos e erros são os das respostas. Isso barra um arquivo estragado ou editado sem cuidado, não uma falsificação bem feita. A semente fica guardada, mas não separa recordes, porque cada run usa outra. No empate, vale a run mais antiga. Nenhuma run é apagada: a que não se compara continua no histórico.
 
 **Exemplo:** o computador tem as runs A e B, e o celular tem B e C. O celular importa o arquivo do computador: A entra, B já existia, e ficam 3 runs. Importar de novo não muda nada. Se a run A fez 2.000 pontos com o motor 1 e o jogo já está no motor 2, o recorde do motor 2 começa vazio.
 

@@ -24,9 +24,13 @@ export interface Keeping {
 
 const keepings = new WeakMap<EndedClimb, Keeping>();
 
+/** Runs that failed to save. Each later save tries them again, until the page closes. */
+const unsaved = new Map<string, StoredRun>();
+
 /**
- * Saves the run, once however many times it is called: React can repeat an effect, and a second
- * reading of the record would already find this run. `null` when there is no answer to keep.
+ * Saves the run, once however many times it is called: the run screen calls it at the last answer
+ * and the app again for the result, and React can repeat an effect. `null` when there is no answer
+ * to keep.
  */
 export function keepRun(run: EndedClimb): Keeping | null {
   if (run.answers.length === 0) return null;
@@ -38,28 +42,45 @@ export function keepRun(run: EndedClimb): Keeping | null {
   return keeping;
 }
 
-function keep(run: StoredRun): Keeping {
-  const saving = save(run);
+/** `known` is the record that an earlier try has read. */
+function keep(run: StoredRun, known?: Promise<Kept>): Keeping {
+  const saving = save(run, known);
   return {
     kept: saving,
     // Apart from `kept`, because Firefox asks the person, and the result does not wait for that.
     mayLose: saving.then(async ({ failure, isFirst }) => {
       return failure === null && isFirst && (await askToKeepData()) !== 'granted';
     }),
-    retry: () => keep(run),
+    retry: () => keep(run, saving),
   };
 }
 
-async function save(run: StoredRun): Promise<Kept & { isFirst: boolean }> {
-  let record: Kept['record'];
+async function save(run: StoredRun, known?: Promise<Kept>): Promise<Kept & { isFirst: boolean }> {
+  let record = (await known)?.record;
   let isFirst = false;
   try {
-    // Before saving, or this run could be its own record.
-    record = await readRecordTotal(run.result.scenario);
     isFirst = !(await hasRuns());
+    await saveEarlier(run.id);
+    // Before saving, or this run could be its own record. Read only once, so that trying again
+    // never celebrates twice.
+    if (record === undefined) record = await readRecordTotal(run.result.scenario);
     await saveRun(run);
+    unsaved.delete(run.id);
     return { record, failure: null, isFirst };
   } catch (error) {
+    unsaved.set(run.id, run);
     return { record, failure: failureOf(error), isFirst };
+  }
+}
+
+async function saveEarlier(exceptId: string): Promise<void> {
+  for (const [id, run] of unsaved) {
+    if (id === exceptId) continue;
+    try {
+      await saveRun(run);
+      unsaved.delete(id);
+    } catch {
+      // It stays for the next time, and does not stop the run that just ended.
+    }
   }
 }

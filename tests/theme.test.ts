@@ -83,9 +83,16 @@ describe('a theme with low contrast is refused', () => {
   });
 
   it('text needs 4.5:1 on a key', () => {
-    expect(errorsOf(withValue(mix, ['colors', 'surface'], '#808080'))).toMatchObject([
-      { path: 'colors.text', reason: 'low_contrast', background: 'surface', limit: 4.5 },
-    ]);
+    expect(errorsOf(withValue(mix, ['colors', 'surface'], '#808080'))).toContainEqual(
+      expect.objectContaining({ path: 'colors.text', reason: 'low_contrast', background: 'surface', limit: 4.5 }),
+    );
+  });
+
+  it('the ring of the focus needs 3:1 on a control', () => {
+    const onControl = (color: string) =>
+      errorsOf(withValue(dark, ['colors', 'rung'], color)).filter(({ background }) => background === 'surface');
+    expect(onControl('#5a5a5a')).toEqual([]);
+    expect(onControl('#575757')).toMatchObject([{ path: 'colors.rung', reason: 'low_contrast', limit: 3 }]);
   });
 
   it.each(['line', 'text', 'hit', 'miss', 'rung', 'streak'])('ink needs 4.5:1 on %s', (role) => {

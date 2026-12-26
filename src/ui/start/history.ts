@@ -27,22 +27,32 @@ export function importReport(imported: Imported): ScreenText[] {
   ];
 }
 
+export interface ImportedHistory {
+  report: ScreenText[];
+  /** True when these are the first runs here and the browser does not promise to keep them. */
+  mayLose: Promise<boolean>;
+}
+
 /** Joins the file to the history, and says how it went. It never rejects. */
-export async function importHistory(file: Pick<Blob, 'text'>): Promise<ScreenText[]> {
+export async function importHistory(file: Pick<Blob, 'text'>): Promise<ImportedHistory> {
+  const nothing = Promise.resolve(false);
   let content: string;
   try {
     content = await file.text();
   } catch {
-    return refusal('not_json');
+    return { report: refusal('not_json'), mayLose: nothing };
   }
   try {
     const wasEmpty = !(await hasRuns());
     const imported = await importRuns(content);
-    // Not awaited: the browser may ask the person. Nothing to warn about, since a copy exists.
-    if (wasEmpty && imported.ok && imported.added > 0) void askToKeepData();
-    return importReport(imported);
+    const isFirst = wasEmpty && imported.ok && imported.added > 0;
+    return {
+      report: importReport(imported),
+      // Not awaited here: the browser may ask the person.
+      mayLose: isFirst ? askToKeepData().then((answer) => answer !== 'granted') : nothing,
+    };
   } catch (error) {
-    return storageProblem('history.importFailed', failureOf(error));
+    return { report: storageProblem('history.importFailed', failureOf(error)), mayLose: nothing };
   }
 }
 
