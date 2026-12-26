@@ -4,7 +4,7 @@
  */
 .run {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto auto;
   height: 100dvh;
   padding: 0;
   overflow: hidden;
@@ -70,7 +70,7 @@
   grid-column: 1 / -1;
 }
 
-.run-leave {
+:is(.run-sound, .run-leave) {
   width: 48px;
   height: 48px;
   padding: 0;
@@ -276,7 +276,7 @@
     font-size: min(1.5rem, 3.2vw);
   }
 
-  .run-leave {
+  :is(.run-sound, .run-leave) {
     width: 64px;
     height: 64px;
     font-size: 1.25rem;

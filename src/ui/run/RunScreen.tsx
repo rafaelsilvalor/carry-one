@@ -13,6 +13,8 @@ import type { Climb, EndedClimb } from '../../core/engine/climb';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
 import type { Scenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
+import { SoundToggle } from '../sound/SoundToggle';
+import { useSound } from '../sound/useSound';
 import { Digits } from './Digits';
 import { Keypad, type Key } from './Keypad';
 import { LeaveDialog } from './LeaveDialog';
@@ -35,15 +37,14 @@ interface Props {
   scenario: Scenario;
   /** Give the screen a `key` with the seed: another seed is another run. */
   seed: string;
-  /** Once per answer, when its feedback appears. */
-  onFeedback?(moment: Moment): void;
   /** Once, after the last feedback or on leaving. */
   onEnd(run: EndedClimb): void;
 }
 
-export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
+export function RunScreen({ scenario, seed, onEnd }: Props) {
   const i18n = useI18n();
   const { text } = i18n;
+  const { play } = useSound();
   const [view, dispatch] = useReducer(updateView, { scenario, seed }, startView);
   const leaving = useRef<HTMLDialogElement>(null);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -69,10 +70,11 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
     return () => cancelAnimationFrame(frame);
   }, [asked]);
 
-  const tellFeedback = useEffectEvent((moment: Moment) => onFeedback?.(moment));
+  // A streak shouts like a new rung, so it also sounds like one.
+  const playMoment = useEffectEvent((moment: Moment) => play(moment === 'streak' ? 'rung' : moment));
   useEffect(() => {
     if (feedback === null) return;
-    tellFeedback(feedback.moment);
+    playMoment(feedback.moment);
     const timer = setTimeout(() => dispatch({ type: 'feedbackOver' }), holdMs[feedback.moment]);
     return () => clearTimeout(timer);
   }, [feedback]);
@@ -128,6 +130,7 @@ export function RunScreen({ scenario, seed, onFeedback, onEnd }: Props) {
     >
       <h1 className="sr-only">{text('app.name')}</h1>
       <Corner run={view.run} />
+      <SoundToggle className="run-sound" compact />
       <button
         type="button"
         className="run-leave"
