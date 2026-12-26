@@ -1,0 +1,7 @@
+{
+  "app.name": "CarryOne",
+  "language.label": "Language",
+  "language.name": "English",
+  "prompt.add": "{left} + {right}",
+  "prompt.subtract": "{left} − {right}"
+}
