@@ -23,6 +23,21 @@ test('keeps the language, the record and the sound choice after a reload', async
   expect(await game.recordTotal()).toBe(total);
 });
 
+test('keeps a run whose page closes under the last feedback', async ({ page }) => {
+  const game = new Game(page);
+  await game.openWithHeldClock();
+  await game.play();
+  await game.answer('right');
+  const points = await game.points();
+  for (let i = 0; i < 3; i++) await game.answer('wrong');
+  // The clock is held, so the result never comes.
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await expect.poll(() => page.evaluate(countRuns)).toBe(1);
+
+  await game.reload();
+  expect(await game.recordTotal()).toBe(points);
+});
+
 test('celebrates a new record and compares every run with the one before it', async ({ page }) => {
   const game = new Game(page);
   const { text } = game.texts;
@@ -82,7 +97,7 @@ test('takes the record to another device in a file, and refuses a broken one in 
   const { total } = await game.sum();
   await game.goToStart();
   const download = page.waitForEvent('download');
-  await game.button('history.export').click();
+  await game.export();
   expect((await download).suggestedFilename()).toMatch(/\.carryone\.json$/);
   const file = await (await download).path();
   await expect(game.report).toHaveText(game.texts.text('history.exported'));
@@ -95,7 +110,23 @@ test('takes the record to another device in a file, and refuses a broken one in 
   await expect(other.record).toHaveText(text('start.noRecord'));
 
   await other.import(file);
-  await expect(other.report).toHaveText(text('history.added', { count: 1 }));
+  // Chromium without a window never promises to keep the data.
+  await expect(other.report).toHaveText(`${text('history.added', { count: 1 })} ${text('storage.mayLose')}`);
   await expect(other.record).toContainText(text('start.record'));
   expect(await other.recordTotal()).toBe(total);
 });
+
+/** Runs in the page, and reads what is really stored. */
+function countRuns(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open('carry-one');
+    opening.onerror = () => reject(new Error('The storage does not open'));
+    opening.onsuccess = () => {
+      const counting = opening.result.transaction('runs').objectStore('runs').count();
+      counting.onsuccess = () => {
+        opening.result.close();
+        resolve(counting.result);
+      };
+    };
+  });
+}

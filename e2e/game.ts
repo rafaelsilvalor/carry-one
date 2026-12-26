@@ -130,6 +130,8 @@ export class Game {
   /** After the last feedback, with the run already saved. */
   async isEnded(): Promise<void> {
     await this.until(this.result);
+    // The result only speaks a moment after it appears.
+    if (this.isClockHeld) await this.wait(100);
     await expect(this.result.getByRole('status')).not.toBeEmpty();
   }
 
@@ -159,12 +161,25 @@ export class Game {
     if (this.isClockHeld) await this.wait(1000);
     await this.button('result.toStart').click();
     await this.isReady();
+    // The start that comes after a result ignores an early press too.
+    if (this.isClockHeld) await this.wait(1000);
   }
 
   async import(file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
     const chooser = this.page.waitForEvent('filechooser');
     await this.button('history.import').click();
     await (await chooser).setFiles(file);
+    await this.waitForReport();
+  }
+
+  async export(): Promise<void> {
+    await this.button('history.export').click();
+    await this.waitForReport();
+  }
+
+  /** Before the work, the start says what it is doing for a moment. */
+  private async waitForReport(): Promise<void> {
+    if (this.isClockHeld) await this.wait(200);
   }
 }
 
