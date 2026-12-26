@@ -49,6 +49,10 @@ _Evite_: combo
 Um arquivo só de dados com todas as regras de uma **run**.
 _Evite_: modo, configuração
 
+**Impressão digital** (`fingerprint`):
+Um código curto calculado das regras de um **cenário**, já com a herança resolvida. Muda quando uma regra muda, e não muda com o nome nem com a descrição.
+_Evite_: hash, assinatura
+
 **Tema** (`theme`):
 Um arquivo só de dados com a aparência e os sons. Nunca muda regras.
 _Evite_: skin

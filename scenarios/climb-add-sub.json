@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "climb-add-sub",
+  "version": 1,
+  "author": "Rafael",
+  "name": { "pt-BR": "Escalada: soma e subtração", "en": "Climb: add and subtract" },
+  "description": { "pt-BR": "Comece fácil e suba até o topo ou até o terceiro erro.", "en": "Start easy and climb to the top or to your third mistake." },
+  "difficulty": 1,
+  "run": "climb",
+  "rungs": [
+    { "skills": ["add_1d"], "points": 20, "refMs": 3000 },
+    { "skills": ["sub_1d"], "points": 30, "refMs": 3000 },
+    { "skills": ["add_2d_1d", "add_no_carry_2d"], "points": 40, "refMs": 4000 },
+    { "skills": ["sub_2d_1d", "sub_no_borrow_2d"], "points": 50, "refMs": 5000 },
+    { "skills": ["add_carry_2d", "add_no_carry_3d"], "points": 60, "refMs": 6000 },
+    { "skills": ["sub_borrow_2d", "sub_no_borrow_3d"], "points": 80, "refMs": 7000 },
+    { "skills": ["add_carry_3d"], "points": 100, "refMs": 9000 },
+    { "skills": ["sub_borrow_round", "sub_borrow_3d"], "points": 120, "refMs": 11000 }
+  ],
+  "levelUp": { "hits": 5 },
+  "end": { "mistakes": 3, "atTop": true },
+  "scoring": {
+    "speed": { "min": 1, "max": 1.5, "fullAt": 0.5 },
+    "streak": { "every": 5, "step": 0.2, "max": 2 },
+    "accuracy": [
+      { "from": 0.9, "bonus": 0.1 },
+      { "from": 1, "bonus": 0.25 }
+    ]
+  }
+}
