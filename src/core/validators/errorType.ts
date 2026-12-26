@@ -52,10 +52,9 @@ function differencesWithBorrows(left: number, right: number, borrowed = 0): numb
   return [...next(column + 10, 1), ...next(column + 10, 0), ...(top >= 0 ? next(-column, 0) : [])];
 }
 
-/** The number with two of its digits swapped. None starts with zero: 5 for 50 is a lost zero. */
+/** The number with two of its digits swapped. "05" never matches a typed 5: a lost zero is not a swap. */
 function swaps(value: number): string[] {
   const digits = [...String(value)];
   return digits
-    .flatMap((a, i) => digits.map((b, j) => digits.map((digit, k) => (k === i ? b : k === j ? a : digit)).join('')))
-    .filter((swapped) => !swapped.startsWith('0'));
+    .flatMap((a, i) => digits.map((b, j) => digits.map((digit, k) => (k === i ? b : k === j ? a : digit)).join('')));
 }

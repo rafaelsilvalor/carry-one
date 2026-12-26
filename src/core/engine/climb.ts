@@ -6,7 +6,7 @@ import type { Question } from './question';
 import { rungAt, rungList } from './rungList';
 import { hitPoints } from './scoring';
 
-/** What the person did. The caller measures the times. */
+/** What the person did. The caller measures the times, which must be finite and never negative. */
 export type Answer = Pick<Attempt, 'typed' | 'latencyMs' | 'firstKeyMs' | 'inputSource'>;
 
 export interface AnsweredInClimb {

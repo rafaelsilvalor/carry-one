@@ -11,9 +11,10 @@ export type Outcome = 'top' | 'mistakes' | 'left';
 
 /** The end of a run. It has no date: whoever stores it adds one. */
 export interface ClimbResult {
-  /** With `engineVersion` and `seed`, what makes two records comparable. */
+  /** With `engineVersion`, says whether two records can be compared. */
   scenario: RulesVersion;
   engineVersion: number;
+  /** Which questions the run had. Each new run has another. */
   seed: string;
   outcome: Outcome;
   countsForRecord: boolean;

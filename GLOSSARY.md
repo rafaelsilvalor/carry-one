@@ -24,6 +24,10 @@ _Evite_: pontos, score
 O tempo pessoal que a pessoa tenta bater em um **nível**. Mede a **maestria**, nunca dá pontos.
 _Evite_: tempo de referência
 
+**Ponto fraco** (`weakPoint`):
+O **nível** em que a pessoa foi pior em uma **run**: menos acertos e, no empate, mais lento.
+_Evite_: dificuldade
+
 ## Jogo
 
 **Run** (`run`):

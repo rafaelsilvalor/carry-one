@@ -31,6 +31,12 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 | 60 | 8 s | 6 s | 4 | 60 |
 | 120 | 5 s | 11 s | 25 | 360 |
 
+## Resultado da run
+
+- **Tempo típico:** a mediana do tempo de todas as respostas, inclusive as erradas.
+- **Ponto fraco:** o nível com menos acertos em proporção na run. No empate, o mais lento em relação ao tempo de referência do degrau dele. Assim, uma run sem erros também tem um ponto fraco.
+- Sem nenhuma resposta, não há acurácia, tempo típico nem ponto fraco.
+
 ## Treino, revisão e maestria
 
 - **Mistura:** cerca de 70% do ponto fraco, 20% de erros recentes e 10% de aquecimento.
