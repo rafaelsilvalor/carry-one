@@ -48,3 +48,4 @@ Code and commits are in English. The rules, the glossary and the decision record
 ## License
 
 [MIT](LICENSE). The bundled agent skills keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
