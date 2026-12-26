@@ -1,4 +1,4 @@
-/** Every level of the game, named as in docs/game-rules.md. A new level starts here. */
+/** The skills of addition and subtraction in docs/game-rules.md. A new skill starts here. */
 export type SkillTag =
   | 'add_1d'
   | 'add_2d_1d'

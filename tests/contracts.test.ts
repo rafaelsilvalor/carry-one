@@ -1,21 +1,15 @@
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { describePrompt, type Question } from '../src/core/engine/question';
-import type { Attempt } from '../src/core/telemetry/attempt';
+import type { Attempt, ErrorType } from '../src/core/telemetry/attempt';
 
 const contracts = 'src/core/engine/question.ts';
 const checker = 'src/core/validators/checkAnswer.ts';
 
 /** Type errors in the core after rewriting the contracts file in memory. */
 function typeErrors(rewrite: (source: string) => string): string[] {
-  const options: ts.CompilerOptions = {
-    strict: true,
-    noEmit: true,
-    target: ts.ScriptTarget.ES2023,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    types: [],
-  };
+  const config: unknown = ts.readConfigFile('tsconfig.json', ts.sys.readFile).config;
+  const { options } = ts.parseJsonConfigFileContent(config, ts.sys, '.');
   const host = ts.createCompilerHost(options);
   const readFile = host.getSourceFile.bind(host);
   host.getSourceFile = (fileName, languageVersion) => {
@@ -60,23 +54,10 @@ describe('describePrompt', () => {
   });
 });
 
+// Type checks: they fail in `npm run typecheck`, not while the tests run.
 describe('Attempt', () => {
-  const answered = {
-    skillTag: 'add_carry_2d',
-    latencyMs: 4200,
-    firstKeyMs: 2900,
-    typed: '75',
-    inputSource: 'on_screen_keypad',
-  } as const;
-
-  // Checked by `npm run typecheck`: an unused @ts-expect-error is an error too.
   it('has an errorType only when the answer is wrong', () => {
-    const wrong: Attempt = { ...answered, isCorrect: false, errorType: 'missed_carry' };
-    const right: Attempt = { ...answered, typed: '85', isCorrect: true, errorType: null };
-    // @ts-expect-error a wrong answer needs an errorType
-    const unexplained: Attempt = { ...answered, isCorrect: false, errorType: null };
-    // @ts-expect-error a right answer has no errorType
-    const contradictory: Attempt = { ...answered, isCorrect: true, errorType: 'unknown' };
-    expect([wrong, right, unexplained, contradictory]).toHaveLength(4);
+    expectTypeOf<Extract<Attempt, { isCorrect: true }>['errorType']>().toEqualTypeOf<null>();
+    expectTypeOf<Extract<Attempt, { isCorrect: false }>['errorType']>().toEqualTypeOf<ErrorType>();
   });
 });
