@@ -2,7 +2,7 @@ import { carrying2, fromColumns, type Column, type Operands } from './columns';
 import type { SkillTag } from './question';
 import type { Random } from './random';
 
-export type SubtractionSkill = Extract<SkillTag, `sub_${string}`>;
+type SubtractionSkill = Extract<SkillTag, `sub_${string}`>;
 
 /**
  * Draws the two numbers of a subtraction, always with a result above zero.

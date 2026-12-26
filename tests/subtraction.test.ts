@@ -60,14 +60,16 @@ describe('the levels of subtraction', () => {
   });
 });
 
-// The digits of a column depend on the others only through who borrows. So a level reaches every
-// subtraction when it reaches every pair of digits, in every column, with every set of borrows.
+// The digits of a column depend on the others only through which columns borrow and which leave zero,
+// because the numbers are never equal. So a level reaches every subtraction when it reaches every pair
+// of digits, in every column, with every set of borrows and zeros.
 describe('every subtraction up to three digits has a level', () => {
   function columns(prompt: { left: number; right: number }): string[] {
+    const places = [1, 10, 100];
     const digit = (value: number, place: number) => Math.floor(value / place) % 10;
-    return [1, 10, 100].map(
-      (place) => `${place}: ${digit(prompt.left, place)}-${digit(prompt.right, place)} borrows ${borrows(prompt).join()}`,
-    );
+    const zeros = places.filter((place) => digit(prompt.left - prompt.right, place) === 0);
+    const shared = `borrows ${borrows(prompt).join()} zeros ${zeros.join()}`;
+    return places.map((place) => `${place}: ${digit(prompt.left, place)}-${digit(prompt.right, place)} ${shared}`);
   }
 
   it.each<[number, number, SkillTag[]]>([
@@ -84,7 +86,7 @@ describe('every subtraction up to three digits has a level', () => {
         for (const column of columns({ left, right })) possible.add(column);
       }
     }
-    const reached = new Set(skills.flatMap((skill) => prompts(skill, 30_000).flatMap(columns)));
+    const reached = new Set(skills.flatMap((skill) => prompts(skill, 60_000).flatMap(columns)));
     expect([...possible].filter((column) => !reached.has(column))).toEqual([]);
   });
 
