@@ -1,0 +1,73 @@
+import { expect } from './fixtures';
+import type { Game } from './game';
+
+/** Goes through every screen and calls `inspect` with each one standing still. Needs the clock held. */
+export async function visitScreens(game: Game, inspect: (screen: string) => Promise<void>): Promise<void> {
+  const { page } = game;
+  const hits = async (count: number) => {
+    for (let i = 0; i < count; i++) await game.answer('right');
+  };
+  const leave = async () => {
+    await game.question();
+    await game.leave();
+  };
+
+  await inspect('start without a record');
+  await game.play();
+  await inspect('question');
+  expect(await game.answer('right')).toBe('hit');
+  await inspect('hit');
+  await hits(3);
+  expect(await game.answer('right')).toBe('rung');
+  await inspect('new rung');
+  await hits(4);
+  expect(await game.answer('right')).toBe('rung');
+  await inspect('new rung and ten in a row');
+
+  // The last rungs have the longest questions and answers.
+  await hits(22);
+  await game.question();
+  await game.type(8888);
+  await inspect('long question with a full answer');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
+  expect(await game.answer('wrong')).toBe('miss');
+  await inspect('miss');
+  await game.question();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await inspect('leave dialog');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await game.playUntilThirdMistake(0, 2);
+  await inspect('result with the first record');
+
+  await game.play();
+  await game.answer('right');
+  await game.answer('wrong');
+  await hits(9);
+  expect(await game.answer('right')).toBe('streak');
+  await inspect('ten in a row');
+  await hits(29);
+  await game.isEnded();
+  await expect(game.standing).toContainText(game.texts.text('result.newRecord'));
+  await inspect('result with a new record');
+
+  await game.play();
+  await game.answer('right');
+  await leave();
+  await expect(game.standing).toHaveText(game.texts.text('result.leftRecord'));
+  await inspect('result of a run left in the middle');
+  await game.play();
+  await leave();
+  await expect(game.result).toContainText(game.texts.text('result.noAnswers'));
+  await inspect('result without answers');
+
+  await game.goToStart();
+  await inspect('start with a record');
+  await game.import({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{"schema": 99}') });
+  await expect(game.report).toContainText(game.texts.text('history.otherSchema'));
+  await inspect('refused import');
+  await game.import({ name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from('{"schema": 1, "runs": []}') });
+  await expect(game.report).toHaveText(game.texts.text('history.emptyFile'));
+  await inspect('accepted import');
+}

@@ -15,7 +15,7 @@ const browserGlobals = ['window', 'document', 'navigator', 'localStorage', 'inde
 );
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', '.agents', '.claude'] },
+  { ignores: ['dist', 'node_modules', 'test-results', '.agents', '.claude'] },
   js.configs.recommended,
   tseslint.configs.strict,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },

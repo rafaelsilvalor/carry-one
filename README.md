@@ -16,7 +16,7 @@ npm run dev
 npm run check
 ```
 
-O `check` confere tipos, lint, testes e as skills.
+O `check` confere tipos, lint, testes e as skills. O `npm run e2e` joga no navegador, e pede antes, uma vez, `npx playwright install chromium`.
 
 ## Onde ler
 
@@ -42,6 +42,8 @@ npm install
 npm run dev
 npm run check
 ```
+
+`npm run e2e` plays the game in a browser. Run `npx playwright install chromium` once before it.
 
 Code and commits are in English. The rules, the glossary and the decision records are in Brazilian Portuguese. Your training data stays on your device.
 

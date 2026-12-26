@@ -25,7 +25,7 @@ O trabalho é guiado por skills, e a skill `cards` conduz as outras. Em qualquer
 
 TypeScript com `strict: true` e sem `any`, React, Vite, Zod, IndexedDB, Vitest, Playwright, GitHub Pages. Licença MIT.
 
-Comandos (`e2e` chega na etapa 2):
+Comandos (o `e2e` usa o Chromium do Playwright; em máquina nova, rode antes `npx playwright install chromium`):
 
 | Comando | O que faz |
 | --- | --- |
@@ -84,6 +84,7 @@ O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como 
 
 - Em `src/core/`, o teste vem antes do código e antes de qualquer tela.
 - Geradores e regras usam testes por propriedades, com centenas de contas sorteadas.
+- Em `e2e/`, o Playwright joga no navegador: calcula a resposta pela conta que está na tela, espera por estados e nunca por tempo fixo, e não repete teste que falhou.
 - Todo bug corrigido ganha um teste que falhava antes.
 - Nunca desative nem enfraqueça um teste para passar.
 

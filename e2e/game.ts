@@ -1,0 +1,182 @@
+import type { Locator, Page } from '@playwright/test';
+import type { Translator } from '../src/ui/i18n/translator';
+import { expect } from './fixtures';
+import { english } from './texts';
+
+type Input = 'keyboard' | 'touch';
+
+/** Plays the game as a person does: it reads the question on the screen and types an answer. */
+export class Game {
+  readonly run: Locator;
+  readonly result: Locator;
+  /** The one action of the start and of the result. */
+  readonly playButton: Locator;
+  readonly record: Locator;
+  readonly report: Locator;
+  /** How the run compares with the record, on the result. */
+  readonly standing: Locator;
+  private isClockHeld = false;
+
+  constructor(
+    readonly page: Page,
+    readonly texts: Translator = english,
+    private readonly input: Input = 'keyboard',
+  ) {
+    this.run = page.locator('.run');
+    this.result = page.locator('.result');
+    this.playButton = page.locator('.play');
+    this.record = page.locator('.start-record');
+    this.report = page.locator('.start-report');
+    this.standing = page.locator('.result-record');
+  }
+
+  /** The same game, read in another language. */
+  in(texts: Translator): Game {
+    const game = new Game(this.page, texts, this.input);
+    game.isClockHeld = this.isClockHeld;
+    return game;
+  }
+
+  /** The time only passes with `wait`, so a feedback stays on the screen and a slow machine loses no points. */
+  async openWithHeldClock(address = ''): Promise<void> {
+    const morning = new Date('2026-01-05T09:00:00Z').getTime();
+    await this.page.clock.install({ time: morning });
+    await this.open(address);
+    await this.page.clock.pauseAt(morning + 3_600_000);
+    this.isClockHeld = true;
+  }
+
+  async open(address = ''): Promise<void> {
+    await this.page.goto(address);
+    await this.isReady();
+  }
+
+  async reload(): Promise<void> {
+    await this.page.reload();
+    await this.isReady();
+  }
+
+  /** The start, with the record already read. */
+  async isReady(): Promise<void> {
+    await expect(this.playButton).toBeFocused();
+    await expect(this.record).not.toBeEmpty();
+  }
+
+  async wait(ms: number): Promise<void> {
+    await this.page.clock.runFor(ms);
+  }
+
+  /** With the clock held, lets just enough time pass. */
+  private async until(place: Locator): Promise<void> {
+    if (!this.isClockHeld) return expect(place).toBeAttached();
+    await expect(async () => {
+      if ((await place.count()) === 0) await this.wait(100);
+      expect(await place.count()).toBe(1);
+    }).toPass({ intervals: [0], timeout: 10_000 });
+  }
+
+  button(key: Parameters<Translator['text']>[0]): Locator {
+    return this.page.getByRole('button', { name: this.texts.text(key), exact: true });
+  }
+
+  /** Starts a run from the start or from the result. */
+  async play(): Promise<void> {
+    // The result ignores a press that comes too early.
+    if (this.isClockHeld) await this.wait(1000);
+    if (this.input === 'touch') await this.playButton.tap();
+    else await this.page.keyboard.press('Enter');
+    await this.question();
+  }
+
+  /** Waits for a question whose time is running. */
+  async question(): Promise<string> {
+    await this.until(this.page.locator('.run:not([data-moment])').getByRole('status').filter({ hasText: /./ }));
+    return (await this.run.locator('.run-question .sr-only').textContent()) ?? '';
+  }
+
+  async type(answer: number): Promise<void> {
+    if (this.input === 'keyboard') return this.page.keyboard.type(String(answer));
+    for (const digit of String(answer)) await this.page.getByRole('button', { name: digit, exact: true }).tap();
+  }
+
+  /** Answers the question on the screen, and returns what the feedback celebrates or explains. */
+  async answer(kind: 'right' | 'wrong'): Promise<string> {
+    const right = solve(await this.question());
+    await this.type(kind === 'right' ? right : right + 1);
+    // Waits from before the answer, because a short feedback could be gone after it.
+    const [moment] = await Promise.all([
+      this.page.waitForFunction(() => document.querySelector<HTMLElement>('.run')?.dataset.moment),
+      this.input === 'touch' ? this.button('run.confirm').tap() : this.page.keyboard.press('Enter'),
+    ]);
+    return (await moment.jsonValue()) ?? '';
+  }
+
+  /** The points that the feedback gives. */
+  async gain(): Promise<number> {
+    return numberIn(this.run.locator('.run-note .sr-only'));
+  }
+
+  async points(): Promise<number> {
+    return numberIn(this.run.locator('.run-points .sr-only'));
+  }
+
+  /** Ends the run with its last mistakes, after some right answers. */
+  async playUntilThirdMistake(hits: number, mistakes = 3): Promise<void> {
+    for (let i = 0; i < hits; i++) await this.answer('right');
+    for (let i = 0; i < mistakes; i++) await this.answer('wrong');
+    await this.isEnded();
+  }
+
+  /** After the last feedback, with the run already saved. */
+  async isEnded(): Promise<void> {
+    await this.until(this.result);
+    await expect(this.result.getByRole('status')).not.toBeEmpty();
+  }
+
+  /** The record on the start. */
+  async recordTotal(): Promise<number> {
+    return numberIn(this.record.locator('.sr-only'));
+  }
+
+  /** The numbers of the sum on the result. */
+  async sum(): Promise<{ points: number; bonus: number; total: number }> {
+    const parts = this.result.locator('.sum dd .sr-only');
+    await expect(parts).toHaveCount(3);
+    return { points: await numberIn(parts.nth(0)), bonus: await numberIn(parts.nth(1)), total: await numberIn(parts.nth(2)) };
+  }
+
+  /** Leaves the run, with the keyboard. */
+  async leave(): Promise<void> {
+    await this.page.keyboard.press('Escape');
+    await expect(this.page.getByRole('dialog')).toBeVisible();
+    // The first button is the one to stay.
+    await this.page.keyboard.press('Tab');
+    await this.page.keyboard.press('Enter');
+    await expect(this.result).toBeVisible();
+  }
+
+  async goToStart(): Promise<void> {
+    if (this.isClockHeld) await this.wait(1000);
+    await this.button('result.toStart').click();
+    await this.isReady();
+  }
+
+  async import(file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+    const chooser = this.page.waitForEvent('filechooser');
+    await this.button('history.import').click();
+    await (await chooser).setFiles(file);
+  }
+}
+
+/** The answer comes from what is written, never from the seed. */
+function solve(question: string): number {
+  const [, left, operator, right] = /^(\d+) ([+−]) (\d+)$/.exec(question) ?? [];
+  if (operator === undefined) throw new Error(`Cannot read the question "${question}"`);
+  return operator === '+' ? Number(left) + Number(right) : Number(left) - Number(right);
+}
+
+async function numberIn(place: Locator): Promise<number> {
+  const digits = (await place.textContent())?.replace(/\D/g, '');
+  if (!digits) throw new Error('There is no number here');
+  return Number(digits);
+}
