@@ -21,7 +21,7 @@ export async function saveRun(run: StoredRun): Promise<void> {
 
 /**
  * The run with the highest total among the ones that count and can be compared: the same scenario,
- * version, fingerprint and `engineVersion`. On a tie, the oldest. See docs/adr/0009.
+ * version, fingerprint and `engineVersion`. On a tie, the oldest. See docs/adr/0011.
  */
 export function readRecord({ id, version, fingerprint }: RulesVersion): Promise<StoredRun | null> {
   const rules = [id, version, fingerprint, engineVersion];
