@@ -25,7 +25,7 @@ O trabalho é guiado por skills, e a skill `cards` conduz as outras. Em qualquer
 
 TypeScript com `strict: true` e sem `any`, React, Vite, Zod, IndexedDB, Vitest, Playwright, GitHub Pages. Licença MIT.
 
-Comandos (`e2e` e `simulate` chegam na etapa 2):
+Comandos (`e2e` chega na etapa 2):
 
 | Comando | O que faz |
 | --- | --- |
