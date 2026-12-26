@@ -5,8 +5,8 @@ export interface Random {
   pick<T>(items: readonly T[]): T;
 }
 
-// Only 32-bit integer operations, which every browser must round the same way.
-// Math.sin and similar may differ in the last digit.
+// Only exact integer arithmetic, so there is nothing to round.
+// Math.sin and similar may differ in the last digit from one browser to another.
 export function createRandom(seed: string): Random {
   let state = hash(seed);
 

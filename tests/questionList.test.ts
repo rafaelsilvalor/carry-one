@@ -82,6 +82,15 @@ describe('the levels of addition', () => {
     expect(new Set(places)).toEqual(new Set(['units', 'tens', 'units and tens']));
   });
 
+  // docs/adr/0005: the first column is free, so 85 + 47 has a place too.
+  it.each<[AdditionSkill, number[]]>([
+    ['add_carry_2d', [2, 3]],
+    ['add_carry_3d', [3, 4]],
+  ])('%s gives results of %j digits', (skill, lengths) => {
+    const found = new Set(sample(skill).map(({ answerSpec }) => String(answerSpec.value).length));
+    expect([...found].sort()).toEqual(lengths);
+  });
+
   it('add_1d reaches every pair of digits', () => {
     expect(new Set(sample('add_1d').map(({ prompt }) => `${prompt.left}+${prompt.right}`)).size).toBe(81);
   });

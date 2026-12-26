@@ -10,6 +10,6 @@
 
 **Escolha:** a opção 2. O nível mede o que o nome diz: guardar o 1 e somar na coluna seguinte. O custo é que contas como 72 + 65 e 721 + 756 ficam fora dos dois níveis, porque também não são "sem vai um".
 
-**Exemplo:** quem esquece o "vai um" em 47 + 38 responde 75, um erro que o jogo reconhece. Em 72 + 65, a resposta 37 seria outro engano.
+**Exemplo:** quem esquece o "vai um" em 47 + 38 responde 75, o erro `missed_carry`. Em 72 + 65, a resposta 37 seria outro engano.
 
 **Quando rever:** se as contas que ficaram fora fizerem falta, em um nível próprio, ou se a simulação mostrar que o resultado com um algarismo a mais pesa no tempo.
