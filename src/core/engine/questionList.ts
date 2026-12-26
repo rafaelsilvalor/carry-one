@@ -5,6 +5,9 @@ import { subtractions } from './subtraction';
 
 const draws = { ...additions, ...subtractions };
 
+/** Every skill the engine can draw. */
+export const skillTags = Object.keys(draws) as SkillTag[];
+
 /** Raise it when the same seed starts giving other questions: records keep it. */
 export const engineVersion = 1;
 
