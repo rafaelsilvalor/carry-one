@@ -33,7 +33,6 @@ describe('questionList', () => {
 describe('the levels of addition', () => {
   it.each<[AdditionSkill, number, number]>([
     ['add_1d', 1, 1],
-    ['add_2d_1d', 2, 1],
     ['add_no_carry_2d', 2, 2],
     ['add_carry_2d', 2, 2],
     ['add_no_carry_3d', 3, 3],
@@ -47,6 +46,29 @@ describe('the levels of addition', () => {
       expect(prompt.right).toBeGreaterThan(0);
       expect(answerSpec.value - prompt.left).toBe(prompt.right);
     }
+  });
+
+  it.each<[AdditionSkill, number, number]>([
+    ['add_2d_1d', 2, 1],
+    ['add_3d_1d', 3, 1],
+    ['add_3d_2d', 3, 2],
+  ])('%s adds a number of %i digits and one of %i, in either order', (skill, longer, shorter) => {
+    const orders = new Set<string>();
+    for (const { skillTag, prompt, answerSpec } of sample(skill)) {
+      expect(skillTag).toBe(skill);
+      expect(prompt.operator).toBe('add');
+      expect(Math.min(prompt.left, prompt.right)).toBeGreaterThan(0);
+      expect(answerSpec.value - prompt.left).toBe(prompt.right);
+      orders.add(`${String(prompt.left).length}+${String(prompt.right).length}`);
+    }
+    expect(orders).toEqual(new Set([`${longer}+${shorter}`, `${shorter}+${longer}`]));
+  });
+
+  it('add_2d_1d reaches all its 1620 pairs, 810 in each order', () => {
+    const pairs = new Set(take(60_000, questionList('add_2d_1d', 'all')).map(({ prompt }) => `${prompt.left}+${prompt.right}`));
+    expect([...pairs].filter((pair) => /^[1-9]\d\+[1-9]$/.test(pair))).toHaveLength(810);
+    expect([...pairs].filter((pair) => /^[1-9]\+[1-9]\d$/.test(pair))).toHaveLength(810);
+    expect(pairs.size).toBe(1620);
   });
 
   it.each<AdditionSkill>(['add_no_carry_2d', 'add_no_carry_3d'])('%s never carries', (skill) => {
@@ -79,6 +101,45 @@ describe('the levels of addition', () => {
   });
 });
 
+// The digits of a column depend on the others only through who carries. So a level reaches every
+// sum when it reaches every pair of digits, in every column, with every set of carries.
+describe('every sum up to three digits has a level', () => {
+  function columns({ left, right }: { left: number; right: number }): string[] {
+    const digit = (value: number, place: number) => Math.floor(value / place) % 10;
+    const carried = [10, 100, 1000].filter((place) => (left % place) + (right % place) >= place).join();
+    return [1, 10, 100].map((place) => `${place}: ${digit(left, place)}+${digit(right, place)} carries ${carried}`);
+  }
+
+  it.each<[number, number, AdditionSkill[]]>([
+    [1, 1, ['add_1d']],
+    [2, 1, ['add_2d_1d']],
+    [1, 2, ['add_2d_1d']],
+    [2, 2, ['add_no_carry_2d', 'add_carry_2d']],
+    [3, 1, ['add_3d_1d']],
+    [1, 3, ['add_3d_1d']],
+    [3, 2, ['add_3d_2d']],
+    [2, 3, ['add_3d_2d']],
+    [3, 3, ['add_no_carry_3d', 'add_carry_3d']],
+  ])('%i digits plus %i', (leftDigits, rightDigits, skills) => {
+    const possible = new Set<string>();
+    for (let left = 10 ** (leftDigits - 1); left < 10 ** leftDigits; left += 1) {
+      for (let right = 10 ** (rightDigits - 1); right < 10 ** rightDigits; right += 1) {
+        for (const column of columns({ left, right })) possible.add(column);
+      }
+    }
+    // 1 + 999 is one pair in 16200, and the levels of equal sizes draw column by column.
+    const draws = leftDigits === rightDigits ? 30_000 : 200_000;
+    const reached = new Set<string>();
+    for (const skill of skills) {
+      for (const { prompt } of take(draws, questionList(skill, 'all'))) {
+        if (String(prompt.left).length !== leftDigits || String(prompt.right).length !== rightDigits) continue;
+        for (const column of columns(prompt)) reached.add(column);
+      }
+    }
+    expect([...possible].filter((column) => !reached.has(column))).toEqual([]);
+  });
+});
+
 // Records keep the engine version. If a list below changes, raise `engineVersion` and update both.
 describe('the lists of engine version 1', () => {
   it('is the current version', () => {
@@ -87,9 +148,11 @@ describe('the lists of engine version 1', () => {
 
   it.each<[SkillTag, string]>([
     ['add_1d', '1 + 3 = 4, 1 + 9 = 10, 2 + 7 = 9, 3 + 8 = 11'],
-    ['add_2d_1d', '81 + 6 = 87, 94 + 8 = 102, 19 + 9 = 28, 32 + 9 = 41'],
+    ['add_2d_1d', '81 + 6 = 87, 1 + 62 = 63, 9 + 32 = 41, 1 + 48 = 49'],
     ['add_no_carry_2d', '51 + 47 = 98, 64 + 21 = 85, 10 + 16 = 26, 47 + 20 = 67'],
     ['add_carry_2d', '48 + 74 = 122, 36 + 48 = 84, 16 + 28 = 44, 45 + 25 = 70'],
+    ['add_3d_1d', '351 + 6 = 357, 9 + 530 = 539, 4 + 810 = 814, 728 + 6 = 734'],
+    ['add_3d_2d', '678 + 84 = 762, 37 + 332 = 369, 414 + 89 = 503, 109 + 81 = 190'],
     ['add_no_carry_3d', '214 + 115 = 329, 513 + 362 = 875, 263 + 504 = 767, 374 + 205 = 579'],
     ['add_carry_3d', '909 + 171 = 1080, 377 + 803 = 1180, 398 + 443 = 841, 888 + 496 = 1384'],
     ['sub_1d', '3 - 1 = 2, 13 - 5 = 8, 13 - 7 = 6, 5 - 1 = 4'],

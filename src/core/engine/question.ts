@@ -4,6 +4,8 @@ export type SkillTag =
   | 'add_2d_1d'
   | 'add_no_carry_2d'
   | 'add_carry_2d'
+  | 'add_3d_1d'
+  | 'add_3d_2d'
   | 'add_no_carry_3d'
   | 'add_carry_3d'
   | 'sub_1d'
