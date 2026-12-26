@@ -83,8 +83,10 @@ html:has(.screen) {
   color: var(--color-ink, Canvas);
   border: 0;
   border-radius: 0;
-  font-size: 2.75rem;
+  /* One line, also for a long text on a narrow phone. */
+  font-size: min(2.75rem, 140vw / var(--length));
   line-height: 1;
+  white-space: nowrap;
 }
 
 .screen .play:hover {
@@ -126,8 +128,8 @@ html:has(.screen) {
 }
 
 .start h1 {
-  /* Eight letters from side to side, like the question of the run. */
-  font-size: min(27cqw, 38vh, 17rem);
+  /* From side to side, like the question of the run. */
+  font-size: min(216cqw / var(--length), 38vh, 17rem);
   line-height: 0.95;
   /* Room for the tail of the y. */
   padding-bottom: 0.1em;

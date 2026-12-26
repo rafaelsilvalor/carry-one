@@ -1,10 +1,11 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { EndedClimb } from '../../core/engine/climb';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { Digits } from '../run/Digits';
 import '../screens.css';
 import { storageProblem } from '../screenText';
+import { useSound } from '../sound/useSound';
 import { Texts } from '../Texts';
 import type { Keeping, Kept } from './keepRun';
 import { ignorePressMs, performanceOf, standingOf, type Performance, type Standing } from './resultView';
@@ -13,14 +14,13 @@ interface Props {
   run: EndedClimb;
   /** From `keepRun`: `null` when there was nothing to save. */
   keeping: Keeping | null;
-  /** Once, when the screen celebrates. */
-  onNewRecord?(): void;
   onPlay(): void;
   onStart(): void;
 }
 
-export function ResultScreen({ run, keeping: firstKeeping, onNewRecord, onPlay, onStart }: Props) {
+export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Props) {
   const { text, number } = useI18n();
+  const { play } = useSound();
   const [keeping, setKeeping] = useState(firstKeeping);
   const [kept, setKept] = useState<Kept | null>(null);
   const [mayLose, setMayLose] = useState(false);
@@ -48,16 +48,17 @@ export function ResultScreen({ run, keeping: firstKeeping, onNewRecord, onPlay, 
   const standing = performed === null || record === undefined ? null : standingOf(result, record);
   const isNewRecord = standing?.isNewRecord ?? false;
 
-  const tellNewRecord = useEffectEvent(() => onNewRecord?.());
+  // The record is only known after the first effects, so StrictMode does not play it twice.
   useEffect(() => {
-    if (isNewRecord) tellNewRecord();
-  }, [isNewRecord]);
+    if (isNewRecord) play('record');
+  }, [isNewRecord, play]);
 
   const retry = (failed: Keeping) => {
-    setKept(null);
+    // The record stays, or a new one would be celebrated again.
+    setKept((before) => before && { ...before, failure: null });
     setKeeping(failed.retry());
     // The button that was pressed goes away, and would leave the keyboard nowhere.
-    playButton.current?.focus();
+    playButton.current?.focus({ preventScroll: true });
   };
 
   const unlessTooEarly = (action: () => void) => () => {

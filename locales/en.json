@@ -77,6 +77,7 @@
   "skill.sub_borrow_round": "Subtraction from a whole hundred",
   "skill.sub_no_borrow_2d": "Two-digit subtraction without borrowing",
   "skill.sub_no_borrow_3d": "Three-digit subtraction without borrowing",
+  "sound.label": "Sound",
   "start.noRecord": "No record yet. Your first run sets it.",
   "start.play": "Play",
   "start.record": "Record",

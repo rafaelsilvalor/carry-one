@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Scenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import { useI18n } from '../i18n/useI18n';
@@ -53,13 +53,15 @@ export function StartScreen({ scenario, onPlay, children }: Props) {
     setRecord(null);
     setReading((count) => count + 1);
     // The button that was pressed goes away, and would leave the keyboard nowhere.
-    playButton.current?.focus();
+    playButton.current?.focus({ preventScroll: true });
   };
 
   return (
     <main className="screen start">
       <div className="screen-body">
-        <h1 translate="no">{text('app.name')}</h1>
+        <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
+          {text('app.name')}
+        </h1>
         <div className="start-scenario">
           <h2>{pick(scenario.name)}</h2>
           <p className="prose">{pick(scenario.description)}</p>

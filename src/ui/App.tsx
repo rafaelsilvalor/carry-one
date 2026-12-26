@@ -8,6 +8,7 @@ import { keepRun, type Keeping } from './result/keepRun';
 import { ResultScreen } from './result/ResultScreen';
 import { RunScreen } from './run/RunScreen';
 import { scenarioFiles } from './scenarioFiles';
+import { SoundToggle } from './sound/SoundToggle';
 import { StartScreen } from './start/StartScreen';
 
 type Screen =
@@ -37,6 +38,7 @@ export function App() {
       return (
         <StartScreen scenario={scenario} onPlay={play}>
           <LanguagePicker />
+          <SoundToggle />
         </StartScreen>
       );
     case 'run':
