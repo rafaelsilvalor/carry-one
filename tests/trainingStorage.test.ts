@@ -72,7 +72,7 @@ async function write(storeName: string, value: unknown, key?: string): Promise<v
 
 describe('the progress of the Training', () => {
   it('is the start of the track on a new device', async () => {
-    expect(await readProgress(scenario)).toEqual({ progress: nobody, hasStarted: false, unreadable: 0 });
+    expect(await readProgress(scenario)).toEqual({ progress: nobody, hasStarted: false, hasTested: false, unreadable: 0 });
   });
 
   it('comes back as it was: level, count, target times, mastered levels and reviews', async () => {
@@ -95,7 +95,7 @@ describe('the progress of the Training', () => {
     expect(progress.mastered).not.toContain(progress.level);
     expect(progress.targetTimes).toEqual({ [first]: 1800 });
     expect(progress.reviews.queue.length).toBeGreaterThan(0);
-    expect(await readProgress(scenario)).toMatchObject({ hasStarted: true, unreadable: 0 });
+    expect(await readProgress(scenario)).toMatchObject({ hasStarted: true, hasTested: true, unreadable: 0 });
   });
 
   it('comes back with every shorter time taken in the last level', async () => {
@@ -332,7 +332,7 @@ describe('damaged progress', () => {
     await saveRun(climbOf('a', 2, 200));
     const [good, progress] = [await exported(), await known()];
     await write('training', { kind: 'training', seed: 'broken' }, 'training:broken');
-    expect(await readProgress(scenario)).toEqual({ progress, hasStarted: true, unreadable: 1 });
+    expect(await readProgress(scenario)).toEqual({ progress, hasStarted: true, hasTested: false, unreadable: 1 });
     expect(await exportRuns(new Date(2026, 0, 5))).toMatchObject({ text: good, unreadable: 1 });
     expect((await readRecord(climbs))?.id).toBe('a');
     await saveTraining(session('two', 3, progress), 3);

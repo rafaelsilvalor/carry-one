@@ -6,7 +6,7 @@ import { join, type Joined } from './join';
 import { readHistory } from './readHistory';
 import type { StoredRun } from './runFormat';
 import { saveEntry } from './saveEntry';
-import { isTestKey, type Entry } from './trainingFormat';
+import { mayBeAbandoned, type Entry } from './trainingFormat';
 
 /** The counts are of runs of any kind. */
 export type Imported = ({ ok: true } & Joined) | { ok: false; errors: ImportError[] };
@@ -50,13 +50,19 @@ export function hasRuns(): Promise<boolean> {
 }
 
 /**
- * False while there is nothing here but placement tests: any of them may have been abandoned before the
- * browser could be asked to keep the data.
+ * False while there is nothing here but placement tests and Trainings that stopped in the middle: any of
+ * them may have been abandoned before the browser could be asked to keep the data. `except` is the key of
+ * the run that is ending, which may already be stored.
  */
-export function hasRunsBesidesTests(): Promise<boolean> {
+export function hasCompleteRuns(except?: string): Promise<boolean> {
   return transact('readonly', async ({ runs, training }) => {
     if ((await resultOf(runs.count())) > 0) return true;
-    return (await resultOf(training.getAllKeys())).some((key) => !isTestKey(key));
+    const request = training.openCursor();
+    for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
+      if (cursor.key !== except && !mayBeAbandoned(cursor.value)) return true;
+      cursor.continue();
+    }
+    return false;
   });
 }
 

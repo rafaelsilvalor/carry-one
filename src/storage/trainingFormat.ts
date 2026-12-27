@@ -78,15 +78,17 @@ export function keyOf(entry: Entry): string {
     case 'training':
       return `training:${entry.result.seed}`;
     case 'placement':
-      return `${testPrefix}${entry.seed}`;
+      return `placement:${entry.seed}`;
     case 'offer':
       return `offer:${entry.level}:${entry.seed}`;
   }
 }
 
-const testPrefix = 'placement:';
-
-/** Whether a key from `keyOf` is of a placement test. */
-export function isTestKey(key: IDBValidKey): boolean {
-  return typeof key === 'string' && key.startsWith(testPrefix);
+/**
+ * Whether the page may have closed in the middle of what is stored here. A Training left with the button
+ * looks the same. An offer is only taken at the end of a run.
+ */
+export function mayBeAbandoned(data: unknown): boolean {
+  const entry = trainingFormat.safeParse(data).data;
+  return entry?.kind === 'placement' || (entry?.kind === 'training' && entry.result.outcome === 'left');
 }

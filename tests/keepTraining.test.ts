@@ -13,7 +13,7 @@ import { exportHistory } from '../src/ui/start/history';
 import { keepOffer, keepPlacement, keepTraining, loadProgress } from '../src/ui/training/keepTraining';
 import { play } from './climbs';
 import { load } from './scenarios';
-import { giveMany, scenario, start, track } from './trainings';
+import { ended, give, giveMany, scenario, start, track } from './trainings';
 
 const nobody = startOfTrack(scenario);
 const session = (seed: string, answers: number) => giveMany(start(nobody, { seed }), answers);
@@ -49,12 +49,36 @@ function entry(seed: string, answers: number) {
   return made;
 }
 
+/** Played to the end of its time. */
+const whole = (seed: string, answers: number) => ended(give(session(seed, answers - 1), true, { elapsedMs: scenario.durationMs }));
+
 it('asks the browser to keep the data only after the first run', async () => {
-  const first = await keepTraining(session('one', 3));
+  const first = await keepTraining(whole('one', 3));
   expect(first.failure).toBeNull();
   expect(await first.mayLose).toBe(true);
-  expect(await (await keepTraining(session('two', 3))).mayLose).toBe(false);
+  expect(await (await keepTraining(whole('two', 3))).mayLose).toBe(false);
   expect(persist).toHaveBeenCalledTimes(1);
+});
+
+it('asks at the end of a run that was saved after each answer, and never over a question', async () => {
+  await keepTraining(session('one', 1), { isOver: false });
+  await keepTraining(session('one', 2), { isOver: false });
+  // Under the last feedback, the run has already ended.
+  expect(await (await keepTraining(whole('one', 3), { isOver: false })).mayLose).toBe(false);
+  expect(persist).not.toHaveBeenCalled();
+  expect(await (await keepTraining(whole('one', 3))).mayLose).toBe(true);
+  expect(persist).toHaveBeenCalledTimes(1);
+});
+
+it('asks at the end of the next run when the page closed in the middle of the first Training', async () => {
+  await keepTraining(session('one', 3), { isOver: false });
+  expect(await (await keepTraining(whole('two', 3))).mayLose).toBe(true);
+});
+
+it('knows whether the placement test was ever done, and not only that the Training has started', async () => {
+  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: false, hasTested: false });
+  await keepTraining(session('one', 3));
+  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, hasTested: false });
 });
 
 it('says why it failed, and trying again saves it at the time when it ended', async () => {
@@ -101,7 +125,7 @@ it('keeps a placement test, which can then be exported without any other run', a
   const origin = { scenario: { id: scenario.id, version, fingerprint }, engineVersion: 1 };
   const kept = await keepPlacement({ ...origin, seed: 'test', day: 100, level: 'sub_1d', targetTimes: {}, answers });
   expect(kept.failure).toBeNull();
-  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, progress: { level: 'sub_1d' } });
+  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, hasTested: true, progress: { level: 'sub_1d' } });
   const download = vi.fn<(name: string, text: string) => void>();
   expect(await exportHistory(download)).toEqual([{ key: 'history.exported' }]);
 });

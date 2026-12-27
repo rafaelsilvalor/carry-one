@@ -49,6 +49,8 @@ export interface KnownProgress {
   progress: TrainingProgress;
   /** False until the first Training or placement test: the time to offer the test. */
   hasStarted: boolean;
+  /** Whether any placement test was answered here, even one left in the middle. */
+  hasTested: boolean;
   /** Runs and offers that are stored but damaged. They stay there, and the progress goes without them. */
   unreadable: number;
 }
@@ -65,6 +67,7 @@ export async function readProgress(rules: TrainingRules, held: readonly Entry[] 
       offers: entries.filter((entry) => 'kind' in entry && entry.kind === 'offer'),
     }),
     hasStarted: hasTraining,
+    hasTested: entries.some((entry) => 'kind' in entry && entry.kind === 'placement'),
     unreadable,
   };
 }
