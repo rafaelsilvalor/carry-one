@@ -145,6 +145,9 @@ describe('the steps of a chain', () => {
     // 48 - 19 + 6: a slip of 8 can come from any of the three operations.
     ['8 × 7 - 19 + 6 = 43', '35', 'unknown'],
     ['8 × 7 - 19 + 6 = 43', '33', 'off_by_ten'],
+    // Flipping the first sign passes through 9 - 18 and 6 - 8, below zero.
+    ['3 × 3 + 18 + 57 = 84', '48', 'swapped_digits'],
+    ['2 × 3 + 8 + 90 = 104', '88', 'unknown'],
   ])('%s, typed %s: %s', (text, typed, expected) => {
     expect(gradeAnswer(chainQuestion(text), typed)?.errorType).toBe(expected);
   });
@@ -355,8 +358,12 @@ describe('over the questions of every level', () => {
     for (const drawn of sampleAny('chain_3step').slice(0, 200)) {
       const { prompt } = drawn;
       if (prompt.kind !== 'chain') throw new Error('Not a chain');
+      // NaN from the moment a total is below zero, where nobody goes on.
       const solve = (steps: ChainStep[]) =>
-        steps.reduce((total, { operator, right }) => (operator === 'add' ? total + right : total - right), prompt.first.left * prompt.first.right);
+        steps.reduce((total, { operator, right }) => {
+          const next = operator === 'add' ? total + right : total - right;
+          return next < 0 ? NaN : next;
+        }, prompt.first.left * prompt.first.right);
       const without = prompt.steps.map((_, i) => solve(prompt.steps.filter((_step, j) => j !== i)));
       const flipped = prompt.steps.map((_, i) =>
         solve(prompt.steps.map((step, j) => (j === i ? { ...step, operator: step.operator === 'add' ? 'subtract' : 'add' } : step))));

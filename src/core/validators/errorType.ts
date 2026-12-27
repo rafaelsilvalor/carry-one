@@ -18,10 +18,9 @@ const recognizers: [ErrorType, (mistake: Mistake) => boolean][] = [
   ['neighbor_product', ({ question: { prompt, answerSpec }, typed }) =>
     prompt.kind === 'operation' && prompt.operator === 'multiply' &&
     [prompt.left, prompt.right].includes(Math.abs(typed - answerSpec.value))],
-  // Taking a step back once leaves the chain without it. Twice, it goes the other way.
+  // Taking a step back leaves the chain without it.
   ['missed_step', ({ question: { prompt, answerSpec }, typed }) => stepChanges(prompt).includes(answerSpec.value - typed)],
-  ['flipped_sign', ({ question: { prompt, answerSpec }, typed }) =>
-    stepChanges(prompt).some((change) => answerSpec.value - 2 * change === typed)],
+  ['flipped_sign', ({ question: { prompt }, typed }) => totalsWithFlippedSign(prompt).includes(typed)],
   ['swapped_digits', ({ question, typed }) => swaps(question.answerSpec.value).includes(String(typed))],
   ['off_by_one', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 1],
   ['off_by_ten', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 10],
@@ -39,6 +38,20 @@ export function findErrorType(question: Question, typed: string): ErrorType {
 function stepChanges(prompt: Prompt): number[] {
   if (prompt.kind !== 'chain') return [];
   return prompt.steps.map(({ operator, right }) => (operator === 'add' ? right : -right));
+}
+
+/** Every total of a chain with one sign flipped, except where that would pass below zero: nobody goes on from there. */
+function totalsWithFlippedSign(prompt: Prompt): number[] {
+  if (prompt.kind !== 'chain') return [];
+  const changes = stepChanges(prompt);
+  return changes.flatMap((_, flipped) => {
+    let total = prompt.first.left * prompt.first.right;
+    for (const [index, change] of changes.entries()) {
+      total += index === flipped ? -change : change;
+      if (total < 0) return [];
+    }
+    return [total];
+  });
 }
 
 function resultsWithCarries({ operator, left, right }: OperationPrompt): number[] {
