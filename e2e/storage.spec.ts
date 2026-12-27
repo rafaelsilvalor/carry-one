@@ -116,6 +116,65 @@ test('takes the record to another device in a file, and refuses a broken one in 
   expect(await other.recordTotal()).toBe(total);
 });
 
+test('opens the database of the game from before the Training, and keeps its record', async ({ page }) => {
+  const game = new Game(page);
+  await game.openWithHeldClock();
+  await game.play();
+  await game.playUntilThirdMistake(2);
+  const { total } = await game.sum();
+  // A page of the same origin without the game, so nothing opens the database in between.
+  await page.route('**/empty.html', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto('empty.html');
+  await page.evaluate(remakeAsVersion1);
+  expect(await page.evaluate(storesOf)).toEqual({ version: 1, stores: ['runs'] });
+
+  await game.open();
+  await expect(game.record).toContainText(game.texts.text('start.record'));
+  expect(await game.recordTotal()).toBe(total);
+  expect(await page.evaluate(storesOf)).toEqual({ version: 2, stores: ['runs', 'training'] });
+  await game.play();
+  await game.playUntilThirdMistake(0);
+  await expect.poll(() => page.evaluate(countRuns)).toBe(2);
+});
+
+/** Runs in the page. Puts the stored runs in a database made as version 1 made it. */
+async function remakeAsVersion1(): Promise<void> {
+  const done = <T>(request: IDBRequest<T>) =>
+    new Promise<T>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(new Error(request.error?.message));
+    });
+  const now = await done(indexedDB.open('carry-one'));
+  const runs = await done<unknown[]>(now.transaction('runs').objectStore('runs').getAll());
+  now.close();
+  await done(indexedDB.deleteDatabase('carry-one'));
+  const opening = indexedDB.open('carry-one', 1);
+  opening.onupgradeneeded = () => {
+    const rules = ['scenario.id', 'scenario.version', 'scenario.fingerprint', 'engineVersion', 'total'];
+    const store = opening.result.createObjectStore('runs', { keyPath: 'id' });
+    store.createIndex('by_rules_and_total', rules.map((field) => `result.${field}`));
+    for (const run of runs as object[]) {
+      // Version 1 did not know the day.
+      Reflect.deleteProperty(run, 'day');
+      store.add(run);
+    }
+  };
+  (await done(opening)).close();
+}
+
+/** Runs in the page. Opens the database as it is, without upgrading it. */
+function storesOf(): Promise<{ version: number; stores: string[] }> {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open('carry-one');
+    opening.onerror = () => reject(new Error('The storage does not open'));
+    opening.onsuccess = () => {
+      const { version, objectStoreNames } = opening.result;
+      opening.result.close();
+      resolve({ version, stores: [...objectStoreNames] });
+    };
+  });
+}
+
 /** Runs in the page, and reads what is really stored. */
 function countRuns(): Promise<number> {
   return new Promise((resolve, reject) => {
