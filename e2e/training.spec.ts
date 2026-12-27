@@ -121,13 +121,19 @@ test('does not count a hidden tab in the ten minutes, but counts the reading aft
 
 test('leaves the reading after a mistake and the dialog over it out of the next answer', async ({ page }) => {
   const game = new TrainingGame(page);
+  // In two steps, because React only draws between them: a question that should not come would come here.
+  const pass = async (ms: number) => {
+    await game.wait(3000);
+    await expect(game.run).toBeVisible();
+    await game.wait(ms);
+  };
   await openAt(game, 'add_1d', 3);
   await game.train();
   await game.answer('wrong');
-  await game.wait(30_000);
+  await pass(30_000);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
-  await game.wait(20_000);
+  await pass(20_000);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(game.run).toHaveAttribute('data-moment', 'miss');
@@ -139,7 +145,7 @@ test('leaves the reading after a mistake and the dialog over it out of the next 
   // Over the feedback of a hit too, the next question waits for the dialog.
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
-  await game.wait(20_000);
+  await pass(20_000);
   await page.keyboard.press('Enter');
   await game.question();
   await game.answer('right');
