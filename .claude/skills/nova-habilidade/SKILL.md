@@ -32,7 +32,7 @@ Pronto quando os testes 1 e 2 existem e falham por falta do nível. O erro é `d
 
 1. Ponha o `skillTag` em `src/core/engine/question.ts` e o gerador no arquivo da área, como `addition.ts`. O nome do nível em palavras entra em `skill.<skillTag>`, em cada arquivo de `locales/`: sem ele, `npm run typecheck` falha.
 2. Monte a conta a partir de parâmetros válidos ou da resposta: escolha só entre opções que já cabem. Sortear e descartar o que não serve esconde contas impossíveis e pode não terminar. `fromColumns`, em `columns.ts`, monta por coluna; a subtração é a soma que ela desfaz.
-3. Área nova: `questionList` trata como subtração tudo o que não é soma, e isso compila. Troque esse trecho antes de ligar o gerador. O operador novo entra em `Prompt` e pede a chave `prompt.<operador>` em cada arquivo de `locales/`.
+3. Área nova: ligue o gerador em `draws`, em `questionList.ts`. Conta de dois números entra por `operations(<área>, <operador>, <cálculo>)`; outra forma, como a sequência, devolve o conteúdo inteiro. Operador novo entra em `OperationPrompt` e em `src/storage/runFormat.ts`, pede a chave `prompt.<operador>` em cada arquivo de `locales/`, e precisa ser lido por `solve`, em `e2e/game.ts`.
 4. Compare as listas fixas que já existiam. Nível novo não muda nenhuma, e `engineVersion` fica igual. Se uma mudou por querer e a versão atual já está na `main`, aumente `engineVersion` e atualize as listas; fora da `main`, atualize só as listas. Se mudou sem querer, corrija o gerador.
 
 Pronto quando todos os testes passam.

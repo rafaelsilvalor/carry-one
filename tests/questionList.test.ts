@@ -173,7 +173,7 @@ describe('the lists of engine version 1', () => {
     ['div_table', '36 / 4 = 9, 24 / 8 = 3, 24 / 4 = 6, 56 / 8 = 7'],
     ['div_exact_2d_1d', '85 / 5 = 17, 60 / 4 = 15, 99 / 3 = 33, 28 / 2 = 14'],
     ['div_exact_3d_1d', '408 / 3 = 136, 144 / 4 = 36, 640 / 2 = 320, 972 / 2 = 486'],
-    ['chain_3step', '7 * 3 - 4 + 42 = 59, 7 * 7 - 48 + 72 = 73, 2 * 8 + 70 - 30 = 56, 6 * 9 + 15 - 6 = 63'],
+    ['chain_3step', '7 * 3 - 4 + 42 = 59, 7 * 7 - 37 + 54 = 66, 8 * 2 + 49 + 24 = 89, 9 * 2 - 8 + 39 = 49'],
   ])('%s starts with %s', (skill, expected) => {
     const signs = { add: '+', subtract: '-', multiply: '*', divide: '/' };
     const shown = takeAny(4, questionList(skill, 'carry-one')).map(({ prompt, answerSpec }) => {

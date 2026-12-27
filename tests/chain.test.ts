@@ -8,7 +8,7 @@ import { seeds, takeAny } from './samples';
 /** 8 × 7 − 19 + 6 is [8, 7, -19, 6]. */
 type Chain = [number, number, number, number];
 
-const countOfChains = 1_280_336;
+const countOfChains = 1_170_978;
 const between = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
 
 /** The definition again, on signed numbers. */
@@ -16,8 +16,8 @@ function fits([left, right, second, third]: Chain): boolean {
   return (
     [left, right].every((factor) => between(factor, 2, 9)) &&
     [second, third].every((step) => between(Math.abs(step), 2, 99)) &&
-    left * right + second > 0 &&
-    left * right + second + third > 0
+    left * right + second >= 10 &&
+    left * right + second + third >= 10
   );
 }
 
@@ -53,7 +53,7 @@ function everyDraw<T>(run: (random: Random) => T, visit: (result: T) => void): v
 }
 
 describe('chain_3step', () => {
-  it('only gives a product of the tables from 2 to 9 and two steps, always above zero', () => {
+  it('only gives a product of the tables from 2 to 9 and two steps, never under 10 after the product', () => {
     for (const question of seeds.flatMap((seed) => takeAny(10, questionList('chain_3step', seed)))) {
       const chain = chainOf(question);
       const [left, right, second, third] = chain;
