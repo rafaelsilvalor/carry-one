@@ -78,6 +78,7 @@
   "skill.div_exact_2d_1d": "Two digits divided by one digit",
   "skill.div_exact_3d_1d": "Three digits divided by one digit",
   "skill.div_table": "Division from the tables of 2 to 12",
+  "skill.chain_3step": "Chains of three operations",
   "skill.mul_table_10_12": "Multiplication tables from 10 to 12",
   "skill.mul_table_2_5": "Multiplication tables from 2 to 5",
   "skill.mul_table_6_9": "Multiplication tables from 6 to 9",

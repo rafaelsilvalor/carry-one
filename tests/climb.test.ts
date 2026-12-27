@@ -5,7 +5,7 @@ import type { SkillTag } from '../src/core/engine/question';
 import { engineVersion } from '../src/core/engine/questionList';
 import { createRandom } from '../src/core/engine/random';
 import { hit, miss, play, shown, type } from './climbs';
-import { seeds } from './samples';
+import { asOperation, seeds } from './samples';
 import { load, withValue } from './scenarios';
 
 const scenario = load([climbAddSub]);
@@ -16,7 +16,8 @@ function questionsByRung(run: Climb): string[][] {
   return run.scenario.rungs.map((_, i) =>
     run.answers
       .filter(({ rung }) => rung === i + 1)
-      .map(({ question: { prompt } }) => `${prompt.left} ${prompt.operator === 'add' ? '+' : '-'} ${prompt.right}`),
+      .map(({ question }) => asOperation(question))
+      .map(({ prompt }) => `${prompt.left} ${prompt.operator === 'add' ? '+' : '-'} ${prompt.right}`),
   );
 }
 

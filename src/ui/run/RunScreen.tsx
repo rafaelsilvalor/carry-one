@@ -179,7 +179,7 @@ export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
 const Question = memo(function Question({ question }: { question: QuestionData }) {
   const { message } = useI18n();
   return (
-    <p className="run-question">
+    <p className="run-question" data-kind={question.prompt.kind}>
       <Digits>{message(describePrompt(question.prompt))}</Digits>
     </p>
   );

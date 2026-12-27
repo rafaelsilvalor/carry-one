@@ -102,6 +102,12 @@
   font-size: var(--size);
 }
 
+/* A longer line in the same height, so the answer below stays where it is after a shorter question. */
+.run-question[data-kind='chain'] {
+  font-size: min(36cqh, 16cqw);
+  line-height: calc(var(--size) * 1.02);
+}
+
 .run-answer {
   display: flex;
   border-bottom: max(4px, 0.03em) solid var(--color-line);

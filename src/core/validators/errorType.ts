@@ -12,9 +12,9 @@ interface Mistake {
  */
 const recognizers: [ErrorType, (mistake: Mistake) => boolean][] = [
   ['missed_carry', ({ question: { prompt }, typed }) =>
-    prompt.operator === 'add' && sumsWithCarries(prompt.left, prompt.right).includes(typed)],
+    prompt.kind === 'operation' && prompt.operator === 'add' && sumsWithCarries(prompt.left, prompt.right).includes(typed)],
   ['missed_borrow', ({ question: { prompt }, typed }) =>
-    prompt.operator === 'subtract' && differencesWithBorrows(prompt.left, prompt.right).includes(typed)],
+    prompt.kind === 'operation' && prompt.operator === 'subtract' && differencesWithBorrows(prompt.left, prompt.right).includes(typed)],
   ['swapped_digits', ({ question, typed }) => swaps(question.answerSpec.value).includes(String(typed))],
   ['off_by_one', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 1],
   ['off_by_ten', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 10],

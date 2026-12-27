@@ -79,6 +79,8 @@ Uma divisão desfaz uma multiplicação, e por isso é sempre exata. O divisor n
 
 Os dois últimos dividem com `div_table` as contas com resultado 10, 11 ou 12 que cabem nos dois, como 72 ÷ 6 e 108 ÷ 9 (docs/adr/0015).
 
+Uma sequência `chain_3step` começa por um produto de dois números de 2 a 9 e segue com duas somas ou subtrações de números de 2 a 99. Nenhum resultado parcial é zero ou negativo: 2 × 2 − 3 + 5 cabe, e 2 × 2 − 4 + 5 não. São 1.280.336 contas, e nenhuma pertence a outro nível (docs/adr/0016).
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_3d_1d` 478 + 6, `add_3d_2d` 478 + 56, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |

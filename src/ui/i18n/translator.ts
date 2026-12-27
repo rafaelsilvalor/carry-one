@@ -33,11 +33,12 @@ export function chooseLocale(available: readonly string[], wanted: readonly stri
 
 export function createTranslator(catalogs: Catalogs, locale: string): Translator {
   const numbers = new Intl.NumberFormat(locale);
-  const message = ({ key, values }: Message) => {
+  const message = ({ key, values }: Message): string => {
     const template = catalogs[locale]?.[key] ?? catalogs.en[key] ?? key;
     return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
       const value = values[name];
-      return value === undefined ? placeholder : numbers.format(value);
+      if (value === undefined) return placeholder;
+      return typeof value === 'number' ? numbers.format(value) : message(value);
     });
   };
   return { locale, message, number: (value) => numbers.format(value), text: (key, values = {}) => message({ key, values }) };

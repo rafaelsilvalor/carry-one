@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Question, SkillTag } from '../src/core/engine/question';
+import type { OperationPrompt, SkillTag } from '../src/core/engine/question';
 import { questionList } from '../src/core/engine/questionList';
 import { sample, take } from './samples';
 
@@ -8,7 +8,7 @@ function borrows({ left, right }: { left: number; right: number }): number[] {
   return [10, 100].filter((place) => left % place < right % place);
 }
 
-function prompts(skill: SkillTag, count: number): Question['prompt'][] {
+function prompts(skill: SkillTag, count: number): OperationPrompt[] {
   return take(count, questionList(skill, 'all')).map((question) => question.prompt);
 }
 

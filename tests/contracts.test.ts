@@ -52,6 +52,20 @@ describe('describePrompt', () => {
     };
     expect(describePrompt(question.prompt)).toEqual({ key: 'prompt.add', values: { left: 47, right: 38 } });
   });
+
+  it('describes a chain with the messages of its operations, one inside another', () => {
+    const chain = describePrompt({
+      kind: 'chain',
+      first: { kind: 'operation', operator: 'multiply', left: 8, right: 7 },
+      steps: [
+        { operator: 'subtract', right: 19 },
+        { operator: 'add', right: 6 },
+      ],
+    });
+    const product = { key: 'prompt.multiply', values: { left: 8, right: 7 } };
+    const difference = { key: 'prompt.subtract', values: { left: product, right: 19 } };
+    expect(chain).toEqual({ key: 'prompt.add', values: { left: difference, right: 6 } });
+  });
 });
 
 // Type checks: they fail in `npm run typecheck`, not while the tests run.

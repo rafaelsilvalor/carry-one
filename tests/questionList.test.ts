@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { AdditionSkill } from '../src/core/engine/addition';
-import type { Question, SkillTag } from '../src/core/engine/question';
+import type { SkillTag } from '../src/core/engine/question';
 import { engineVersion, questionList } from '../src/core/engine/questionList';
-import { sample, seeds, take } from './samples';
+import { sample, seeds, take, takeAny, type OperationQuestion } from './samples';
 
 function digitSum(value: number): number {
   return [...String(value)].reduce((sum, digit) => sum + Number(digit), 0);
 }
 
 /** Each "carry the one" takes 10 from a column and puts 1 in the next, so the digits lose 9. */
-function carries({ prompt: { left, right }, answerSpec: { value } }: Question): number {
+function carries({ prompt: { left, right }, answerSpec: { value } }: OperationQuestion): number {
   return (digitSum(left) + digitSum(right) - digitSum(value)) / 9;
 }
 
@@ -173,11 +173,14 @@ describe('the lists of engine version 1', () => {
     ['div_table', '36 / 4 = 9, 24 / 8 = 3, 24 / 4 = 6, 56 / 8 = 7'],
     ['div_exact_2d_1d', '85 / 5 = 17, 60 / 4 = 15, 99 / 3 = 33, 28 / 2 = 14'],
     ['div_exact_3d_1d', '408 / 3 = 136, 144 / 4 = 36, 640 / 2 = 320, 972 / 2 = 486'],
+    ['chain_3step', '7 * 3 - 4 + 42 = 59, 7 * 7 - 48 + 72 = 73, 2 * 8 + 70 - 30 = 56, 6 * 9 + 15 - 6 = 63'],
   ])('%s starts with %s', (skill, expected) => {
     const signs = { add: '+', subtract: '-', multiply: '*', divide: '/' };
-    const shown = take(4, questionList(skill, 'carry-one')).map(
-      ({ prompt, answerSpec }) => `${prompt.left} ${signs[prompt.operator]} ${prompt.right} = ${answerSpec.value}`,
-    );
+    const shown = takeAny(4, questionList(skill, 'carry-one')).map(({ prompt, answerSpec }) => {
+      const { first, steps } = prompt.kind === 'chain' ? prompt : { first: prompt, steps: [] };
+      const others = steps.map(({ operator, right }) => ` ${signs[operator]} ${right}`).join('');
+      return `${first.left} ${signs[first.operator]} ${first.right}${others} = ${answerSpec.value}`;
+    });
     expect(shown.join(', ')).toBe(expected);
   });
 });
