@@ -28,6 +28,10 @@ _Evite_: revisão
 Uma pergunta de um **nível**, com um enunciado e uma resposta certa.
 _Evite_: exercício, problema
 
+**Oferta** (`offer`):
+A sugestão de um **tempo-alvo** menor, no fim de uma **run** de Treino que dominou o último **nível** da **trilha**. A pessoa aceita ou não.
+_Evite_: desafio, promoção
+
 **Maestria** (`mastery`):
 A parte das últimas 20 **contas** de um **nível** que saiu certa e dentro do **tempo-alvo**.
 _Evite_: pontos, score

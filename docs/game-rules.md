@@ -44,6 +44,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - O Treino começa no nível em que o teste parou. Quem passa por todos começa no último.
 - Um nível com 4 ou 5 certas ganha tempo-alvo: 90% da mediana do tempo das certas, e nunca menos que o tempo de referência (docs/adr/0021). O nível em que o teste parou fica com o tempo de referência.
 - Sair no meio guarda os níveis completos, e o Treino começa no nível em que a pessoa saiu. Fechar a aba vale o mesmo.
+- É oferecido antes do primeiro Treino e pode ser pulado. Quem já treinou pode fazer ou refazer: o teste só leva para a frente.
 - Não dá pontos nem recorde, e não conta para a maestria. Os erros entram na fila de revisão, inclusive os do nível que ficou pela metade.
 
 ## Treino, revisão e maestria
@@ -61,6 +62,10 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez.
 - Um nível dominado continua mostrado como dominado depois que a pessoa sobe, embora a contagem recomece.
 - O Treino mostra pontos e sequência, mas não vale recorde.
+- **Os 10 minutos:** não há relógio na tela. Contam a leitura depois de um erro e o diálogo de sair, e não conta a aba escondida. A conta aberta quando o tempo acaba é terminada (docs/adr/0022).
+- **Depois de um erro,** o jogo espera a pessoa continuar, e esse tempo não entra na resposta da conta seguinte.
+- **Sair:** a qualquer momento, e tudo o que foi respondido vale. Sair sem responder não muda nada.
+- **O nível mostrado** antes, no fim e depois do teste é sempre o que vale, calculado do que está guardado. Refazer o teste nunca tira um nível.
 
 ## Níveis
 
