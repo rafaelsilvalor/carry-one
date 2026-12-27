@@ -4,7 +4,7 @@
   "version": 1,
   "extends": "climb-add-sub@1",
   "author": "Rafael",
-  "name": { "pt-BR": "Escalada: todas as áreas", "en": "Climb: every area" },
+  "name": { "pt-BR": "Todas as áreas", "en": "Every area" },
   "description": {
     "pt-BR": "Da soma de um algarismo à multiplicação de dois. Suba até o topo ou até o terceiro erro.",
     "en": "From one-digit sums to two-digit products. Climb to the top or to your third mistake."
