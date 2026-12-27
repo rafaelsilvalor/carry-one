@@ -19,8 +19,7 @@ export function filesWith(files, id, variant) {
 
 /** What a level passed in the placement test gets as its target time. */
 const testTimes = {
-  spec: '90% of own time',
-  atLeastReference: 'same, not under reference',
+  spec: '90% of own time, or reference',
   reference: 'reference time',
 };
 
@@ -128,7 +127,7 @@ ${table(
 )}
 Who is stuck ends below a level already reached, and did not rise in the last two weeks.
 
-AFTER A PLACEMENT TEST, with three ways to give a target time to the levels passed.
+AFTER A PLACEMENT TEST, with two ways to give a target time to the levels passed.
 ${table(
   ['person', 'target from the test', 'last level', 'highest', 'target / reference', 'stuck'],
   rowsOf(placed, (r, { options }) => [
@@ -163,7 +162,7 @@ These people are invented: they compare rules, and do not show that anyone learn
 
 ${verdict(checks.learnerRises)}  who improves ends above the highest level that who guesses ever sees
 ${verdict(checks.guesserStays)}  who guesses ends in the first five levels
-${verdict(checks.improvingAdvance)}  nobody who improves goes around
+${verdict(checks.improvingAdvance)}  at most 2 in 100 of those who improve go around
 ${verdict(checks.reviewsKeepUp)}  in 9 of 10 sessions, no review is left more than a week late`;
 }
 

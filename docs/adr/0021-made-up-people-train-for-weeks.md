@@ -1,6 +1,6 @@
 # O tempo-alvo só diminui no último nível, e a mistura passa a 6, 3, 1
 
-**Situação:** Rafael aprovou as duas mudanças em 27/12/2026.
+**Situação:** Rafael aprovou as três mudanças em 27/12/2026.
 
 **Problema:** antes de alguém treinar, é preciso saber se o Treino leva adiante quem melhora, segura quem chuta e dá conta das revisões.
 
@@ -29,6 +29,18 @@ Para avançar na trilha, a regra nova é igual a nunca aceitar.
 
 O nível de quem melhora não muda. O cenário vira `training@2`.
 
+**3. O tempo do teste inicial nunca fica abaixo do de referência.** Antes, eram 90% do tempo da pessoa, e quem era rápido no teste ficava preso no nível. Quem termina 8 semanas preso, abaixo de onde já chegou, com a regra antiga (commit `e825520`):
+
+| Pessoa | 90% do tempo | Nunca abaixo da referência |
+| --- | --- | --- |
+| 80% fixo | 42% | 0% |
+| Constante | 25% | 5% |
+| Corre | 23% | 0% |
+| Cuidadosa e lenta | 67% | 66% |
+| Melhora | 0% | 0% |
+
+Quem é devagar continua com 90% do próprio tempo.
+
 ## O que saiu, com as regras novas
 
 300 pessoas de cada tipo, 8 semanas, 27 níveis. Três números são as marcas de 10%, 50% e 90%.
@@ -44,7 +56,7 @@ O nível de quem melhora não muda. O cenário vira `training@2`.
 | 80% fixo, desde o nível 9 | 19 / 26 / 27 | 4,2 | 4 / 8 / 14 | 6% |
 
 - **Vaivém** é cair um nível e subir de novo. **Roda** quem, na segunda metade, faz 2 ou mais em 1.000 contas, termina no máximo um nível acima e não passa pelo último. A porcentagem depende dessa medida.
-- **Quem melhora quase nunca roda:** até 1% em 8 semanas e 2% em 26.
+- **Quem melhora quase nunca roda:** até 1% em 8 semanas e 2% em 26. Rafael aceitou até 2 em 100, e a simulação reprova acima disso.
 - **A linha de 80% é frágil:** com tempos espalhados por igual, a mediana cai de 26 para perto de 7.
 - **Fila:** nunca passa de uma revisão por nível. Em 26 semanas, a mais velha que sobra tem até 3 dias de atraso em 9 de cada 10 sessões, com 80%.
 - **Certa, mas lenta, desce:** com 90% de acerto no tempo de referência, vai do nível 9 ao 7. Subir pede tempo, e descer não olha o tempo.

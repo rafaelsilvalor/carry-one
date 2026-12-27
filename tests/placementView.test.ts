@@ -51,7 +51,7 @@ describe('the end', () => {
       level: 'skill.sub_1d',
       why: { key: 'placement.stopped', values: { hitsToPass: 4, questions: 5 } },
       times: [
-        { name: 'skill.add_1d', seconds: 1.8 },
+        { name: 'skill.add_1d', seconds: 3 },
         { name: 'skill.sub_1d', seconds: 3 },
       ],
       timesHelp: [{ key: 'placement.times' }, { key: 'placement.passedTimes', values: { percent: 90 } }, { key: 'placement.referenceTime' }],

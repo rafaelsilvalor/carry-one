@@ -137,7 +137,9 @@ describe('npm run simulate', () => {
     expect(different('OTHER WAYS', 'rusher')).toBe(3);
     expect(different('THE SHORTER TARGET TIME', '97%')).toBe(2);
     expect(rows('THE SHORTER TARGET TIME', '97%')[1]).toMatch(/takes all.* 0\.\d\d/);
-    expect(different('AFTER A PLACEMENT TEST', '80%')).toBe(2);
+    // Who is quick gets the reference time both ways. trainingSimulation.test.ts has someone slow.
+    expect(rows('AFTER A PLACEMENT TEST', '80%')).toHaveLength(2);
+    expect(different('AFTER A PLACEMENT TEST', '80%')).toBe(1);
     expect(different('SLOW BUT RIGHT', '90%')).toBe(4);
   });
 

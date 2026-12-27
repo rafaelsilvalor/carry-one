@@ -63,8 +63,9 @@ export function answerPlacement(run: Placement, { typed, latencyMs, firstKeyMs, 
   if (inLevel.length < questions) return ask(next);
   if (countHits(inLevel) < hitsToPass) return end(next, 'stopped');
 
-  const passed = { ...next, targetTimes: { ...targetTimes, [level]: targetTimeOf(scenario, inLevel) } };
-  const following = scenario.track[levelOf(scenario, level).index + 1];
+  const { index, refMs } = levelOf(scenario, level);
+  const passed = { ...next, targetTimes: { ...targetTimes, [level]: targetTimeOf(scenario, refMs, inLevel) } };
+  const following = scenario.track[index + 1];
   return following === undefined ? end(passed, 'top') : ask({ ...passed, level: following.skill });
 }
 
@@ -79,12 +80,13 @@ function answersIn({ level, answers }: Common): AnsweredInPlacement[] {
   return answers.filter(({ question }) => question.skillTag === level);
 }
 
-function targetTimeOf({ placement }: TrainingRules, inLevel: readonly AnsweredInPlacement[]): number {
+/** Never under the reference time: a shorter one traps the person in the level, as docs/adr/0021 shows. */
+function targetTimeOf({ placement }: TrainingRules, refMs: number, inLevel: readonly AnsweredInPlacement[]): number {
   const typical = median(inLevel.filter(({ attempt }) => attempt.isCorrect).map(({ attempt }) => attempt.latencyMs));
   if (typical === null) throw new Error('A level was passed without a hit');
   // Whole hundredths keep the product exact, as in mastery.ts.
   const target = Math.round((typical * Math.round(placement.targetTimeShare * 100)) / 100);
-  return Math.max(target, shortestTargetTime);
+  return Math.max(target, refMs, shortestTargetTime);
 }
 
 /** The list is drawn again from the seed, so the test holds no iterator: docs/adr/0008. */

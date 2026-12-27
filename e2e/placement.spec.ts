@@ -62,7 +62,7 @@ test('finds where the Training starts with the keyboard only, and keeps it', asy
   await game.giveLevel(true);
   for (let i = 0; i < 4; i++) {
     await game.question();
-    await game.wait(2000);
+    await game.wait(4000);
     await game.answer('right');
   }
   await game.giveLevel(true, false, true, true, true);
@@ -76,7 +76,7 @@ test('finds where the Training starts with the keyboard only, and keeps it', asy
   await expect(game.end.locator('dt')).toHaveText(
     (['skill.add_1d', 'skill.sub_1d', 'skill.mul_table_2_5'] as const).map((key) => english.text(key)),
   );
-  await expect(game.end.locator('dd .sr-only').first()).toHaveText(/^1\.[89] s$/);
+  await expect(game.end.locator('dd .sr-only').first()).toHaveText(/^3\.[67] s$/);
   await expect(game.end.locator('dd .sr-only').last()).toHaveText('3 s');
 
   await game.wait(1000);
@@ -85,9 +85,9 @@ test('finds where the Training starts with the keyboard only, and keeps it', asy
   expect(hasStarted).toBe(true);
   expect(progress).toMatchObject({ level: 'mul_table_2_5', counting: [], mastered: [] });
   expect(Object.keys(progress.targetTimes)).toEqual(['add_1d', 'sub_1d']);
-  // The first answer took 1 s. 90% of a time from 2 s to 2.1 s, because the clock goes in steps of 100 ms.
-  expect(progress.targetTimes.add_1d).toBeGreaterThanOrEqual(1800);
-  expect(progress.targetTimes.add_1d).toBeLessThanOrEqual(1890);
+  // The first answer took 1 s. 90% of a time from 4 s to 4.1 s, because the clock goes in steps of 100 ms.
+  expect(progress.targetTimes.add_1d).toBeGreaterThanOrEqual(3600);
+  expect(progress.targetTimes.add_1d).toBeLessThanOrEqual(3690);
   expect(progress.reviews.queue.map(({ skillTag }) => skillTag)).toEqual(['sub_1d', 'mul_table_2_5']);
 });
 
