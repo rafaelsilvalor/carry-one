@@ -137,6 +137,20 @@ describe('exporting and importing', () => {
     expect(await readRecord(multiplying)).toEqual(run);
   });
 
+  it('takes a run with division to another device', async () => {
+    const divisions = ['div_table', 'div_exact_2d_1d', 'div_exact_3d_1d'];
+    const dividing = load([withValue(climbAddSub, ['rungs', 0, 'skills'], divisions)]);
+    const { result, answers } = ended(play(dividing, 'ana', (answered) => answered < 4));
+    expect(answers.map(({ question }) => question.prompt.operator)).toContain('divide');
+    const run: StoredRun = { id: 'a', endedAt: 1000, result, answers };
+    await save(run);
+    const file = await exported();
+
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    expect(await importRuns(file)).toEqual({ ok: true, added: 1, unchanged: 0, conflicting: [] });
+    expect(await readRecord(dividing)).toEqual(run);
+  });
+
   it('joins two devices', async () => {
     await save(runOf('a', 2), runOf('b', 9));
     const file = await exported();

@@ -19,12 +19,15 @@ export type SkillTag =
   | 'sub_borrow_3d'
   | 'mul_table_2_5'
   | 'mul_table_6_9'
-  | 'mul_table_10_12';
+  | 'mul_table_10_12'
+  | 'div_table'
+  | 'div_exact_2d_1d'
+  | 'div_exact_3d_1d';
 
 /** Two numbers and the sign between them. */
 export interface OperationPrompt {
   kind: 'operation';
-  operator: 'add' | 'subtract' | 'multiply';
+  operator: 'add' | 'subtract' | 'multiply' | 'divide';
   left: number;
   right: number;
 }

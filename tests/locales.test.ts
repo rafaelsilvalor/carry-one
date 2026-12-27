@@ -39,7 +39,7 @@ it('offers every file in locales/ in the language list', () => {
 });
 
 it('has a text for each prompt of the core', () => {
-  for (const operator of ['add', 'subtract', 'multiply'] as const) {
+  for (const operator of ['add', 'subtract', 'multiply', 'divide'] as const) {
     expect(english).toHaveProperty([describePrompt({ kind: 'operation', operator, left: 1, right: 1 }).key]);
   }
 });

@@ -65,6 +65,14 @@ Na tabuada, os dois números vão de 2 a 12, e a ordem varia: saem 4 × 7 e 7 ×
 2. O menor número vai até 5? É `mul_table_2_5`, como 4 × 7 e 5 × 9. São 48 contas.
 3. Senão, os dois vão de 6 a 9, e é `mul_table_6_9`, como 7 × 8 e 6 × 6. São 16 contas.
 
+Uma divisão desfaz uma multiplicação, e por isso é sempre exata. O divisor nunca é 1, e o resultado é sempre maior que 1:
+
+- `div_table` desfaz a tabuada: o divisor e o resultado vão de 2 a 12, como em 56 ÷ 8 e 56 ÷ 7. São 121 contas.
+- `div_exact_2d_1d` divide um número de dois algarismos por um de 2 a 9, com resultado de dois algarismos, como em 84 ÷ 6. São 106 contas.
+- `div_exact_3d_1d` divide um número de três algarismos por um de 2 a 9, como em 318 ÷ 6. São 1.645 contas.
+
+Os dois últimos dividem com `div_table` as contas com resultado 10, 11 ou 12 que cabem nos dois, como 72 ÷ 6 e 108 ÷ 9 (docs/adr/0015).
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_3d_1d` 478 + 6, `add_3d_2d` 478 + 56, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |
