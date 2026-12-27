@@ -2,6 +2,7 @@ import addSub from '../scenarios/climb-add-sub.json' with { type: 'json' };
 import allAreas from '../scenarios/climb-all-areas.json' with { type: 'json' };
 import { expect, test } from './fixtures';
 import { Game } from './game';
+import { portuguese } from './texts';
 
 test('offers the easiest climb on the first visit, and says each one to a screen reader', async ({ page }) => {
   const game = new Game(page);
@@ -126,26 +127,31 @@ test('says the record to a screen reader with the word and the number apart', as
   await expect.poll(async () => (await described())[0]).toBe(written);
 });
 
-for (const [width, height] of [[640, 700], [800, 600], [820, 1180]] as const) {
-  test(`does not move the choices when the records come, at ${width} by ${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await page.addInitScript(() => {
-      // A read that never ends. The test writes the records in its place.
-      IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
+test.describe('in Portuguese, with the longer names', () => {
+  test.use({ locale: 'pt-BR' });
+
+  for (const [width, height] of [[640, 700], [800, 600], [820, 1180], [1280, 800]] as const) {
+    test(`does not move the choices when the records come, at ${width} by ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.addInitScript(() => {
+        // A read that never ends. The test writes the records in its place.
+        IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
+      });
+      const game = new Game(page, portuguese);
+      await page.goto('');
+      await expect(game.climb(addSub)).toBeChecked();
+      await page.evaluate(() => document.fonts.ready);
+      const places = () => game.climbs.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect));
+      const records = page.locator('.start-record');
+      await expect(records.first()).toBeEmpty();
+      const waiting = await places();
+      await records.evaluateAll((cells, written) => {
+        for (const cell of cells) cell.textContent = written;
+      }, portuguese.text('start.noRecord'));
+      expect(await places()).toEqual(waiting);
     });
-    const game = new Game(page);
-    await page.goto('');
-    const places = () => game.climbs.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect));
-    await expect(game.climbs).toHaveCount(2);
-    await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator('.start-record').first()).toBeEmpty();
-    const waiting = await places();
-    await page.locator('.start-record').evaluateAll((records, written) => {
-      for (const record of records) record.textContent = written;
-    }, game.texts.text('start.noRecord'));
-    expect(await places()).toEqual(waiting);
-  });
-}
+  }
+});
 
 test.describe('on a phone on its side', () => {
   test.use({ viewport: { width: 568, height: 320 } });
