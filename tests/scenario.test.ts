@@ -11,7 +11,7 @@ describe('loadScenario', () => {
 
   it('takes a name in any language, and needs the English one', () => {
     const inFrench = withValue(climbAddSub, ['name', 'fr'], 'Escalade');
-    expect(load([inFrench]).name).toMatchObject({ 'pt-BR': 'Escalada: soma e subtração', fr: 'Escalade' });
+    expect(load([inFrench]).name).toMatchObject({ 'pt-BR': 'Soma e subtração', fr: 'Escalade' });
     expect(errorsOf([withValue(climbAddSub, ['name', 'en'], undefined)])).toEqual([
       { scenarioId: 'climb-add-sub', path: 'name.en', reason: 'missing' },
     ]);

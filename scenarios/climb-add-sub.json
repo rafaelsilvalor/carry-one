@@ -3,7 +3,7 @@
   "id": "climb-add-sub",
   "version": 1,
   "author": "Rafael",
-  "name": { "pt-BR": "Escalada: soma e subtração", "en": "Climb: add and subtract" },
+  "name": { "pt-BR": "Soma e subtração", "en": "Add and subtract" },
   "description": { "pt-BR": "Comece fácil e suba até o topo ou até o terceiro erro.", "en": "Start easy and climb to the top or to your third mistake." },
   "difficulty": 1,
   "run": "climb",
