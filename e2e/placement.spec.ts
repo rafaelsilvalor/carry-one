@@ -159,6 +159,9 @@ test('ignores the presses meant for the screen before', async ({ page }) => {
   await game.giveLevel(...fail);
   await game.isEnded();
   await page.keyboard.press('Enter');
+  // The end closes only after the save, so a press that worked would take a moment to show.
+  expect(await page.evaluate(storedAnswers)).toBe(5);
+  await game.wait(100);
   await expect(game.end).toBeVisible();
   await game.wait(1000);
   await page.keyboard.press('Enter');
