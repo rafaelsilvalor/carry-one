@@ -2,6 +2,7 @@
 // flashes in the wrong language. The prefix is there because GitHub Pages shares the origin.
 const LOCALE_KEY = 'carry-one.locale';
 const SOUND_KEY = 'carry-one.sound';
+const CLIMB_KEY = 'carry-one.climb';
 
 /** Null when nothing was saved or the browser blocks the storage. */
 export function readLocale(): string | null {
@@ -19,6 +20,15 @@ export function readSoundOn(): boolean {
 
 export function saveSoundOn(isOn: boolean): void {
   save(SOUND_KEY, isOn ? 'on' : 'off');
+}
+
+/** The last climb chosen. It may no longer exist in the game. */
+export function readClimbId(): string | null {
+  return read(CLIMB_KEY);
+}
+
+export function saveClimbId(id: string): void {
+  save(CLIMB_KEY, id);
 }
 
 function read(key: string): string | null {

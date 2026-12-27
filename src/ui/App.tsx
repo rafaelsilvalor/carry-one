@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
-import { loadScenario } from '../core/scenario/loadScenario';
+import { readClimbId, saveClimbId } from '../storage/settings';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
 import { randomId } from './randomId';
@@ -9,6 +9,7 @@ import { ResultScreen } from './result/ResultScreen';
 import { RunScreen } from './run/RunScreen';
 import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
+import { chooseClimb, loadClimbs, type ClimbScenario } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
 
 type Screen =
@@ -16,15 +17,21 @@ type Screen =
   | { name: 'run'; seed: string }
   | { name: 'result'; run: EndedClimb; keeping: Keeping | null };
 
-const loaded = loadScenario(scenarioFiles, 'climb-add-sub');
-if (!loaded.ok) console.error('Refused scenario:', loaded.errors);
+const { climbs, errors } = loadClimbs(scenarioFiles);
+if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
   const { text } = useI18n();
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
+  const [climbId, setClimbId] = useState(readClimbId);
+  const climb = chooseClimb(climbs, climbId);
+  const choose = ({ id }: ClimbScenario) => {
+    saveClimbId(id);
+    setClimbId(id);
+  };
   const play = () => setScreen({ name: 'run', seed: randomId(2) });
 
-  if (!loaded.ok) {
+  if (climb === undefined) {
     return (
       <main>
         <h1>{text('app.name')}</h1>
@@ -32,11 +39,16 @@ export function App() {
       </main>
     );
   }
-  const { scenario } = loaded;
   switch (screen.name) {
     case 'start':
       return (
-        <StartScreen scenario={scenario} isReturning={screen.isReturning} onPlay={play}>
+        <StartScreen
+          climbs={climbs}
+          chosen={climb}
+          onChoose={choose}
+          isReturning={screen.isReturning}
+          onPlay={play}
+        >
           <LanguagePicker />
           <SoundToggle />
         </StartScreen>
@@ -45,7 +57,7 @@ export function App() {
       return (
         <RunScreen
           key={screen.seed}
-          scenario={scenario}
+          scenario={climb}
           seed={screen.seed}
           onFinish={keepRun}
           onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run) })}

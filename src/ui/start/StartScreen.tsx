@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Scenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { readRecordTotal } from '../recordTotal';
-import { Digits } from '../run/Digits';
 import '../screens.css';
 import { failureOf, storageProblem, type ScreenText } from '../screenText';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { ClimbPicker, type Records } from './ClimbPicker';
+import type { ClimbScenario } from './climbs';
 import { downloadFile } from './downloadFile';
 import { exportHistory, importHistory } from './history';
 
-type RecordRead = { total: number | null } | { failure: StorageFailure };
+type RecordsRead = { records: Records } | { failure: StorageFailure };
 
 /** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
 const waitingMs = 200;
 
 interface Props {
-  scenario: Scenario;
+  climbs: readonly ClimbScenario[];
+  chosen: ClimbScenario;
+  onChoose(climb: ClimbScenario): void;
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
@@ -27,10 +29,10 @@ interface Props {
   children: ReactNode;
 }
 
-export function StartScreen({ scenario, isReturning, onPlay, children }: Props) {
-  const { text, pick } = useI18n();
-  const [record, setRecord] = useState<RecordRead | null>(null);
-  /** Another number reads the record again. */
+export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, children }: Props) {
+  const { text } = useI18n();
+  const [read, setRead] = useState<RecordsRead | null>(null);
+  /** Another number reads the records again. */
   const [reading, setReading] = useState(0);
   const [report, setReport] = useState<ScreenText[]>([]);
   const ignoreEarlyPress = useEarlyPressGuard(isReturning);
@@ -39,14 +41,14 @@ export function StartScreen({ scenario, isReturning, onPlay, children }: Props) 
 
   useEffect(() => {
     let isCurrent = true;
-    readRecordTotal(scenario).then(
-      (total) => isCurrent && setRecord({ total }),
-      (error: unknown) => isCurrent && setRecord({ failure: failureOf(error) }),
+    readRecords(climbs).then(
+      (records) => isCurrent && setRead({ records }),
+      (error: unknown) => isCurrent && setRead({ failure: failureOf(error) }),
     );
     return () => {
       isCurrent = false;
     };
-  }, [scenario, reading]);
+  }, [climbs, reading]);
 
   const showWaiting = (key: MessageKey) => {
     setReport([{ key }]);
@@ -73,7 +75,7 @@ export function StartScreen({ scenario, isReturning, onPlay, children }: Props) 
   };
 
   const retry = () => {
-    setRecord(null);
+    setRead(null);
     setReading((count) => count + 1);
     // The button that was pressed goes away, and would leave the keyboard nowhere.
     playButton.current?.focus({ preventScroll: true });
@@ -85,11 +87,24 @@ export function StartScreen({ scenario, isReturning, onPlay, children }: Props) 
         <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
           {text('app.name')}
         </h1>
-        <div className="start-scenario">
-          <h2>{pick(scenario.name)}</h2>
-          <p className="prose">{pick(scenario.description)}</p>
-        </div>
-        <RecordLine record={record} onRetry={retry} />
+        <ClimbPicker
+          climbs={climbs}
+          chosen={chosen}
+          records={read !== null && 'records' in read ? read.records : null}
+          onChoose={onChoose}
+          // A real click, so an early press is ignored here too.
+          onEnter={() => playButton.current?.click()}
+        />
+        {read !== null && 'failure' in read ? (
+          <div className="problem" role="alert">
+            <p className="prose">
+              <Texts texts={storageProblem('start.recordFailed', read.failure)} />
+            </p>
+            <button type="button" onClick={retry}>
+              {text('storage.retry')}
+            </button>
+          </div>
+        ) : null}
         <p className="prose start-report" role="status">
           <Texts texts={report} />
         </p>
@@ -118,29 +133,6 @@ export function StartScreen({ scenario, isReturning, onPlay, children }: Props) 
   );
 }
 
-function RecordLine({ record, onRetry }: { record: RecordRead | null; onRetry(): void }) {
-  const { text, number } = useI18n();
-  // Its line is kept while the record is read, so nothing moves.
-  if (record === null) return <p className="start-record" />;
-  if ('failure' in record) {
-    return (
-      <div className="problem" role="alert">
-        <p className="prose">
-          <Texts texts={storageProblem('start.recordFailed', record.failure)} />
-        </p>
-        <button type="button" onClick={onRetry}>
-          {text('storage.retry')}
-        </button>
-      </div>
-    );
-  }
-  if (record.total === null) return <p className="start-record">{text('start.noRecord')}</p>;
-  return (
-    <p className="start-record">
-      {text('start.record')}{' '}
-      <strong>
-        <Digits>{number(record.total)}</Digits>
-      </strong>
-    </p>
-  );
+async function readRecords(climbs: readonly ClimbScenario[]): Promise<Records> {
+  return new Map(await Promise.all(climbs.map(async (climb) => [climb.id, await readRecordTotal(climb)] as const)));
 }
