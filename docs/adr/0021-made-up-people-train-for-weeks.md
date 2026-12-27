@@ -43,7 +43,7 @@ O nível de quem melhora não muda. O cenário vira `training@2`.
 | Melhora, e treina 40% dos dias | 10 / 11 / 13 | 1,2 | 3 / 4 / 5 | 1% |
 | 80% fixo, desde o nível 9 | 19 / 26 / 27 | 4,2 | 4 / 8 / 14 | 6% |
 
-- **Vaivém** é cair um nível e subir de novo. **Roda** quem, na segunda metade, faz 2 ou mais em 1.000 contas, termina no máximo um nível acima e não passa pelo último. A porcentagem depende dessa medida: contando por semana, com a regra antiga, eram 86%, 71% e 17% nas três primeiras.
+- **Vaivém** é cair um nível e subir de novo. **Roda** quem, na segunda metade, faz 2 ou mais em 1.000 contas, termina no máximo um nível acima e não passa pelo último. A porcentagem depende dessa medida.
 - **Quem melhora quase nunca roda:** até 1% em 8 semanas e 2% em 26.
 - **A linha de 80% é frágil:** com tempos espalhados por igual, a mediana cai de 26 para perto de 7.
 - **Fila:** nunca passa de uma revisão por nível. Em 26 semanas, a mais velha que sobra tem até 3 dias de atraso em 9 de cada 10 sessões, com 80%.

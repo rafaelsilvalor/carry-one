@@ -178,6 +178,16 @@ describe('two devices', () => {
     expect(from([past(computer, 1), past(phone, 2)]).mastered).not.toContain(second);
   });
 
+  it('do not believe a few answers against the last measure of a level', () => {
+    const both = at(second, { mastered: [second] });
+    const phone = giveMany(start(both, { seed: 'phone' }), 40, ({ answers }) => answers.length % 4 !== 0);
+    const computer = giveMany(start(both, { seed: 'computer' }), 10);
+    // Still mastered on the computer, which measured nothing.
+    expect(computer.progress).toMatchObject({ level: second, mastered: [second] });
+    expect(computer.progress.counting.length).toBeGreaterThan(0);
+    expect(from([past(phone, 1), past(computer, 2)]).mastered).not.toContain(second);
+  });
+
   it('believe a last level mastered in a time too short to offer less', () => {
     const last = track.at(-1) as SkillTag;
     const both = at(last, { mastered: [last], targetTimes: { [last]: 100 } });
