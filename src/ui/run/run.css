@@ -66,7 +66,7 @@
   grid-area: 1 / 2;
 }
 
-.run-mistakes {
+:is(.run-mistakes, .run-level) {
   grid-column: 1 / -1;
 }
 
@@ -161,6 +161,36 @@
 
 .run-keys button:active {
   background: var(--color-surface);
+}
+
+/* Over the keys, and only there: it grows upwards when it needs more room. */
+.run:has(.run-help) {
+  position: relative;
+}
+
+.run:has(.run-help) .run-keys {
+  visibility: hidden;
+}
+
+.run-help {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  min-height: calc(4 * 54px + 4px);
+  background: var(--color-surface);
+}
+
+/* It goes on after a mistake, in the place of the keys. */
+.run .run-go-on {
+  background: var(--color-text);
+  color: var(--color-ink);
+  font-size: min(2.75rem, 12vw);
+  cursor: pointer;
+}
+
+.run .run-go-on:focus-visible {
+  outline: 4px solid var(--color-ink);
+  outline-offset: -10px;
 }
 
 /* The whole screen, over everything. A tap anywhere skips it. */
@@ -266,8 +296,12 @@
     justify-self: end;
   }
 
-  .run-mistakes {
+  :is(.run-mistakes, .run-level) {
     grid-column: 2;
+  }
+
+  .run-help {
+    min-height: 55px;
   }
 
   .run-keys {
@@ -275,6 +309,10 @@
   }
 
   .run-keys button {
+    font-size: min(1.75rem, 4vw, 40px);
+  }
+
+  .run .run-go-on {
     font-size: min(1.75rem, 4vw, 40px);
   }
 
@@ -304,8 +342,16 @@
     font-size: 1.25rem;
   }
 
+  .run-help {
+    min-height: 73px;
+  }
+
   .run-keys button {
     height: 72px;
+    font-size: min(2.125rem, 4.5vw, 52px);
+  }
+
+  .run .run-go-on {
     font-size: min(2.125rem, 4.5vw, 52px);
   }
 }
