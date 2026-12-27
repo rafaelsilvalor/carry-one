@@ -24,6 +24,12 @@ describe('chooseLocale', () => {
 describe('createTranslator', () => {
   const subtraction = describePrompt({ kind: 'operation', operator: 'subtract', left: 12345, right: 678 });
 
+  it('writes a product with the real multiplication sign', () => {
+    const product = describePrompt({ kind: 'operation', operator: 'multiply', left: 12, right: 7 });
+    expect(createTranslator(catalogs, 'pt-BR').message(product)).toBe('12 \u00d7 7');
+    expect(createTranslator(catalogs, 'en').message(product)).toBe('12 \u00d7 7');
+  });
+
   it('writes a prompt with the real minus sign and the numbers of the language', () => {
     expect(createTranslator(catalogs, 'pt-BR').message(subtraction)).toBe('12.345 \u2212 678');
     expect(createTranslator(catalogs, 'en').message(subtraction)).toBe('12,345 \u2212 678');

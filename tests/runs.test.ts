@@ -123,6 +123,20 @@ describe('exporting and importing', () => {
     expect(await exported()).toBe(file);
   });
 
+  it('takes a run with multiplication to another device', async () => {
+    const tables = ['mul_table_2_5', 'mul_table_6_9', 'mul_table_10_12'];
+    const multiplying = load([withValue(climbAddSub, ['rungs', 0, 'skills'], tables)]);
+    const { result, answers } = ended(play(multiplying, 'ana', (answered) => answered < 4));
+    expect(answers.map(({ question }) => question.prompt.operator)).toContain('multiply');
+    const run: StoredRun = { id: 'a', endedAt: 1000, result, answers };
+    await save(run);
+    const file = await exported();
+
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    expect(await importRuns(file)).toEqual({ ok: true, added: 1, unchanged: 0, conflicting: [] });
+    expect(await readRecord(multiplying)).toEqual(run);
+  });
+
   it('joins two devices', async () => {
     await save(runOf('a', 2), runOf('b', 9));
     const file = await exported();
