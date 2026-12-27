@@ -166,6 +166,20 @@ describe('exporting and importing', () => {
     expect(await exported()).toBe(file);
   });
 
+  it.each<[string, Path, unknown]>([
+    ['without steps', ['steps'], []],
+    ['that multiplies after the first operation', ['steps', 0, 'operator'], 'multiply'],
+    ['with an unknown key in a step', ['steps', 0, 'left'], 7],
+    ['inside another chain', ['first', 'kind'], 'chain'],
+  ])('refuses a chain %s', async (_name, path, value) => {
+    const chained = load([withValue(climbAddSub, ['rungs', 0, 'skills'], ['chain_3step'])]);
+    const { result, answers } = ended(play(chained, 'ana', () => false));
+    const prompt: Path = ['answers', 0, 'question', 'prompt'];
+    const stored = { id: 'a', endedAt: 1000, result, answers };
+    expect(await importRuns(fileWith(stored))).toMatchObject({ ok: true });
+    expect(await importRuns(fileWith(withValue(stored, [...prompt, ...path], value)))).toMatchObject({ ok: false });
+  });
+
   it('joins two devices', async () => {
     await save(runOf('a', 2), runOf('b', 9));
     const file = await exported();

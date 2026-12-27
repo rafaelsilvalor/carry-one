@@ -69,7 +69,7 @@ Na multiplicação, a ordem dos números também varia, e toda conta do nível t
 
 - `mul_2d_1d` multiplica um número de 10 a 99 por um de 2 a 9, como 34 × 6 e 6 × 34. O 1 fica de fora, como na tabuada. São 1.440 contas, e 48 delas também são de `mul_table_10_12`, como 12 × 7.
 - `mul_near_base_2d` multiplica dois números de 10 a 99, com pelo menos um a 1 de distância de uma dezena, ou seja, terminado em 1 ou 9, como 49 × 21 e 49 × 27 (docs/adr/0014). São 2.916 contas.
-- `mul_2d_2d` multiplica quaisquer dois números de 10 a 99, como 43 × 27. São 8.100 contas, e todas as de `mul_near_base_2d` estão entre elas.
+- `mul_2d_2d` multiplica quaisquer dois números de 10 a 99, como 43 × 27. São 8.100 contas, e todas as de `mul_near_base_2d` estão entre elas. Nove também são de `mul_table_10_12`, como 12 × 12, e cinco dessas têm um 11 e são também de `mul_near_base_2d`, como 11 × 12.
 
 Uma divisão desfaz uma multiplicação, e por isso é sempre exata. O divisor nunca é 1, e o resultado é sempre maior que 1:
 

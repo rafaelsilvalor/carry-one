@@ -185,12 +185,13 @@ export class Game {
 
 /** The answer comes from what is written, never from the seed. */
 function solve(question: string): number {
-  // A product only comes first, so the signs can be followed from the left.
-  if (!/^\d+( × \d+)?( [+−] \d+)*$/.test(question)) throw new Error(`Cannot read the question "${question}"`);
-  const [first, ...steps] = question.split(/ (?=[×+−])/);
+  // A product or a division only comes first, so the signs can be followed from the left.
+  if (!/^\d+( [×÷] \d+)?( [+−] \d+)*$/.test(question)) throw new Error(`Cannot read the question "${question}"`);
+  const [first, ...steps] = question.split(/ (?=[×÷+−])/);
   return steps.reduce((total, step) => {
     const right = Number(step.slice(2));
     if (step.startsWith('×')) return total * right;
+    if (step.startsWith('÷')) return total / right;
     return step.startsWith('+') ? total + right : total - right;
   }, Number(first));
 }
