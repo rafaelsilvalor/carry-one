@@ -38,6 +38,38 @@ test('keeps a run whose page closes under the last feedback', async ({ page }) =
   expect(await game.recordTotal()).toBe(points);
 });
 
+test('stores the day when the run started, even when it ends on another', async ({ page }) => {
+  const game = new Game(page);
+  await game.openWithHeldClock();
+  const started = await page.evaluate(localDay);
+  await game.play();
+  await game.answer('right');
+  await game.question();
+  await page.clock.fastForward('24:00:00');
+  for (let i = 0; i < 3; i++) await game.answer('wrong');
+  await expect.poll(() => page.evaluate(countRuns)).toBe(1);
+  expect(await page.evaluate(localDay)).toBe(started + 1);
+  expect(await page.evaluate(daysOfRuns)).toEqual([started]);
+});
+
+test('says to reload when a newer game has made the database', async ({ page }) => {
+  await page.route('**/empty.html', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto('empty.html');
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const opening = indexedDB.open('carry-one', 99);
+        opening.onsuccess = () => {
+          opening.result.close();
+          resolve();
+        };
+      }),
+  );
+  const { text } = new Game(page).texts;
+  await page.goto('');
+  await expect(page.getByRole('alert')).toContainText(`${text('start.recordFailed')} ${text('storage.outdated')}`);
+});
+
 test('celebrates a new record and compares every run with the one before it', async ({ page }) => {
   const game = new Game(page);
   const { text } = game.texts;
@@ -160,6 +192,26 @@ async function remakeAsVersion1(): Promise<void> {
     }
   };
   (await done(opening)).close();
+}
+
+/** Runs in the page. Counts the days as the game does. */
+function localDay(): number {
+  const now = new Date();
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
+}
+
+/** Runs in the page. */
+function daysOfRuns(): Promise<unknown[]> {
+  return new Promise((resolve) => {
+    const opening = indexedDB.open('carry-one');
+    opening.onsuccess = () => {
+      const reading = opening.result.transaction('runs').objectStore('runs').getAll();
+      reading.onsuccess = () => {
+        opening.result.close();
+        resolve((reading.result as { day: unknown }[]).map(({ day }) => day));
+      };
+    };
+  });
 }
 
 /** Runs in the page. Opens the database as it is, without upgrading it. */
