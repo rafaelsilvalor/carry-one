@@ -3,7 +3,7 @@ import type { Training } from '../../core/engine/training';
 import type { TargetTimeOffer } from '../../core/engine/trainingProgress';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
-import { hasRuns } from '../../storage/runs';
+import { hasRunsBesidesTests } from '../../storage/runs';
 import { saveEntry } from '../../storage/saveEntry';
 import {
   offerEntry,
@@ -20,7 +20,10 @@ import { failureOf } from '../screenText';
 export interface TrainingKept {
   /** `null` when it was saved. Otherwise, each later save on this page tries it again. */
   failure: StorageFailure | null;
-  /** True once, after the first run on this device, if the browser does not promise to keep it. */
+  /**
+   * True after the first run on this device, if the browser does not promise to keep it. A placement test
+   * does not count as the first, because it can be abandoned before the browser is asked.
+   */
   mayLose: Promise<boolean>;
   retry(): Promise<TrainingKept>;
 }
@@ -35,9 +38,12 @@ export function keepOffer(run: Training, offer: TargetTimeOffer): Promise<Traini
   return keep(offerEntry(run, offer));
 }
 
-/** Call it when the placement test stops, and also when the person leaves it. It never rejects. */
-export function keepPlacement(placement: Omit<Placement, 'endedAt'>): Promise<TrainingKept> {
-  return keep(placementEntry({ ...placement, endedAt: Date.now() }));
+/**
+ * Call it when the placement test stops or the person leaves it, and after each answer with `isOver`
+ * false, to lose nothing if the page closes. It never rejects.
+ */
+export function keepPlacement(placement: Omit<Placement, 'endedAt'>, { isOver = true } = {}): Promise<TrainingKept> {
+  return keep(placementEntry({ ...placement, endedAt: Date.now() }), isOver);
 }
 
 /**
@@ -50,19 +56,19 @@ export async function loadProgress(rules: TrainingRules): Promise<KnownProgress>
 }
 
 /** `null` is a run without answers: there is nothing to save. */
-async function keep(entry: Entry | null): Promise<TrainingKept> {
-  const retry = () => keep(entry);
+async function keep(entry: Entry | null, mayAsk = true): Promise<TrainingKept> {
+  const retry = () => keep(entry, mayAsk);
   const nothing = Promise.resolve(false);
   if (entry === null) return { failure: null, mayLose: nothing, retry };
   try {
-    const isFirst = !(await hasRuns());
+    const isFirst = !(await hasRunsBesidesTests());
     // First, because what is stored later comes later in the progress.
     await saveEarlier(entry);
     const whole = longest(entry);
     await saveEntry(whole);
     release(whole);
     // Not awaited here: the browser may ask the person.
-    const mayLose = isFirst ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
+    const mayLose = isFirst && mayAsk ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
     return { failure: null, mayLose, retry };
   } catch (error) {
     hold(entry);

@@ -6,7 +6,8 @@ import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { readRecordTotal } from '../recordTotal';
 import '../screens.css';
-import { failureOf, storageProblem, type ScreenText } from '../screenText';
+import { failureOf, type ScreenText } from '../screenText';
+import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { ClimbPicker, type Records } from './ClimbPicker';
@@ -89,14 +90,7 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
         </h1>
         {/* Before the list, or the action would cover it on a small phone. */}
         {read !== null && 'failure' in read ? (
-          <div className="problem" role="alert">
-            <p className="prose">
-              <Texts texts={storageProblem('start.recordFailed', read.failure)} />
-            </p>
-            <button type="button" onClick={retry}>
-              {text('storage.retry')}
-            </button>
-          </div>
+          <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} />
         ) : null}
         <ClimbPicker
           climbs={climbs}

@@ -78,8 +78,15 @@ export function keyOf(entry: Entry): string {
     case 'training':
       return `training:${entry.result.seed}`;
     case 'placement':
-      return `placement:${entry.seed}`;
+      return `${testPrefix}${entry.seed}`;
     case 'offer':
       return `offer:${entry.level}:${entry.seed}`;
   }
+}
+
+const testPrefix = 'placement:';
+
+/** Whether a key from `keyOf` is of a placement test. */
+export function isTestKey(key: IDBValidKey): boolean {
+  return typeof key === 'string' && key.startsWith(testPrefix);
 }

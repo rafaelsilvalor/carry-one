@@ -8,7 +8,7 @@ import { LanguagePicker } from './LanguagePicker';
 import { randomId } from './randomId';
 import { keepRun, type Keeping } from './result/keepRun';
 import { ResultScreen } from './result/ResultScreen';
-import { RunScreen } from './run/RunScreen';
+import { ClimbScreen } from './run/ClimbScreen';
 import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
 import { chooseClimb, loadClimbs } from './start/climbs';
@@ -57,7 +57,7 @@ export function App() {
       );
     case 'run':
       return (
-        <RunScreen
+        <ClimbScreen
           key={screen.seed}
           scenario={climb}
           seed={screen.seed}

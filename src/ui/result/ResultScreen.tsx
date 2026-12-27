@@ -4,10 +4,11 @@ import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { Digits } from '../run/Digits';
 import '../screens.css';
-import { storageProblem } from '../screenText';
 import { useSound } from '../sound/useSound';
+import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { useSpeaking } from '../useSpeaking';
 import type { Keeping, Kept } from './keepRun';
 import { performanceOf, standingOf, type Performance, type Standing } from './resultView';
 
@@ -25,15 +26,9 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
   const [keeping, setKeeping] = useState(firstKeeping);
   const [kept, setKept] = useState<Kept | null>(null);
   const [mayLose, setMayLose] = useState(false);
-  /** A status that is there from the start is not read out. */
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const isSpeaking = useSpeaking();
   const ignoreEarlyPress = useEarlyPressGuard(true);
   const playButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsSpeaking(true), 100);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (keeping === null) return;
@@ -82,14 +77,7 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
         <div className="result-details">
           {performed === null ? null : <Details run={run} performed={performed} />}
           {kept !== null && kept.failure !== null && keeping !== null ? (
-            <div className="problem" role="alert">
-              <p className="prose">
-                <Texts texts={storageProblem('result.saveFailed', kept.failure)} />
-              </p>
-              <button type="button" onClick={() => retry(keeping)}>
-                {text('storage.retry')}
-              </button>
-            </div>
+            <StorageProblem what="result.saveFailed" failure={kept.failure} onRetry={() => retry(keeping)} />
           ) : null}
           {mayLose ? <p className="prose result-notice">{text('storage.mayLose')}</p> : null}
         </div>

@@ -6,7 +6,7 @@ import { join, type Joined } from './join';
 import { readHistory } from './readHistory';
 import type { StoredRun } from './runFormat';
 import { saveEntry } from './saveEntry';
-import type { Entry } from './trainingFormat';
+import { isTestKey, type Entry } from './trainingFormat';
 
 /** The counts are of runs of any kind. */
 export type Imported = ({ ok: true } & Joined) | { ok: false; errors: ImportError[] };
@@ -46,6 +46,17 @@ export function readRecord({ id, version, fingerprint }: RulesVersion): Promise<
 export function hasRuns(): Promise<boolean> {
   return transact('readonly', async ({ runs, training }) => {
     return (await resultOf(runs.count())) + (await resultOf(training.count())) > 0;
+  });
+}
+
+/**
+ * False while there is nothing here but placement tests: any of them may have been abandoned before the
+ * browser could be asked to keep the data.
+ */
+export function hasRunsBesidesTests(): Promise<boolean> {
+  return transact('readonly', async ({ runs, training }) => {
+    if ((await resultOf(runs.count())) > 0) return true;
+    return (await resultOf(training.getAllKeys())).some((key) => !isTestKey(key));
   });
 }
 

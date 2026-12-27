@@ -18,7 +18,7 @@ export class Game {
   readonly report: Locator;
   /** How the run compares with the record, on the result. */
   readonly standing: Locator;
-  private isClockHeld = false;
+  protected isClockHeld = false;
 
   constructor(
     readonly page: Page,
@@ -71,7 +71,7 @@ export class Game {
   }
 
   /** With the clock held, lets just enough time pass. */
-  private async until(place: Locator): Promise<void> {
+  protected async until(place: Locator): Promise<void> {
     if (!this.isClockHeld) return expect(place).toBeAttached();
     await expect(async () => {
       if ((await place.count()) === 0) await this.wait(100);

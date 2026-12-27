@@ -1,8 +1,8 @@
 import type { TrainingScenario } from '../scenario/loadScenario';
+import { answerPlacement, startPlacement, type Placement } from './placement';
 import type { SkillTag } from './question';
 import { createRandom, type Random } from './random';
 import { dueReviews, noReviews, recordAnswer, type Reviews } from './reviews';
-import { median } from './runStats';
 import {
   balanced,
   careful,
@@ -154,28 +154,26 @@ interface PlacementStart {
   testTimes: TestTimes;
 }
 
-/** The engine has no placement test yet. When it does, this must play that one instead. The numbers are of the scenario. */
+/** Plays the placement test of the engine. Only `spec` keeps the target times that it gives. */
 function takePlacement(scenario: TrainingScenario, trainee: Trainee, { seed, practised, testTimes }: PlacementStart): TrainingProgress {
-  const { questions, hitsToPass, targetTimeShare } = scenario.placement;
   const random = createRandom(`placement:${seed}`);
-  const targetTimes: Partial<Record<SkillTag, number>> = {};
+  let run: Placement = startPlacement(scenario, seed);
   let reviews = noReviews;
-  let level = startOfTrack(scenario).level;
-  for (const { skill, refMs } of scenario.track) {
-    level = skill;
-    const hits: number[] = [];
-    for (let i = 0; i < questions; i += 1) {
-      const { isHit, latencyMs } = respond(scenario, trainee, skill, practised.get(skill) ?? 0, random);
-      practised.set(skill, (practised.get(skill) ?? 0) + 1);
-      reviews = recordAnswer(reviews, { skillTag: skill, isCorrect: isHit }, { today: 0, inTraining: false, rules: scenario.reviews });
-      if (isHit) hits.push(latencyMs);
-    }
-    const typical = median(hits);
-    if (hits.length < hitsToPass || typical === null) break;
-    const own = Math.round(typical * targetTimeShare);
-    if (testTimes !== 'reference') targetTimes[skill] = testTimes === 'spec' ? own : Math.max(refMs, own);
+  while (run.state === 'playing') {
+    const { skillTag, answerSpec } = run.question;
+    const { isHit, latencyMs } = respond(scenario, trainee, skillTag, practised.get(skillTag) ?? 0, random);
+    practised.set(skillTag, (practised.get(skillTag) ?? 0) + 1);
+    reviews = recordAnswer(reviews, { skillTag, isCorrect: isHit }, { today: 0, inTraining: false, rules: scenario.reviews });
+    const typed = String(answerSpec.value + (isHit ? 0 : 1));
+    run = answerPlacement(run, { typed, latencyMs, firstKeyMs: latencyMs, inputSource: 'physical_keyboard' });
   }
-  return { ...startOfTrack(scenario), level, targetTimes, reviews };
+  const targetTimes: Partial<Record<SkillTag, number>> = {};
+  for (const { skill, refMs } of scenario.track) {
+    const own = run.targetTimes[skill];
+    if (own === undefined || testTimes === 'reference') continue;
+    targetTimes[skill] = testTimes === 'spec' ? own : Math.max(refMs, own);
+  }
+  return { ...startOfTrack(scenario), level: run.level, targetTimes, reviews };
 }
 
 interface SessionStart {

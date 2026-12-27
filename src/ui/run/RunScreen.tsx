@@ -8,49 +8,60 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from 'react';
-import type { Climb, EndedClimb } from '../../core/engine/climb';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
-import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
 import { Digits } from './Digits';
 import { Keypad, type Key } from './Keypad';
-import { LeaveDialog } from './LeaveDialog';
+import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
 import './run.css';
 import {
   answerCells,
   holdMs,
-  isPartyStreak,
-  mistakesLeft,
-  startView,
   updateView,
   wrongColumns,
+  type AnyRun,
+  type Ended,
+  type Feedback,
   type Moment,
   type RunView,
 } from './runView';
 
-type Feedback = RunView & { phase: 'feedback' };
-
-interface Props {
-  scenario: ClimbScenario;
-  /** Give the screen a `key` with the seed: another seed is another run. */
-  seed: string;
-  /**
-   * As soon as the run ends, still under the last feedback, so closing the page there loses nothing.
-   * React can repeat it with the same run.
-   */
-  onFinish(run: EndedClimb): void;
-  /** Once, after the last feedback or on leaving. */
-  onEnd(run: EndedClimb): void;
+/** What the feedback says about a right answer. */
+export interface Praise {
+  /** Under the answer. */
+  note: string;
+  /** Instead of the note, by a screen reader. */
+  said: string;
+  /** Over the whole screen, when the moment is a new rung or a streak. */
+  headlines: readonly string[];
 }
 
-export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
+interface Props<Run extends AnyRun> {
+  /** Only the first one counts. Give the screen a `key` with the seed: another seed is another run. */
+  start(): RunView<Run>;
+  leaveTexts: LeaveTexts;
+  /** The quiet lines beside the buttons. They must not change while a question is on the screen. */
+  corner(view: Exclude<RunView<Run>, { phase: 'ended' }>): ReactNode;
+  praise(i18n: I18n, feedback: Feedback<Run>): Praise;
+  /**
+   * After each answer, still under its feedback, and on leaving, so closing the page loses nothing.
+   * React can repeat it with the same run.
+   */
+  onAnswer(run: Run): void;
+  /** Once, after the last feedback or on leaving. */
+  onEnd(run: Ended<Run>): void;
+}
+
+/** A run of any kind: the question, the keys and the feedback. Each kind brings the rest. */
+export function RunScreen<Run extends AnyRun>({ start, leaveTexts, corner, praise, onAnswer, onEnd }: Props<Run>) {
   const i18n = useI18n();
   const { text } = i18n;
   const { play } = useSound();
-  const [view, dispatch] = useReducer(updateView, { scenario, seed }, startView);
+  const [view, dispatch] = useReducer(updateView<Run>, null, start);
   const leaving = useRef<HTMLDialogElement>(null);
   const [isLeaving, setIsLeaving] = useState(false);
 
@@ -84,11 +95,12 @@ export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  const finished = view.run.state === 'ended' ? view.run : null;
-  const tellFinish = useEffectEvent(onFinish);
+  // Typing gives another view, but the run only changes with an answer or on leaving.
+  const run: Run = view.run;
+  const tellAnswer = useEffectEvent(onAnswer);
   useEffect(() => {
-    if (finished !== null) tellFinish(finished);
-  }, [finished]);
+    if (run.answers.length > 0) tellAnswer(run);
+  }, [run]);
 
   // Before the paint, so the run never leaves an empty screen behind.
   const tellEnd = useEffectEvent(onEnd);
@@ -131,6 +143,7 @@ export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
   if (view.phase === 'ended') return null;
   const question = view.phase === 'question' ? view.run.question : view.given.question;
   const typed = view.phase === 'question' ? view.typed : view.given.attempt.typed;
+  const praised = feedback === null || feedback.moment === 'miss' ? null : praise(i18n, feedback);
 
   return (
     <main
@@ -140,12 +153,12 @@ export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
       onMouseDown={(event) => event.preventDefault()}
     >
       <h1 className="sr-only">{text('app.name')}</h1>
-      <Corner run={view.run} />
+      <div className="run-corner">{corner(view)}</div>
       <SoundToggle className="run-sound" compact />
       <button
         type="button"
         className="run-leave"
-        aria-label={text('run.leave')}
+        aria-label={text(leaveTexts.leave)}
         onClick={askToLeave}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -154,19 +167,22 @@ export function RunScreen({ scenario, seed, onFinish, onEnd }: Props) {
       </button>
       <div className="run-stage">
         <Question question={question} />
-        <AnswerLine typed={typed} feedback={feedback} />
-        <Note feedback={feedback} />
+        <AnswerLine typed={typed} right={question.answerSpec.value} isMiss={feedback?.moment === 'miss'} />
+        <Note typed={feedback === null ? null : typed} praised={praised} />
       </div>
       <Keypad onPress={onPress} />
-      {feedback?.moment === 'rung' || feedback?.moment === 'streak' ? <Shout feedback={feedback} onSkip={() => onPress('confirm')} /> : null}
+      {praised !== null && (feedback?.moment === 'rung' || feedback?.moment === 'streak') ? (
+        <Shout praised={praised} onSkip={() => onPress('confirm')} />
+      ) : null}
       <LeaveDialog
         ref={leaving}
+        texts={leaveTexts}
         onLeave={() => dispatch({ type: 'leave' })}
         onClose={() => setIsLeaving(false)}
       />
       <p className="sr-only" role="status">
         {/* Nobody hears what changes under the dialog, so it is said when the dialog closes. */}
-        {isLeaving ? '' : announcement(i18n, view)}
+        {isLeaving ? '' : (praised?.said ?? announcement(i18n, view))}
       </p>
       {/* Apart from the question, which would be said again with each digit. */}
       <p className="sr-only" aria-live="polite">
@@ -185,30 +201,9 @@ const Question = memo(function Question({ question }: { question: QuestionData }
   );
 });
 
-/** The run only changes with an answer, so typing draws nothing here. */
-const Corner = memo(function Corner({ run }: { run: Climb }) {
-  const { number, text } = useI18n();
-  return (
-    <div className="run-corner">
-      <p className="run-streak">
-        {text('run.streak')} <Digits>{number(run.streak)}</Digits>
-      </p>
-      <p className="run-mistakes">
-        {text('run.mistakesLeft')} <Digits>{number(mistakesLeft(run))}</Digits>
-      </p>
-      <p className="run-points">
-        {text('run.points')} <Digits>{number(run.points)}</Digits>
-      </p>
-    </div>
-  );
-});
-
-function AnswerLine({ typed, feedback }: { typed: string; feedback: Feedback | null }) {
+function AnswerLine({ typed, right, isMiss }: { typed: string; right: number; isMiss: boolean }) {
   const { text } = useI18n();
-  const isMiss = feedback?.moment === 'miss';
-  const columns = isMiss
-    ? wrongColumns(typed, feedback.given.question.answerSpec.value)
-    : [...typed].map((digit) => ({ digit, isWrong: false }));
+  const columns = isMiss ? wrongColumns(typed, right) : [...typed].map((digit) => ({ digit, isWrong: false }));
   const answer = columns.map(({ digit }) => digit).join('');
   return (
     <p className="run-answer" role="img" aria-label={`${text(isMiss ? 'run.rightAnswer' : 'run.answer')} ${answer}`}>
@@ -221,26 +216,25 @@ function AnswerLine({ typed, feedback }: { typed: string; feedback: Feedback | n
   );
 }
 
-/** Its line is always there, so nothing moves when it fills. */
-function Note({ feedback }: { feedback: Feedback | null }) {
+/** Its line is always there, so nothing moves when it fills. `typed` is `null` before the feedback. */
+function Note({ typed, praised }: { typed: string | null; praised: Praise | null }) {
   const { text } = useI18n();
   return (
     <p className="run-note">
-      {feedback === null ? null : feedback.moment === 'miss' ? (
+      {typed === null ? null : praised === null ? (
         <>
-          {text('run.typed')} <Digits>{feedback.given.attempt.typed}</Digits>
+          {text('run.typed')} <Digits>{typed}</Digits>
         </>
       ) : (
-        <Digits>{text('run.gain', { points: feedback.given.points })}</Digits>
+        <Digits>{praised.note}</Digits>
       )}
     </p>
   );
 }
 
 /** The whole screen in one color, only for a new rung or for the streak. */
-function Shout({ feedback, onSkip }: { feedback: Feedback; onSkip(): void }) {
-  const { text } = useI18n();
-  const [first = '', ...others] = headlines(text, feedback);
+function Shout({ praised, onSkip }: { praised: Praise; onSkip(): void }) {
+  const [first = '', ...others] = praised.headlines;
   return (
     // On the click and not on the way down, or the same tap would press what is under it.
     <div className="run-shout" aria-hidden="true" onClick={onSkip}>
@@ -249,25 +243,15 @@ function Shout({ feedback, onSkip }: { feedback: Feedback; onSkip(): void }) {
         <p key={headline}>{headline}</p>
       ))}
       <p>
-        <Digits>{text('run.gain', { points: feedback.given.points })}</Digits>
+        <Digits>{praised.note}</Digits>
       </p>
     </div>
   );
 }
 
-function headlines(text: I18n['text'], { run, moment }: Feedback): string[] {
-  return [
-    ...(moment === 'rung' ? [text('run.rungUp', { rung: run.rung })] : []),
-    ...(isPartyStreak(run) ? [text('run.inARow', { streak: run.streak })] : []),
-  ];
-}
-
-/** What a screen reader says: the question once it is on the screen, and how the answer went. */
-function announcement({ text, message }: I18n, view: Exclude<RunView, { phase: 'ended' }>): string {
-  if (view.phase === 'question') {
-    return view.shownAt === null ? '' : message(describePrompt(view.run.question.prompt));
-  }
-  const { question, points } = view.given;
-  if (view.moment === 'miss') return text('run.saidMiss', { answer: question.answerSpec.value });
-  return [text('run.saidHit', { points }), ...headlines(text, view)].join('. ');
+/** What a screen reader says: the question once it is on the screen, and the answer after a mistake. */
+function announcement<Run extends AnyRun>({ text, message }: I18n, view: RunView<Run>): string {
+  if (view.phase === 'feedback') return text('run.saidMiss', { answer: view.given.question.answerSpec.value });
+  if (view.phase === 'ended' || view.shownAt === null) return '';
+  return message(describePrompt(view.run.question.prompt));
 }

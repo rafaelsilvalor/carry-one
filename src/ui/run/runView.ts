@@ -5,9 +5,9 @@ import {
   type AnsweredInClimb,
   type Answer,
   type Climb,
-  type ClimbInProgress,
-  type EndedClimb,
 } from '../../core/engine/climb';
+import type { Question } from '../../core/engine/question';
+import type { Answered } from '../../core/engine/runStats';
 import type { ClimbScenario } from '../../core/scenario/loadScenario';
 
 /** Wide enough for any answer, and the same in every question, so it does not give the size away. */
@@ -25,18 +25,38 @@ export const holdMs: Record<Moment, number> = { hit: 500, miss: 2200, rung: 1400
 /** Before this, a second Enter or tap is an accident, and would hide the right answer. */
 export const skipAfterMs = 400;
 
-export type RunView =
+/** What the screen needs from a run of any kind, as the engine gives it. */
+export type AnyRun = { answers: readonly (Answered & { question: Question })[] } & (
+  | { state: 'playing'; question: Question }
+  | { state: 'ended' }
+);
+export type InProgress<Run extends AnyRun> = Extract<Run, { state: 'playing' }>;
+export type Ended<Run extends AnyRun> = Extract<Run, { state: 'ended' }>;
+export type Given<Run extends AnyRun> = Run['answers'][number];
+
+/** What changes from one kind of run to another. */
+export interface RunKind<Run extends AnyRun> {
+  /** Returns the same run when nothing was typed. */
+  answer(run: Run, given: Answer): Run;
+  leave(run: Run): Ended<Run>;
+  momentOf(run: Run, given: Given<Run>): Moment;
+}
+
+export type RunView<Run extends AnyRun = Climb> = { kind: RunKind<Run> } & (
   | {
       phase: 'question';
-      run: ClimbInProgress;
+      run: InProgress<Run>;
       /** `null` until the question is painted. */
       shownAt: number | null;
       firstKeyAt: number | null;
       typed: string;
     }
   /** `run` is already the next one, with its points and streak. */
-  | { phase: 'feedback'; run: Climb; given: AnsweredInClimb; moment: Moment; since: number }
-  | { phase: 'ended'; run: EndedClimb };
+  | { phase: 'feedback'; run: Run; given: Given<Run>; moment: Moment; since: number }
+  | { phase: 'ended'; run: Ended<Run> }
+);
+export type QuestionView<Run extends AnyRun = Climb> = RunView<Run> & { phase: 'question' };
+export type Feedback<Run extends AnyRun = Climb> = RunView<Run> & { phase: 'feedback' };
 
 /** Every `at` comes from the same clock, in milliseconds. */
 export type RunEvent =
@@ -47,23 +67,34 @@ export type RunEvent =
   | { type: 'feedbackOver' }
   | { type: 'leave' };
 
-export function startView({ scenario, seed }: { scenario: ClimbScenario; seed: string }): RunView {
-  return viewOf(startClimb(scenario, seed));
+export function viewOf<Run extends AnyRun>(kind: RunKind<Run>, run: Run): RunView<Run> {
+  if (isEnded(run)) return { kind, phase: 'ended', run };
+  if (isInProgress(run)) return { kind, phase: 'question', run, shownAt: null, firstKeyAt: null, typed: '' };
+  throw new Error('A run is either in progress or ended');
+}
+
+function isInProgress<Run extends AnyRun>(run: Run): run is InProgress<Run> {
+  return run.state === 'playing';
+}
+
+function isEnded<Run extends AnyRun>(run: Run): run is Ended<Run> {
+  return run.state === 'ended';
 }
 
 /** Returns the same view when the event has nothing to change. */
-export function updateView(view: RunView, event: RunEvent): RunView {
+export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEvent): RunView<Run> {
+  const { kind } = view;
   if (view.phase === 'ended') return view;
-  if (event.type === 'leave') return { phase: 'ended', run: leave(view.run) };
+  if (event.type === 'leave') return { kind, phase: 'ended', run: kind.leave(view.run) };
   if (view.phase === 'question') return updateQuestion(view, event);
 
   // A digit here cannot answer a question that nobody has seen, so it neither skips nor is kept.
-  if (event.type === 'feedbackOver') return viewOf(view.run);
+  if (event.type === 'feedbackOver') return viewOf(kind, view.run);
   const skips = event.type === 'confirm' && view.run.state === 'playing' && event.at - view.since >= skipAfterMs;
-  return skips ? viewOf(view.run) : view;
+  return skips ? viewOf(kind, view.run) : view;
 }
 
-function updateQuestion(view: RunView & { phase: 'question' }, event: RunEvent): RunView {
+function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunEvent): RunView<Run> {
   switch (event.type) {
     case 'shown':
       return view.shownAt === null ? { ...view, shownAt: event.at } : view;
@@ -85,17 +116,28 @@ function updateQuestion(view: RunView & { phase: 'question' }, event: RunEvent):
   }
 }
 
-function confirm(view: RunView & { phase: 'question' }, at: number, inputSource: Answer['inputSource']): RunView {
+function confirm<Run extends AnyRun>(
+  view: QuestionView<Run>,
+  at: number,
+  inputSource: Answer['inputSource'],
+): RunView<Run> {
+  const { kind } = view;
   const shownAt = view.shownAt ?? at;
-  const run = answer(view.run, {
+  const run = kind.answer(view.run, {
     typed: view.typed,
     latencyMs: Math.max(0, at - shownAt),
     firstKeyMs: Math.max(0, (view.firstKeyAt ?? at) - shownAt),
     inputSource,
   });
-  const given = run.answers.at(-1);
+  const given: Given<Run> | undefined = run.answers.at(-1);
   if (run === view.run || given === undefined) return view;
-  return { phase: 'feedback', run, given, moment: momentOf(run, given), since: at };
+  return { kind, phase: 'feedback', run, given, moment: kind.momentOf(run, given), since: at };
+}
+
+const climbKind: RunKind<Climb> = { answer, leave, momentOf };
+
+export function startView({ scenario, seed }: { scenario: ClimbScenario; seed: string }): RunView {
+  return viewOf(climbKind, startClimb(scenario, seed));
 }
 
 function momentOf(run: Climb, given: AnsweredInClimb): Moment {
@@ -106,11 +148,6 @@ function momentOf(run: Climb, given: AnsweredInClimb): Moment {
 
 export function isPartyStreak(run: Climb): boolean {
   return run.streak === partyStreak;
-}
-
-function viewOf(run: Climb): RunView {
-  if (run.state === 'ended') return { phase: 'ended', run };
-  return { phase: 'question', run, shownAt: null, firstKeyAt: null, typed: '' };
 }
 
 export function mistakesLeft({ scenario, answers }: Climb): number {

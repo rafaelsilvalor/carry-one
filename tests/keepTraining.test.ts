@@ -214,3 +214,63 @@ it('puts a run saved late before the ones that came after it, whatever the clock
   expect((await loadProgress(scenario)).progress).toEqual(next.progress);
   expect(heldEntries()).toEqual([]);
 });
+
+describe('a placement test saved in the middle', () => {
+  const answers = session('any', 3).answers.map(({ question, attempt }) => ({ question, attempt }));
+  const { id, version, fingerprint } = scenario;
+  const placement = (count: number) => ({
+    scenario: { id, version, fingerprint },
+    engineVersion: 1,
+    seed: 'test',
+    day: 100,
+    level: 'add_1d' as const,
+    targetTimes: {},
+    answers: answers.slice(0, count),
+  });
+
+  it('asks to keep the data only when it is over, because Firefox puts the request over the question', async () => {
+    const first = await keepPlacement(placement(1), { isOver: false });
+    expect(first.failure).toBeNull();
+    expect(await first.mayLose).toBe(false);
+    await keepPlacement(placement(2), { isOver: false });
+    expect(persist).not.toHaveBeenCalled();
+    expect(await (await keepPlacement(placement(3))).mayLose).toBe(true);
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(await storedAnswers()).toEqual([3]);
+  });
+
+  describe('and abandoned, on a page that closed before the browser could be asked', () => {
+    beforeEach(async () => {
+      await keepPlacement(placement(1), { isOver: false });
+      expect(persist).not.toHaveBeenCalled();
+      vi.resetModules();
+    });
+
+    it.each([
+      ['another test', async () => {
+        const page = await import('../src/ui/training/keepTraining');
+        return (await page.keepPlacement({ ...placement(3), seed: 'other' })).mayLose;
+      }],
+      ['a Training', async () => (await (await import('../src/ui/training/keepTraining')).keepTraining(session('one', 3))).mayLose],
+      ['a Climb', async () => {
+        const page = await import('../src/ui/result/keepRun');
+        return page.keepRun(play(load([climbAddSub]), 'ana', () => false) as EndedClimb)?.mayLose;
+      }],
+      ['an import', async () => {
+        const { text } = await exportRuns(new Date(), [entry('from a file', 3)]);
+        const page = await import('../src/ui/start/history');
+        return (await page.importHistory({ text: async () => text })).mayLose;
+      }],
+    ])('asks at the end of %s', async (_name, finish) => {
+      expect(await finish()).toBe(true);
+      expect(persist).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask again when the browser already keeps the data', async () => {
+      vi.stubGlobal('navigator', { storage: { persist, persisted: async () => true } });
+      const page = await import('../src/ui/training/keepTraining');
+      expect(await (await page.keepPlacement({ ...placement(3), seed: 'other' })).mayLose).toBe(false);
+      expect(persist).not.toHaveBeenCalled();
+    });
+  });
+});
