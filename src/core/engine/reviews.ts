@@ -9,7 +9,7 @@ export interface ReviewRules {
 }
 
 export interface QueuedReview {
-  /** The level alone, without the error type: docs/adr/0012. */
+  /** The level alone, without the error type: docs/adr/0013. */
   skillTag: SkillTag;
   /** Reviews passed since the last mistake. */
   passed: number;
@@ -60,7 +60,7 @@ export function recordAnswer(
   return { queue: [...queue, { skillTag, passed, hits: 0, dueOn: today + interval }], firm };
 }
 
-/** The levels to review today: the longest overdue first and, on a tie, the one answered longest ago. */
+/** The levels to review today: the longest overdue first and, on a tie, the one whose review changed longest ago. */
 export function dueReviews({ queue }: Reviews, today: number): SkillTag[] {
   return queue
     .filter(({ dueOn }) => dueOn <= today)

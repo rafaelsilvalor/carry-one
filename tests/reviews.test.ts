@@ -103,13 +103,19 @@ describe('a review', () => {
     ['outside the Training', { today: 11, inTraining: false }],
     ['of another level', { today: 11, skillTag: 'sub_1d' as const }],
   ])('ignores hits %s', (_name, moment) => {
-    expect(hit(missedOnDay10, moment, 5)).toEqual(missedOnDay10);
+    expect(hit(missedOnDay10, moment, 5)).toBe(missedOnDay10);
   });
 
   it('shows the longest overdue first', () => {
     let reviews = miss(missedOnDay10, { today: 5, skillTag: 'sub_1d' });
     reviews = miss(reviews, { today: 7, skillTag: 'add_1d' });
     expect(dueReviews(reviews, 11)).toEqual(['sub_1d', 'add_1d', skill]);
+  });
+
+  it('puts first, on a tie, the level whose review changed longest ago', () => {
+    const reviews = miss(missedOnDay10, { today: 10, skillTag: 'sub_1d' });
+    expect(dueReviews(reviews, 11)).toEqual([skill, 'sub_1d']);
+    expect(dueReviews(hit(reviews, { today: 11 }), 11)).toEqual(['sub_1d', skill]);
   });
 });
 
