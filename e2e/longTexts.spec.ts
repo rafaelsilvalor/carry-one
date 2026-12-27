@@ -24,7 +24,7 @@ for (const viewport of [
     });
 
     test('shows the longest chain whole, also after a mistake and in the result', async ({ page }) => {
-      // No scenario has chains yet.
+      // The scenario on the screen has no chains.
       const rungs = scenario.rungs.map((rung) => ({ ...rung, skills: ['chain_3step'] }));
       await page.route('**/scenarios/climb-add-sub.json*', (route) =>
         route.fulfill({ contentType: 'text/javascript', body: `export default ${JSON.stringify({ ...scenario, rungs })}` }),

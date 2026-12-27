@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
+import climbAllAreas from '../scenarios/climb-all-areas.json';
 import { simulate, simulatePlayer, type Player } from '../src/core/engine/simulation';
 import { load, withValue } from './scenarios';
 
@@ -81,6 +82,26 @@ describe('the simulation of climb-add-sub', () => {
     expect(simulate(harsh, few).checks.topInReach).toBe(false);
     const speedy = load([withValue(climbAddSub, ['scoring', 'speed', 'max'], 20)]);
     expect(simulate(speedy, few).checks.careBeatsRush).toBe(false);
+  });
+});
+
+describe('climb-all-areas', () => {
+  const allAreas = load([climbAddSub, climbAllAreas], 'climb-all-areas');
+
+  it('passes the three checks', () => {
+    expect(simulate(allAreas, few).checks).toEqual({ careBeatsRush: true, rungsRise: true, topInReach: true });
+  });
+
+  it('has every area', () => {
+    const skills = allAreas.rungs.flatMap((rung) => rung.skills);
+    const areas = skills.map((skill) => (skill.startsWith('mul_table_') ? 'mul_table' : skill.split('_')[0]));
+    expect(new Set(areas)).toEqual(new Set(['add', 'sub', 'mul_table', 'mul', 'div', 'chain']));
+    expect(new Set(skills).size).toBe(skills.length);
+  });
+
+  it('never gives less time than the rung before', () => {
+    const times = allAreas.rungs.map(({ refMs }) => refMs);
+    expect(times).toEqual(times.toSorted((a, b) => a - b));
   });
 });
 
