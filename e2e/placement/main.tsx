@@ -14,7 +14,12 @@ const { scenario } = loaded;
 
 function Page() {
   const [isDone, setIsDone] = useState(new URLSearchParams(location.search).has('progress'));
-  return isDone ? <Progress /> : <PlacementTest scenario={scenario} onDone={() => setIsDone(true)} />;
+  const finish = () => {
+    // Each call leaves a mark, because it must come only once.
+    document.body.append(document.createElement('hr'));
+    setIsDone(true);
+  };
+  return isDone ? <Progress /> : <PlacementTest scenario={scenario} onDone={finish} />;
 }
 
 function Progress() {

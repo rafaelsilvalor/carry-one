@@ -43,3 +43,7 @@ it('has a text for each prompt of the core', () => {
     expect(english).toHaveProperty([describePrompt({ kind: 'operation', operator, left: 1, right: 1 }).key]);
   }
 });
+
+it('warns of the storage in words that also hold after a placement test, which is not a run', () => {
+  for (const file of files) expect(read(file)['storage.mayLose'], file).not.toMatch(/\b(your|suas) runs\b/i);
+});

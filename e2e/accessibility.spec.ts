@@ -8,6 +8,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 for (const viewport of [
   { width: 360, height: 740 },
+  { width: 820, height: 1180 },
   { width: 1280, height: 800 },
 ]) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {

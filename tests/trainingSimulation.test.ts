@@ -174,6 +174,13 @@ describe('a placement test before the first Training', () => {
     expect(placed(slow, 'reference').targetShare).toBe(1);
   });
 
+  it('plays the test of the engine', () => {
+    // Only the engine knows that no target time is under 100 ms: 1% of these answers would be 5 ms.
+    const tiny = loadTraining(withValue(trainingFile, ['placement', 'targetTimeShare'], 0.01));
+    const { targetShare } = trainPerson(tiny, trainee(1, 0), { ...short, weeks: 0, testTimes: 'spec' });
+    expect(targetShare).toBe(100 / 25_000);
+  });
+
   it('sends its mistakes to the reviews of the next day', () => {
     // Always wrong, so a review that ends in the first Training can only come from the test.
     const late = trainee(0, 1, { daysTrained: 0.2 });

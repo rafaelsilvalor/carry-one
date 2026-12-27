@@ -3,12 +3,13 @@ import { expect, test } from './fixtures';
 import { Game } from './game';
 import { brokenTexts } from './inspect';
 import { visitScreens } from './screens';
-import { longTexts } from './texts';
+import { english, longTexts, portuguese } from './texts';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 for (const viewport of [
   { width: 320, height: 568 },
+  { width: 820, height: 1180 },
   { width: 1280, height: 800 },
 ]) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
@@ -49,6 +50,22 @@ for (const viewport of [
       await game.question();
       await game.leave();
       await expect(game.result.locator('.weak-example .sr-only')).toHaveText(longest);
+      expect(await brokenTexts(page)).toEqual([]);
+    });
+  });
+}
+
+for (const texts of [english, portuguese]) {
+  test.describe(`on a tablet in ${texts.text('language.name')}`, () => {
+    test.use({ viewport: { width: 820, height: 1180 }, locale: texts.locale });
+
+    test('shows the start and the result whole with letters twice as large', async ({ page }) => {
+      const game = new Game(page, texts);
+      await game.openWithHeldClock();
+      await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+      expect(await brokenTexts(page)).toEqual([]);
+      await game.play();
+      await game.playUntilThirdMistake(1);
       expect(await brokenTexts(page)).toEqual([]);
     });
   });

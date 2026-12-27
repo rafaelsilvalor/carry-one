@@ -235,8 +235,42 @@ describe('a placement test saved in the middle', () => {
     await keepPlacement(placement(2), { isOver: false });
     expect(persist).not.toHaveBeenCalled();
     expect(await (await keepPlacement(placement(3))).mayLose).toBe(true);
-    expect(await (await keepPlacement(placement(3))).mayLose).toBe(false);
     expect(persist).toHaveBeenCalledTimes(1);
     expect(await storedAnswers()).toEqual([3]);
+  });
+
+  describe('and abandoned, on a page that closed before the browser could be asked', () => {
+    beforeEach(async () => {
+      await keepPlacement(placement(1), { isOver: false });
+      expect(persist).not.toHaveBeenCalled();
+      vi.resetModules();
+    });
+
+    it.each([
+      ['another test', async () => {
+        const page = await import('../src/ui/training/keepTraining');
+        return (await page.keepPlacement({ ...placement(3), seed: 'other' })).mayLose;
+      }],
+      ['a Training', async () => (await (await import('../src/ui/training/keepTraining')).keepTraining(session('one', 3))).mayLose],
+      ['a Climb', async () => {
+        const page = await import('../src/ui/result/keepRun');
+        return page.keepRun(play(load([climbAddSub]), 'ana', () => false) as EndedClimb)?.mayLose;
+      }],
+      ['an import', async () => {
+        const { text } = await exportRuns(new Date(), [entry('from a file', 3)]);
+        const page = await import('../src/ui/start/history');
+        return (await page.importHistory({ text: async () => text })).mayLose;
+      }],
+    ])('asks at the end of %s', async (_name, finish) => {
+      expect(await finish()).toBe(true);
+      expect(persist).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask again when the browser already keeps the data', async () => {
+      vi.stubGlobal('navigator', { storage: { persist, persisted: async () => true } });
+      const page = await import('../src/ui/training/keepTraining');
+      expect(await (await page.keepPlacement({ ...placement(3), seed: 'other' })).mayLose).toBe(false);
+      expect(persist).not.toHaveBeenCalled();
+    });
   });
 });

@@ -24,8 +24,8 @@
   "placement.how": "As contas começam fáceis, com {questions} por nível. O teste para no primeiro nível com menos de {hitsToPass} certas. São poucos minutos quando ele para cedo, e cerca de {minutes} para quem passa por todos os níveis.",
   "placement.leave": "Sair do teste",
   "placement.leaveQuestion": "Sair do teste?",
-  "placement.leaveWarning": "O Treino começa neste nível, e os completos ficam guardados. O tempo não para enquanto você decide.",
-  "placement.left": "Você saiu do teste neste nível, e o Treino parte dele.",
+  "placement.leaveWarning": "O que você já respondeu fica guardado, e a próxima tela diz em que nível o Treino começa. O tempo não para enquanto você decide.",
+  "placement.left": "Você saiu antes de completar este nível, e o Treino começa nele.",
   "placement.level": "Nível {level}",
   "placement.noAnswers": "Nenhuma conta foi respondida. Sem o teste, o Treino começa no primeiro nível.",
   "placement.optional": "O teste é opcional: sem ele, o Treino começa no primeiro nível. Se você sair no meio, os níveis completos ficam guardados.",
@@ -127,7 +127,7 @@
   "storage.blocked": "O navegador não deixa o jogo guardar dados. Saia da janela anônima ou libere os dados deste site.",
   "storage.failed": "O navegador não conseguiu usar os dados do jogo. Feche as outras abas do jogo e tente de novo.",
   "storage.full": "Falta espaço no aparelho. Libere espaço e tente de novo.",
-  "storage.mayLose": "O navegador pode apagar suas runs se faltar espaço. No Início, exporte o histórico para ter uma cópia.",
+  "storage.mayLose": "O navegador pode apagar seu histórico se faltar espaço. No Início, exporte o histórico para ter uma cópia.",
   "storage.outdated": "O jogo foi atualizado, e esta página é da versão antiga. Recarregue a página.",
   "storage.retry": "Tentar de novo"
 }

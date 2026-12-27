@@ -83,6 +83,32 @@ test('plays again with Enter, but not with the Enter meant for the last feedback
   await game.question();
 });
 
+test('says to a screen reader how each answer went, and nothing under the open dialog', async ({ page }) => {
+  const game = new Game(page);
+  const status = game.run.getByRole('status');
+  await game.openWithHeldClock();
+  await game.play();
+  await game.answer('right');
+  await expect(status).toHaveText(/^Right\. \+\d+$/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(status).toBeEmpty();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  const question = await game.question();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(status).toBeEmpty();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText(question);
+  await game.answer('wrong');
+  await expect(status).toHaveText(/^Wrong\. The answer is \d+$/);
+  for (let i = 0; i < 3; i++) await game.answer('right');
+  expect(await game.answer('right')).toBe('rung');
+  await expect(status).toHaveText(/^Right\. \+\d+\. Rung 2$/);
+});
+
 test('gives the points of the time between the question and Enter, and of nothing else', async ({ page }) => {
   const { points = 0, refMs = 0 } = scenario.rungs[0] ?? {};
   const { min, max, fullAt } = scenario.scoring.speed;

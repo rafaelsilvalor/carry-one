@@ -1,6 +1,6 @@
 import { askToKeepData } from '../../storage/persistence';
 import type { ImportError } from '../../storage/historyFile';
-import { exportRuns, hasRuns, importRuns, type Imported } from '../../storage/runs';
+import { exportRuns, hasRuns, hasRunsBesidesTests, importRuns, type Imported } from '../../storage/runs';
 import type { MessageKey } from '../i18n/translator';
 import { heldEntries, saveEarlier } from '../result/unsaved';
 import { failureOf, storageProblem, type ScreenText } from '../screenText';
@@ -44,9 +44,9 @@ export async function importHistory(file: Pick<Blob, 'text'>): Promise<ImportedH
     return { report: refusal('not_json'), mayLose: nothing };
   }
   try {
-    const wasEmpty = !(await hasRuns());
+    const isNew = !(await hasRunsBesidesTests());
     const imported = await importRuns(content);
-    const isFirst = wasEmpty && imported.ok && imported.added > 0;
+    const isFirst = isNew && imported.ok && imported.added > 0;
     return {
       report: importReport(imported),
       // Not awaited here: the browser may ask the person.

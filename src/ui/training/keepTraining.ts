@@ -3,7 +3,7 @@ import type { Training } from '../../core/engine/training';
 import type { TargetTimeOffer } from '../../core/engine/trainingProgress';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
-import { hasRuns } from '../../storage/runs';
+import { hasRunsBesidesTests } from '../../storage/runs';
 import { saveEntry } from '../../storage/saveEntry';
 import {
   offerEntry,
@@ -20,7 +20,10 @@ import { failureOf } from '../screenText';
 export interface TrainingKept {
   /** `null` when it was saved. Otherwise, each later save on this page tries it again. */
   failure: StorageFailure | null;
-  /** True once, after the first run on this device, if the browser does not promise to keep it. */
+  /**
+   * True after the first run on this device, if the browser does not promise to keep it. A placement test
+   * does not count as the first, because it can be abandoned before the browser is asked.
+   */
   mayLose: Promise<boolean>;
   retry(): Promise<TrainingKept>;
 }
@@ -52,26 +55,20 @@ export async function loadProgress(rules: TrainingRules): Promise<KnownProgress>
   return readProgress(rules, heldEntries());
 }
 
-/** The first run on this device was saved in the middle, when it was too early to ask the browser to keep it. */
-let hasToAsk = false;
-
 /** `null` is a run without answers: there is nothing to save. */
 async function keep(entry: Entry | null, mayAsk = true): Promise<TrainingKept> {
   const retry = () => keep(entry, mayAsk);
   const nothing = Promise.resolve(false);
   if (entry === null) return { failure: null, mayLose: nothing, retry };
   try {
-    const isFirst = !(await hasRuns());
+    const isFirst = !(await hasRunsBesidesTests());
     // First, because what is stored later comes later in the progress.
     await saveEarlier(entry);
     const whole = longest(entry);
     await saveEntry(whole);
     release(whole);
-    hasToAsk ||= isFirst;
-    const asks = hasToAsk && mayAsk;
-    if (asks) hasToAsk = false;
     // Not awaited here: the browser may ask the person.
-    const mayLose = asks ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
+    const mayLose = isFirst && mayAsk ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
     return { failure: null, mayLose, retry };
   } catch (error) {
     hold(entry);

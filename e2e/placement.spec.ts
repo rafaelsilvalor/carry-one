@@ -189,14 +189,7 @@ test('says to a screen reader what the test is, each question, each answer and t
 
 test('says when nothing could be saved, and tries again', async ({ page }) => {
   const game = new PlacementTest(page);
-  await page.addInitScript(() => {
-    const { put, add } = IDBObjectStore.prototype;
-    const full = () => {
-      throw new DOMException('', 'QuotaExceededError');
-    };
-    Object.assign(IDBObjectStore.prototype, { put: full, add: full });
-    Object.assign(window, { freeSpace: () => Object.assign(IDBObjectStore.prototype, { put, add }) });
-  });
+  await fillStorage(page);
   await game.openWithHeldClock(address);
   await game.play();
   await game.giveLevel(...fail);
@@ -209,6 +202,75 @@ test('says when nothing could be saved, and tries again', async ({ page }) => {
   await expect(game.playButton).toBeFocused();
   await expect.poll(() => page.evaluate(storedAnswers)).toBe(5);
 });
+
+test('waits for the save before it ends, and ends once', async ({ page }) => {
+  const game = new PlacementTest(page);
+  await game.openWithHeldClock(address);
+  await game.play();
+  await game.giveLevel(...fail);
+  await expect.poll(() => page.evaluate(storedAnswers)).toBe(5);
+  const release = await holdStorage(page);
+  await game.isEnded();
+  await game.wait(1000);
+  // Two presses before React can draw anything.
+  await game.playButton.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await game.wait(100);
+  await expect(game.end).toBeVisible();
+  await expect(page.locator('hr')).toHaveCount(0);
+  await release();
+  await progressOn(page);
+  await expect(page.locator('hr')).toHaveCount(1);
+});
+
+test('does not end over a failure that nobody has seen', async ({ page }) => {
+  const game = new PlacementTest(page);
+  await fillStorage(page);
+  await game.openWithHeldClock(address);
+  await game.play();
+  await game.giveLevel(...fail);
+  await game.isEnded();
+  const problem = game.end.getByRole('alert');
+  await expect(problem).toBeVisible();
+  await game.wait(1000);
+  const release = await holdStorage(page);
+  await game.button('storage.retry').click();
+  await expect(problem).toBeHidden();
+  await page.keyboard.press('Enter');
+  await release();
+  await expect(problem).toBeVisible();
+  await expect(page.locator('hr')).toHaveCount(0);
+  // Now it has been seen.
+  await page.keyboard.press('Enter');
+  await progressOn(page);
+});
+
+for (const [name, texts, wrong] of [
+  ['English', english, /this level/i],
+  ['Portuguese', portuguese, /(neste|deste) nível/i],
+] as const) {
+  test.describe(`in ${name}`, () => {
+    test.use({ locale: texts.locale });
+    test('says nothing untrue on leaving under the last feedback of a passed level', async ({ page }) => {
+      const game = new PlacementTest(page, texts);
+      await game.openWithHeldClock(address);
+      await game.play();
+      await game.giveLevel(...pass);
+      await page.keyboard.press('Escape');
+      // The corner still says level 1, and the Training starts at level 2.
+      await expect(game.run.locator('.run-corner')).toContainText(texts.text('placement.level', { level: 1 }));
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toContainText(texts.text('placement.leaveWarning'));
+      await expect(dialog).not.toContainText(wrong);
+      await dialog.getByRole('button', { name: texts.text('placement.leave') }).click();
+      await game.isEnded();
+      await expect(game.end.getByRole('heading', { level: 1 })).toContainText(texts.text('skill.sub_1d'));
+      await expect(game.end).not.toContainText(/left the test at this level|saiu do teste neste nível/);
+    });
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
@@ -257,6 +319,7 @@ test.describe('shows every screen whole', () => {
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 568, height: 320 },
+    { width: 820, height: 1180 },
     { width: 1280, height: 800 },
   ]) {
     test.describe(`at ${viewport.width}x${viewport.height}`, () => {
@@ -318,6 +381,43 @@ async function visit(game: PlacementTest, texts: Translator, inspect: (screen: s
   await game.giveLevel(...fail);
   await game.isEnded();
   await inspect('end');
+}
+
+/** Nothing fits from the start, until `freeSpace` is called on the page. */
+async function fillStorage(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const { put, add } = IDBObjectStore.prototype;
+    const full = () => {
+      throw new DOMException('', 'QuotaExceededError');
+    };
+    Object.assign(IDBObjectStore.prototype, { put: full, add: full });
+    Object.assign(window, { freeSpace: () => Object.assign(IDBObjectStore.prototype, { put, add }) });
+  });
+}
+
+/** Keeps the game waiting for the database, as another tab in the middle of a long import does. */
+async function holdStorage(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        let isHeld = true;
+        Object.assign(window, { releaseStorage: () => (isHeld = false) });
+        const opening = indexedDB.open('carry-one');
+        opening.onerror = () => reject(new Error('The database did not open'));
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const transaction = database.transaction(['runs', 'training'], 'readwrite');
+          transaction.oncomplete = () => database.close();
+          // A transaction stays open while it has something to do.
+          const goOn = () => {
+            resolve();
+            if (isHeld) transaction.objectStore('runs').count().onsuccess = goOn;
+          };
+          transaction.objectStore('runs').count().onsuccess = goOn;
+        };
+      }),
+  );
+  return () => page.evaluate(() => (window as unknown as { releaseStorage(): void }).releaseStorage());
 }
 
 /** The answers of the placement test in the database, or 0. */

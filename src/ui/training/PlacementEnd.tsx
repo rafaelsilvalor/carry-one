@@ -15,7 +15,7 @@ import { summaryOf, type PlacementSummary } from './placementView';
 interface Props {
   run: EndedPlacement;
   keeping: Promise<TrainingKept>;
-  /** Once what was measured is kept, or known not to fit. */
+  /** Once what was measured is kept, or the person has seen that it was not. */
   onContinue(): void;
 }
 
@@ -48,6 +48,13 @@ export function PlacementEnd({ run, keeping: firstKeeping, onContinue }: Props) 
     continueButton.current?.focus({ preventScroll: true });
   };
 
+  /** A failure that comes after the press is shown first, and the next press goes on. */
+  const goOn = async () => {
+    const seen = kept;
+    const next = await keeping;
+    if (next.failure === null || next === seen) onContinue();
+  };
+
   return (
     <main className="screen placement placement-end" onClickCapture={ignoreEarlyPress}>
       <div className="screen-body">
@@ -67,7 +74,7 @@ export function PlacementEnd({ run, keeping: firstKeeping, onContinue }: Props) 
         {mayLose ? <p className="prose placement-notice">{text('storage.mayLose')}</p> : null}
       </div>
       <div className="screen-actions">
-        <PlayButton ref={continueButton} onPlay={() => void keeping.then(onContinue)}>
+        <PlayButton ref={continueButton} onPlay={() => void goOn()}>
           {text('placement.continue')}
         </PlayButton>
       </div>

@@ -54,7 +54,7 @@ describe('the placement test', () => {
     const { outcome, result, answers } = ended(run);
     expect(outcome).toBe('stopped');
     expect(result).toEqual({
-      scenario: { id: 'training', version: 1, fingerprint: scenario.fingerprint },
+      scenario: { id: 'training', version: scenario.version, fingerprint: scenario.fingerprint },
       engineVersion: 1,
       seed: 'seed-1',
       level: 'mul_table_2_5',
