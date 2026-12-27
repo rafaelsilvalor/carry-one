@@ -4,6 +4,8 @@ export type ErrorType =
   | 'missed_carry'
   | 'missed_borrow'
   | 'neighbor_product'
+  | 'missed_step'
+  | 'flipped_sign'
   | 'off_by_one'
   | 'off_by_ten'
   | 'swapped_digits'

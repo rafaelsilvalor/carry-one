@@ -1,4 +1,4 @@
-import type { OperationPrompt, Question } from '../engine/question';
+import type { OperationPrompt, Prompt, Question } from '../engine/question';
 import type { ErrorType } from '../telemetry/attempt';
 
 interface Mistake {
@@ -18,6 +18,10 @@ const recognizers: [ErrorType, (mistake: Mistake) => boolean][] = [
   ['neighbor_product', ({ question: { prompt, answerSpec }, typed }) =>
     prompt.kind === 'operation' && prompt.operator === 'multiply' &&
     [prompt.left, prompt.right].includes(Math.abs(typed - answerSpec.value))],
+  // Taking a step back once leaves the chain without it. Twice, it goes the other way.
+  ['missed_step', ({ question: { prompt, answerSpec }, typed }) => stepChanges(prompt).includes(answerSpec.value - typed)],
+  ['flipped_sign', ({ question: { prompt, answerSpec }, typed }) =>
+    stepChanges(prompt).some((change) => answerSpec.value - 2 * change === typed)],
   ['swapped_digits', ({ question, typed }) => swaps(question.answerSpec.value).includes(String(typed))],
   ['off_by_one', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 1],
   ['off_by_ten', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 10],
@@ -29,6 +33,12 @@ export function findErrorType(question: Question, typed: string): ErrorType {
   if (!/^\d+$/.test(digits)) return 'unknown';
   const mistake = { question, typed: Number(digits) };
   return recognizers.find(([, fits]) => fits(mistake))?.[0] ?? 'unknown';
+}
+
+/** What each step of a chain adds to the total: -19 and 6 in 8 × 7 - 19 + 6. */
+function stepChanges(prompt: Prompt): number[] {
+  if (prompt.kind !== 'chain') return [];
+  return prompt.steps.map(({ operator, right }) => (operator === 'add' ? right : -right));
 }
 
 function resultsWithCarries({ operator, left, right }: OperationPrompt): number[] {

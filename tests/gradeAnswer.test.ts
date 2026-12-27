@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Question, SkillTag } from '../src/core/engine/question';
+import type { ChainStep, Question, SkillTag } from '../src/core/engine/question';
 import { skillTags } from '../src/core/engine/questionList';
 import type { ErrorType } from '../src/core/telemetry/attempt';
 import { gradeAnswer } from '../src/core/validators/gradeAnswer';
@@ -21,6 +21,21 @@ function question(text: string): Question {
 
 function errorIn(text: string, typed: string): ErrorType | null | undefined {
   return gradeAnswer(question(text), typed)?.errorType;
+}
+
+/** Reads "8 × 7 - 19 + 6 = 43". */
+function chainQuestion(text: string): Question {
+  const [left, , right, sign2, right2, sign3, right3, , value] = text.split(' ');
+  const step = (sign?: string, number?: string): ChainStep => ({ operator: sign === '+' ? 'add' : 'subtract', right: Number(number) });
+  return {
+    skillTag: 'chain_3step',
+    prompt: {
+      kind: 'chain',
+      first: { kind: 'operation', operator: 'multiply', left: Number(left), right: Number(right) },
+      steps: [step(sign2, right2), step(sign3, right3)],
+    },
+    answerSpec: { kind: 'exact_number', value: Number(value) },
+  };
 }
 
 describe('gradeAnswer', () => {
@@ -110,6 +125,39 @@ describe('neighbor_product', () => {
     ['7 + 8 = 15', '22', 'unknown'],
   ])('%s, typed %s: %s', (text, typed, expected) => {
     expect(errorIn(text, typed)).toBe(expected);
+  });
+});
+
+describe('the steps of a chain', () => {
+  it.each<[string, string, ErrorType]>([
+    // Stopped at 37.
+    ['8 × 7 - 19 + 6 = 43', '37', 'missed_step'],
+    // 56 + 6.
+    ['8 × 7 - 19 + 6 = 43', '62', 'missed_step'],
+    // 37 - 6.
+    ['8 × 7 - 19 + 6 = 43', '31', 'flipped_sign'],
+    // 56 + 19 + 6.
+    ['8 × 7 - 19 + 6 = 43', '81', 'flipped_sign'],
+    // Stopped at the product, two steps short.
+    ['8 × 7 - 19 + 6 = 43', '56', 'unknown'],
+    // Both signs flipped.
+    ['8 × 7 - 19 + 6 = 43', '69', 'unknown'],
+    // 48 - 19 + 6: a slip of 8 can come from any of the three operations.
+    ['8 × 7 - 19 + 6 = 43', '35', 'unknown'],
+    ['8 × 7 - 19 + 6 = 43', '33', 'off_by_ten'],
+  ])('%s, typed %s: %s', (text, typed, expected) => {
+    expect(gradeAnswer(chainQuestion(text), typed)?.errorType).toBe(expected);
+  });
+
+  it.each<[string, string, ErrorType, ErrorType]>([
+    // Without the last 20, or with 10 taken away instead of added.
+    ['8 × 7 + 10 + 20 = 86', '66', 'missed_step', 'flipped_sign'],
+    ['8 × 7 - 19 + 10 = 47', '37', 'missed_step', 'off_by_ten'],
+    ['8 × 7 - 19 + 5 = 42', '32', 'flipped_sign', 'off_by_ten'],
+    ['6 × 6 + 9 + 9 = 54', '45', 'missed_step', 'swapped_digits'],
+    ['3 × 9 + 6 + 9 = 42', '24', 'flipped_sign', 'swapped_digits'],
+  ])('%s, typed %s: %s, not %s', (text, typed, expected) => {
+    expect(gradeAnswer(chainQuestion(text), typed)?.errorType).toBe(expected);
   });
 });
 
@@ -302,10 +350,34 @@ describe('over the questions of every level', () => {
     expect(mistaken).toEqual([]);
   });
 
-  it.each(skillTags.filter((skill) => !skill.startsWith('mul_')))('%s: no answer is a neighbor product', (skill) => {
-    for (const drawn of sampleAny(skill).slice(0, 100)) {
+  it('chain_3step: the types of a chain are exactly these answers', () => {
+    const mistaken: string[] = [];
+    for (const drawn of sampleAny('chain_3step').slice(0, 200)) {
+      const { prompt } = drawn;
+      if (prompt.kind !== 'chain') throw new Error('Not a chain');
+      const solve = (steps: ChainStep[]) =>
+        steps.reduce((total, { operator, right }) => (operator === 'add' ? total + right : total - right), prompt.first.left * prompt.first.right);
+      const without = prompt.steps.map((_, i) => solve(prompt.steps.filter((_step, j) => j !== i)));
+      const flipped = prompt.steps.map((_, i) =>
+        solve(prompt.steps.map((step, j) => (j === i ? { ...step, operator: step.operator === 'add' ? 'subtract' : 'add' } : step))));
+      for (let answer = 0; answer <= 500; answer += 1) {
+        const type = gradeAnswer(drawn, String(answer))?.errorType;
+        const expected = without.includes(answer) ? 'missed_step' : flipped.includes(answer) ? 'flipped_sign' : 'other';
+        const found = type === 'missed_step' || type === 'flipped_sign' ? type : 'other';
+        if (found !== expected) mistaken.push(`${JSON.stringify(prompt)} typed ${answer}: ${type}`);
+      }
+    }
+    expect(mistaken).toEqual([]);
+  });
+
+  it.each(skillTags)('%s: no answer has a type of another area', (skill) => {
+    const foreign: ErrorType[] = [
+      ...(skill.startsWith('mul_') ? [] : ['neighbor_product' as const]),
+      ...(skill.startsWith('chain_') ? [] : ['missed_step' as const, 'flipped_sign' as const]),
+    ];
+    for (const drawn of sampleAny(skill).slice(0, 50)) {
       const types = typesOf(drawn, Array.from({ length: 1100 }, (_, answer) => answer));
-      expect(types).not.toContain('neighbor_product');
+      expect(foreign.filter((type) => types.includes(type))).toEqual([]);
     }
   });
 
