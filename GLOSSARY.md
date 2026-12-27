@@ -16,6 +16,10 @@ _Evite_: fase, habilidade genérica
 A ordem dos **níveis** no Treino, da primeira soma à multiplicação de dois algarismos. A pessoa está sempre em um deles.
 _Evite_: degrau, que é da **Escalada**
 
+**Teste inicial** (`placement`):
+As **contas** que encontram o **nível** da **trilha** em que o Treino de uma pessoa começa. É opcional, e não é uma **run**: não tem pontos nem recorde.
+_Evite_: prova, nivelamento
+
 **Aquecimento** (`warmUp`):
 A **conta** de um **nível** que a pessoa já passou na **trilha**.
 _Evite_: revisão

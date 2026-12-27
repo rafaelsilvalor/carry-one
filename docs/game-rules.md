@@ -37,6 +37,15 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - **Ponto fraco:** o nível com menos acertos em proporção na run. No empate, o mais lento em relação ao tempo de referência do degrau dele. Assim, uma run sem erros também tem um ponto fraco.
 - Sem nenhuma resposta, não há acurácia, tempo típico nem ponto fraco.
 
+## Teste inicial
+
+- Encontra o nível em que o Treino começa. É opcional: sem ele, o Treino começa no primeiro nível.
+- Segue a trilha do Treino desde o começo, com 5 contas por nível, e para no primeiro nível com menos de 4 certas. As 5 contas aparecem sempre, mesmo quando já não dá para passar.
+- O Treino começa no nível em que o teste parou. Quem passa por todos começa no último.
+- Um nível com 4 ou 5 certas ganha tempo-alvo: 90% da mediana do tempo das certas. O nível em que o teste parou fica com o tempo de referência.
+- Sair no meio guarda os níveis completos, e o Treino começa no nível em que a pessoa saiu. Fechar a aba vale o mesmo.
+- Não dá pontos nem recorde, e não conta para a maestria. Os erros entram na fila de revisão, inclusive os do nível que ficou pela metade.
+
 ## Treino, revisão e maestria
 
 - **Mistura:** cerca de 70% do ponto fraco, 20% de erros recentes e 10% de aquecimento.
