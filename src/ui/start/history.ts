@@ -1,7 +1,8 @@
 import { askToKeepData } from '../../storage/persistence';
-import type { ImportError } from '../../storage/runFormat';
+import type { ImportError } from '../../storage/historyFile';
 import { exportRuns, hasRuns, importRuns, type Imported } from '../../storage/runs';
 import type { MessageKey } from '../i18n/translator';
+import { heldEntries, saveEarlier } from '../result/unsaved';
 import { failureOf, storageProblem, type ScreenText } from '../screenText';
 
 const refusals: Record<ImportError['reason'], MessageKey> = {
@@ -59,10 +60,14 @@ export async function importHistory(file: Pick<Blob, 'text'>): Promise<ImportedH
 /** Hands the file to `download`, and says how it went. It never rejects. */
 export async function exportHistory(download: (name: string, text: string) => void): Promise<ScreenText[]> {
   try {
-    if (!(await hasRuns())) return [{ key: 'history.nothingToExport' }];
-    const { name, text } = await exportRuns(new Date());
+    await saveEarlier();
+    // What still does not fit goes in the file: it may be the only copy left.
+    const held = heldEntries();
+    if (held.length === 0 && !(await hasRuns())) return [{ key: 'history.nothingToExport' }];
+    const { name, text, unreadable } = await exportRuns(new Date(), held);
     download(name, text);
-    return [{ key: 'history.exported' }];
+    if (unreadable === 0) return [{ key: 'history.exported' }];
+    return [{ key: 'history.exported' }, { key: 'history.leftOut', values: { count: unreadable } }];
   } catch (error) {
     return storageProblem('history.exportFailed', failureOf(error));
   }

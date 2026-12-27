@@ -51,7 +51,7 @@ function levelFor(part: MixPart, { rules, seed, today, progress, answers }: Ques
       return progress.level;
     case 'recentMistakes': {
       // A mistake of the Climb can be in a level that this track does not have.
-      const due = dueReviews(progress.reviews, today).filter((tag) => rules.track.some(({ skill }) => skill === tag));
+      const due = dueReviews(progress.reviews, today, rules.reviews).filter((tag) => rules.track.some(({ skill }) => skill === tag));
       return waitingToReturn(answers)[0] ?? due[0] ?? null;
     }
     case 'warmUp': {

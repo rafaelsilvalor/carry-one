@@ -40,6 +40,8 @@ export interface TrainingStart {
 
 interface Common extends TrainingStart {
   scenario: TrainingScenario;
+  /** The progress before the first answer. */
+  startedFrom: TrainingProgress;
   /** Already with every answer of this run, so it is what to store, even in the middle. */
   progress: TrainingProgress;
   /** Without the bonus, which only exists at the end. */
@@ -81,7 +83,7 @@ export type Training = TrainingInProgress | EndedTraining;
 /** Throws when the track does not have the level of the person, as after a change of track. */
 export function startTraining(scenario: TrainingScenario, { seed, today, progress }: TrainingStart): TrainingInProgress {
   levelOf(scenario, progress.level);
-  return ask({ scenario, seed, today, progress, points: 0, streak: 0, answers: [], moves: [] }, []);
+  return ask({ scenario, seed, today, startedFrom: progress, progress, points: 0, streak: 0, answers: [], moves: [] }, []);
 }
 
 /**
@@ -90,7 +92,7 @@ export function startTraining(scenario: TrainingScenario, { seed, today, progres
  */
 export function answerTraining(run: Training, given: TrainingAnswer): Training {
   if (run.state === 'ended') return run;
-  const { scenario, seed, today, part, question } = run;
+  const { scenario, seed, today, startedFrom, part, question } = run;
   const { typed, latencyMs, firstKeyMs, inputSource, elapsedMs } = given;
   const grade = gradeAnswer(question, typed);
   if (grade === null) return run;
@@ -104,6 +106,7 @@ export function answerTraining(run: Training, given: TrainingAnswer): Training {
     scenario,
     seed,
     today,
+    startedFrom,
     progress,
     points: run.points + points,
     streak,
@@ -119,8 +122,8 @@ export function answerTraining(run: Training, given: TrainingAnswer): Training {
 /** Leaving in the middle keeps the progress of what was answered. */
 export function leaveTraining(run: Training): EndedTraining {
   if (run.state === 'ended') return run;
-  const { scenario, seed, today, progress, points, streak, answers, moves, offers } = run;
-  return end({ scenario, seed, today, progress, points, streak, answers, moves }, offers, 'left');
+  const { scenario, seed, today, startedFrom, progress, points, streak, answers, moves, offers } = run;
+  return end({ scenario, seed, today, startedFrom, progress, points, streak, answers, moves }, offers, 'left');
 }
 
 function ask(common: Common, offers: readonly TargetTimeOffer[]): TrainingInProgress {

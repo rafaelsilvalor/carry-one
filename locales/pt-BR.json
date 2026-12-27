@@ -11,6 +11,7 @@
   "history.importFailed": "Nada foi importado.",
   "history.importing": "Importando o histórico…",
   "history.invalid": "O arquivo tem dados errados ou que o jogo não reconhece. Exporte de novo no aparelho de origem.",
+  "history.leftOut": "Estragados, por isso fora do arquivo: {count}. Eles continuam neste aparelho.",
   "history.notJson": "O arquivo não pôde ser lido. Escolha um que termine em .carryone.json, exportado pelo jogo.",
   "history.nothingToExport": "Ainda não há runs para exportar.",
   "history.otherSchema": "O arquivo é de outra versão do jogo. Recarregue o jogo nos dois aparelhos e exporte de novo.",
@@ -102,5 +103,6 @@
   "storage.failed": "O navegador não conseguiu usar os dados do jogo. Feche as outras abas do jogo e tente de novo.",
   "storage.full": "Falta espaço no aparelho. Libere espaço e tente de novo.",
   "storage.mayLose": "O navegador pode apagar suas runs se faltar espaço. No Início, exporte o histórico para ter uma cópia.",
+  "storage.outdated": "O jogo foi atualizado, e esta página é da versão antiga. Recarregue a página.",
   "storage.retry": "Tentar de novo"
 }
