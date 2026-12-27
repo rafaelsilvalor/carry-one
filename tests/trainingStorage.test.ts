@@ -431,6 +431,21 @@ describe('the limits of the format', () => {
     expect(await importRuns(JSON.stringify({ schema: 3, runs: [], training: [{ ...offer, targetTime: 100 }] }))).toMatchObject({ ok: true });
   });
 
+  it('take a run made with a clock that starts again in 1970, west of Greenwich', async () => {
+    vi.stubEnv('TZ', 'America/Sao_Paulo');
+    const day = calendarDay(new Date(3_600_000));
+    const run = session('one', 7, nobody, day);
+    await saveTraining(run, 3_600_000);
+    await saveRun(climbOf('a', 3_600_000, day));
+    expect(await readProgress(scenario)).toMatchObject({ unreadable: 0, progress: { counting: run.progress.counting } });
+  });
+
+  it('leave out a target time that is there without a value', async () => {
+    const targetTimes = { [first]: 1800, [second]: undefined } as TrainingProgress['targetTimes'];
+    await savePlacement(test('test', third, targetTimes));
+    expect((await known()).targetTimes).toEqual({ [first]: 1800 });
+  });
+
   it('raise the target time of a test answered in no time, as with a stopped clock', async () => {
     await savePlacement(test('test', second, { [first]: 0 }));
     expect((await known()).targetTimes).toEqual({ [first]: 100 });
@@ -472,6 +487,28 @@ describe('a database from before the Training', () => {
     tab.close();
     await saving;
     expect(await parsed()).toMatchObject({ runs: [run], training: [{ kind: 'training' }] });
+  });
+});
+
+describe('a damaged run with more answers than the copy', () => {
+  it.each(['training', 'runs'])('is not repaired in the store %s, and one with as many repairs it', async (storeName) => {
+    const isClimb = storeName === 'runs';
+    const store = async (hits: number) => {
+      if (isClimb) await saveRun({ ...climbOf('one', 1), ...(play(climbs, 'one', (answered) => answered < hits) as EndedClimb) });
+      else await saveTraining(session('one', 3 + hits), 1);
+      const text = await exported();
+      newDevice();
+      return text;
+    };
+    const [short, long] = [await store(0), await store(4)];
+    await readProgress(scenario);
+    const { answers } = (isClimb ? play(climbs, 'one', (answered) => answered < 4) : session('one', 7));
+    const damaged = { id: 'one', answers, endedAt: 'never' };
+    await write(storeName, damaged, isClimb ? undefined : 'training:one');
+    expect(await importRuns(short)).toMatchObject({ added: 0, conflicting: [isClimb ? 'one' : 'training:one'] });
+    expect((await readProgress(scenario)).unreadable).toBe(1);
+    expect(await importRuns(long)).toMatchObject({ added: 1, conflicting: [] });
+    expect((await readProgress(scenario)).unreadable).toBe(0);
   });
 });
 

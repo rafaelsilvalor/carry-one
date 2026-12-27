@@ -15,10 +15,14 @@ export async function join(stores: Stores, entries: readonly Entry[]): Promise<J
   // One at a time, so a file with the same run twice meets its own first one.
   for (const entry of entries) {
     const { store, key } = placeOf(stores, entry);
-    const news = compare(await storedAs(stores, entry), entry);
+    const data: unknown = await resultOf(store.get(keyOf(entry)));
+    const stored = readAs(entry, data);
+    // A shorter copy does not repair a damaged run: some of its answers would be lost.
+    const isShorter = stored === undefined && countAnswers(data) > countAnswers(entry);
+    const news = isShorter ? 'conflicting' : compare(stored, entry);
     if (news === 'added') {
       // `add` never takes the place of anything, so only a repair or a longer run uses `put`.
-      const write = (await resultOf(store.count(keyOf(entry)))) === 0 ? 'add' : 'put';
+      const write = data === undefined ? 'add' : 'put';
       await resultOf(store[write](entry, key));
     }
     if (news === 'conflicting') joined.conflicting.push(keyOf(entry));
@@ -27,10 +31,18 @@ export async function join(stores: Stores, entries: readonly Entry[]): Promise<J
   return joined;
 }
 
-/** What is stored in the place of this entry. `undefined` also when it is damaged: a good copy repairs it. */
+/** What is stored in the place of this entry. `undefined` also when it is damaged. */
 export async function storedAs(stores: Stores, entry: Entry): Promise<Entry | undefined> {
-  const stored: unknown = await resultOf(placeOf(stores, entry).store.get(keyOf(entry)));
-  return ('kind' in entry ? trainingFormat : runFormat).safeParse(stored).data;
+  return readAs(entry, await resultOf(placeOf(stores, entry).store.get(keyOf(entry))));
+}
+
+function readAs(entry: Entry, data: unknown): Entry | undefined {
+  return ('kind' in entry ? trainingFormat : runFormat).safeParse(data).data;
+}
+
+/** Zero when there is no list of answers to count. */
+function countAnswers(data: unknown): number {
+  return typeof data === 'object' && data !== null && 'answers' in data && Array.isArray(data.answers) ? data.answers.length : 0;
 }
 
 /** The runs of the Climb have their key inside, as the first version of the database made them. */

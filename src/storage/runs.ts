@@ -3,9 +3,10 @@ import type { RulesVersion } from '../core/scenario/fingerprint';
 import { resultOf, transact } from './database';
 import { readFile, writeFile, type ImportError } from './historyFile';
 import { join, type Joined } from './join';
-import { runFormat, type StoredRun } from './runFormat';
+import { readHistory } from './readHistory';
+import type { StoredRun } from './runFormat';
 import { saveEntry } from './saveEntry';
-import { trainingFormat } from './trainingFormat';
+import type { Entry } from './trainingFormat';
 
 /** The counts are of runs of any kind. */
 export type Imported = ({ ok: true } & Joined) | { ok: false; errors: ImportError[] };
@@ -58,14 +59,14 @@ export interface Exported {
   unreadable: number;
 }
 
-/** Every run and the progress of the Training in one file. `today` only names it. */
-export async function exportRuns(today: Date): Promise<Exported> {
-  const [storedRuns, storedTraining] = await transact('readonly', async (stores) => {
-    return [await resultOf<unknown[]>(stores.runs.getAll()), await resultOf<unknown[]>(stores.training.getAll())] as const;
-  });
-  const runs = storedRuns.map((run) => runFormat.safeParse(run).data).filter((run) => run !== undefined);
-  const training = storedTraining.map((entry) => trainingFormat.safeParse(entry).data).filter((entry) => entry !== undefined);
-  const unreadable = storedRuns.length - runs.length + storedTraining.length - training.length;
+/**
+ * Every run and the progress of the Training in one file. `today` only names it. `held` is what could
+ * not be saved yet, the oldest first.
+ */
+export async function exportRuns(today: Date, held: readonly Entry[] = []): Promise<Exported> {
+  const { entries, unreadable } = await readHistory(held);
+  const runs = entries.filter((entry): entry is StoredRun => !('kind' in entry));
+  const training = entries.filter((entry) => 'kind' in entry);
   const day = [today.getFullYear(), today.getMonth() + 1, today.getDate()];
   // .gitignore and the settings of the agents know this suffix: it holds training data.
   const name = `carry-one-${day.map((part) => String(part).padStart(2, '0')).join('-')}.carryone.json`;

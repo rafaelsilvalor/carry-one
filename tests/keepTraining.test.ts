@@ -1,6 +1,6 @@
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import type { EndedClimb } from '../src/core/engine/climb';
 import { startOfTrack } from '../src/core/engine/trainingProgress';
@@ -146,6 +146,52 @@ it('goes on from what could not be saved, while the disk is full', async () => {
   expect((await loadProgress(scenario)).progress).toEqual(run.progress);
   full.mockRestore();
   expect((await loadProgress(scenario)).progress).toEqual(run.progress);
+});
+
+it('continues from the whole run when only its beginning was stored', async () => {
+  const middle = session('one', 5);
+  await keepTraining(middle);
+  const full = fillStorage();
+  const whole = giveMany(middle, 30);
+  await keepTraining(whole);
+  expect(whole.progress).not.toEqual(middle.progress);
+  expect((await loadProgress(scenario)).progress).toEqual(whole.progress);
+  full.mockRestore();
+  await loadProgress(scenario);
+});
+
+it('saves what failed before together with the next Training', async () => {
+  const full = fillStorage();
+  await keepTraining(session('one', 5));
+  full.mockRestore();
+  await keepTraining(session('two', 7));
+  expect((await storedAnswers()).toSorted()).toEqual([5, 7]);
+  expect(heldEntries()).toEqual([]);
+});
+
+describe('exporting what could not be saved', () => {
+  async function exportedAnswers(): Promise<number[]> {
+    const download = vi.fn<(name: string, text: string) => void>();
+    expect(await exportHistory(download)).toEqual([{ key: 'history.exported' }]);
+    const { training = [] } = JSON.parse(download.mock.calls[0]?.[1] ?? '') as { training?: { answers: unknown[] }[] };
+    return training.map(({ answers }) => answers.length);
+  }
+
+  it('puts it in the file while the disk is full, even when nothing else is stored', async () => {
+    const full = fillStorage();
+    await keepTraining(session('one', 5));
+    expect(await exportedAnswers()).toEqual([5]);
+    full.mockRestore();
+    expect(await exportedAnswers()).toEqual([5]);
+  });
+
+  it('saves it first, when there is space again', async () => {
+    const full = fillStorage();
+    await keepTraining(session('one', 5));
+    full.mockRestore();
+    await exportedAnswers();
+    expect(heldEntries()).toEqual([]);
+  });
 });
 
 it('puts a run saved late before the ones that came after it, whatever the clock says', async () => {

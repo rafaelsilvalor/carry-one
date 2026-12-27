@@ -25,18 +25,19 @@
 **A ordem:** o relógio de um aparelho pode voltar. Uma run feita com ele um ano adiantado ficaria sempre por último, e desfaria toda queda e toda revisão feitas depois. Por isso, se uma run acaba antes de outra que já está no aparelho, da Escalada ou importada, ela ganha um `order` logo depois da última. `endedAt` e o dia continuam como o relógio disse. A ordem é dada uma vez, ao guardar, e vai no arquivo: importar não a muda, e o resultado não depende da ordem das importações. Uma run que falhou ao guardar mantém o lugar quando entra mais tarde.
 
 - **Exemplo:** Ana erra `add_2d_1d` com o relógio um ano adiantado, acerta o relógio e erra de novo no dia seguinte. A segunda run entra depois da primeira, e a revisão fica para o dia seguinte ao segundo erro.
-- **O que não se conserta:** sem outro erro no nível, a revisão marcada com o relógio errado espera aquela data. E, entre dois aparelhos que ainda não trocaram arquivos, as runs do que teve o relógio adiantado contam como as mais novas.
+- **A revisão marcada com o relógio errado:** se ela está mais longe que o maior intervalo e 2 dias, que são a folga para viagens, vence hoje e vem primeiro. Assim, o nível não some por um ano nem fica atrás de uma fila longa. Uma revisão normal nunca chega a essa distância.
+- **O que não se conserta:** entre dois aparelhos que ainda não trocaram arquivos, as runs do que teve o relógio adiantado contam como as mais novas.
 
 **O que pode dar errado:**
 
-- **Registro estragado, do Treino ou da Escalada:** fica guardado, e o progresso sai dos outros. Ele não entra no arquivo exportado, porque um arquivo com erro é recusado inteiro, e o jogo diz quantos ficaram de fora. Um arquivo com uma cópia boa o conserta.
+- **Registro estragado, do Treino ou da Escalada:** fica guardado, e o progresso sai dos outros. Ele não entra no arquivo exportado, porque um arquivo com erro é recusado inteiro, e o jogo diz quantos ficaram de fora. Um arquivo com uma cópia boa o conserta, desde que ela não tenha menos respostas.
 - **Nível que saiu da trilha:** a pessoa fica no último nível conhecido que ainda existe. O que foi guardado do nível continua lá, e volta se ele voltar. Um `skillTag` não pode sumir do código: as runs com ele deixariam de ser lidas.
 - **Mesma run com dois tamanhos:** ela pode ser guardada no meio, e fica a que tem mais respostas.
-- **Disco cheio:** o que não coube continua valendo até a página fechar, e entra na próxima vez que der.
+- **Disco cheio:** o que não coube continua valendo até a página fechar, e entra na próxima vez que der. Exportar leva também o que não coube.
 - **Arquivo editado:** alguns limites barram o que o jogo nunca escreve. O nível final precisa ser aquele aonde as subidas e descidas levam. Uma resposta demora no máximo cem anos, porque é medida com a página aberta. Um tempo-alvo tem pelo menos 100 ms, menos do que alguém leva para ler e digitar, e o jogo não oferece menos que isso.
 
-**Banco e arquivo:** o banco passa à versão 2, com um lugar novo para o Treino, e as runs da Escalada não são tocadas. O recorde só lê as runs da Escalada. Um jogo antigo não abre o banco novo: uma aba antiga avisa que não conseguiu guardar até ser recarregada, e voltar a publicar uma versão antiga deixaria o histórico inacessível, sem apagá-lo. A partir desta versão, uma aba que ficou para trás pede para recarregar a página.
+**Banco e arquivo:** o banco passa à versão 2, com um lugar novo para o Treino, e as runs da Escalada não são tocadas. O recorde só lê as runs da Escalada. Um jogo antigo não abre o banco novo: uma aba antiga avisa que não conseguiu guardar até ser recarregada, e voltar a publicar uma versão antiga deixaria o histórico inacessível, sem apagá-lo. A partir desta versão, uma aba que ficou para trás pede para recarregar a página. Por isso, mudar o formato do que é guardado exige subir a versão do banco: sem isso, uma aba antiga trataria as runs novas como estragadas.
 
-O arquivo sobe para o `schema` 3, com a lista `training` e, em cada run da Escalada, o dia e a ordem. O jogo lê o 1, o 2 e o 3. Quem só lê até o 2 diria que o arquivo é inválido se o número não mudasse, e assim diz que é de outra versão.
+O arquivo sobe para o `schema` 3, com a lista `training` e, em cada run da Escalada, o dia e a ordem. O jogo lê o 1, o 2 e o 3. O jogo publicado só lê até o 2: ele diria que o arquivo é inválido se o número não mudasse, e assim diz que o arquivo é de outra versão.
 
 **Quando rever:** se calcular o progresso ficar lento, ou se as regras permitirem aumentar o tempo-alvo ou recomeçar a trilha. Com 500 runs de 100 contas, ler o progresso leva cerca de meio segundo no Node, com um banco simulado.

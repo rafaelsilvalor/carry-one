@@ -3,12 +3,10 @@ import { leaveTraining, type Training } from '../core/engine/training';
 import { progressFrom, type PastRun } from '../core/engine/trainingHistory';
 import { shortestTargetTime, type TargetTimeOffer, type TrainingProgress } from '../core/engine/trainingProgress';
 import { calendarDay } from './calendarDay';
-import { resultOf, transact } from './database';
-import { compare } from './join';
-import { orderOf } from './order';
-import { runFormat, type StoredRun } from './runFormat';
-import { hasOrder, ordered } from './saveEntry';
-import { keyOf, trainingFormat, type Entry, type StoredPlacement, type StoredTraining } from './trainingFormat';
+import { readHistory } from './readHistory';
+import type { StoredRun } from './runFormat';
+import { hasOrder } from './saveEntry';
+import { keyOf, type Entry, type StoredPlacement, type StoredTraining } from './trainingFormat';
 
 /**
  * A run of the Training to store, with what it did to the progress. It can be stored in the middle too,
@@ -39,7 +37,10 @@ export type Placement = Omit<StoredPlacement, 'kind' | 'order'>;
 /** A placement test, whole or left in the middle. `null` without answers. */
 export function placementEntry(placement: Placement): StoredTraining | null {
   if (placement.answers.length === 0) return null;
-  const times = Object.entries(placement.targetTimes).map(([level, time]) => [level, Math.max(time, shortestTargetTime)]);
+  // The type lets a level be there without a time.
+  const times = Object.entries(placement.targetTimes).flatMap(([level, time]: [string, number | undefined]) =>
+    time === undefined ? [] : [[level, Math.max(time, shortestTargetTime)] as const],
+  );
   return { ...placement, targetTimes: Object.fromEntries(times) as StoredPlacement['targetTimes'], kind: 'placement' };
 }
 
@@ -57,33 +58,14 @@ export interface KnownProgress {
  * could not be saved yet, the oldest first. Rejects with a `StorageError`, as in runs.ts.
  */
 export async function readProgress(rules: TrainingRules, held: readonly Entry[] = []): Promise<KnownProgress> {
-  const [stored, late, isNew] = await transact('readonly', async (stores) => {
-    const runs = await resultOf<unknown[]>(stores.runs.getAll());
-    const training = await resultOf<unknown[]>(stores.training.getAll());
-    const entries = [
-      ...runs.map((run) => runFormat.safeParse(run).data),
-      ...training.map((entry) => trainingFormat.safeParse(entry).data),
-    ];
-    const known = new Map(entries.filter((entry) => entry !== undefined).map((entry) => [keyOf(entry), entry]));
-    const waiting: Entry[] = [];
-    for (const entry of held) {
-      const before = known.get(keyOf(entry));
-      if (compare(before, entry) !== 'added') continue;
-      const place = before !== undefined && hasOrder(before) ? (before.order ?? before.endedAt) : undefined;
-      waiting.push(hasOrder(entry) ? ordered(entry, await orderOf(stores, keyOf(entry), entry.endedAt, place)) : entry);
-    }
-    return [entries, waiting, training.length === 0] as const;
-  });
-  const readable = stored.filter((entry) => entry !== undefined);
-  // The longer part of a run takes the place of the one that is stored.
-  const entries = [...new Map([...readable, ...late].map((entry) => [keyOf(entry), entry])).values()];
+  const { entries, unreadable, hasTraining } = await readHistory(held);
   return {
     progress: progressFrom(rules, {
       runs: entries.filter(hasOrder).map(pastRun),
       offers: entries.filter((entry) => 'kind' in entry && entry.kind === 'offer'),
     }),
-    hasStarted: !isNew || late.some((entry) => 'kind' in entry),
-    unreadable: stored.length - readable.length,
+    hasStarted: hasTraining,
+    unreadable,
   };
 }
 
