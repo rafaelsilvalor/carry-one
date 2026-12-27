@@ -214,3 +214,29 @@ it('puts a run saved late before the ones that came after it, whatever the clock
   expect((await loadProgress(scenario)).progress).toEqual(next.progress);
   expect(heldEntries()).toEqual([]);
 });
+
+describe('a placement test saved in the middle', () => {
+  const answers = session('any', 3).answers.map(({ question, attempt }) => ({ question, attempt }));
+  const { id, version, fingerprint } = scenario;
+  const placement = (count: number) => ({
+    scenario: { id, version, fingerprint },
+    engineVersion: 1,
+    seed: 'test',
+    day: 100,
+    level: 'add_1d' as const,
+    targetTimes: {},
+    answers: answers.slice(0, count),
+  });
+
+  it('asks to keep the data only when it is over, because Firefox puts the request over the question', async () => {
+    const first = await keepPlacement(placement(1), { isOver: false });
+    expect(first.failure).toBeNull();
+    expect(await first.mayLose).toBe(false);
+    await keepPlacement(placement(2), { isOver: false });
+    expect(persist).not.toHaveBeenCalled();
+    expect(await (await keepPlacement(placement(3))).mayLose).toBe(true);
+    expect(await (await keepPlacement(placement(3))).mayLose).toBe(false);
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(await storedAnswers()).toEqual([3]);
+  });
+});

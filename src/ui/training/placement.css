@@ -1,0 +1,77 @@
+/* The introduction and the end of the placement test, with the shapes of screens.css. */
+.placement .screen-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  container-type: inline-size;
+}
+
+.placement-intro h1 {
+  /* From side to side, as in the start. */
+  font-size: min(216cqw / var(--length), 38vh, 11rem);
+  line-height: 0.95;
+}
+
+.placement-about > * + * {
+  margin-top: 0.75rem;
+}
+
+.placement-end h1 {
+  color: var(--quiet);
+  font-size: 1em;
+  line-height: 1.1;
+}
+
+.placement-end h1 strong {
+  display: block;
+  margin-block: 0.1em 0.25em;
+  color: var(--front);
+  font-size: min(12cqw, 6rem);
+  line-height: 1;
+}
+
+.placement-notice {
+  color: var(--quiet);
+}
+
+/* On a narrow phone the two actions take a line each, and both go from side to side. */
+.placement .play {
+  flex-grow: 99;
+}
+
+.placement .to-start {
+  flex-grow: 1;
+  min-height: 48px;
+}
+
+/* Up to 27 levels: as many columns as fit. */
+.placement-times {
+  margin-top: 0.75rem;
+  columns: 20rem;
+  column-gap: 3rem;
+}
+
+.placement-times div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.25rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 1.25rem;
+  break-inside: avoid;
+}
+
+.placement-times dd {
+  white-space: nowrap;
+}
+
+@media (max-height: 420px) {
+  .placement .screen-body {
+    gap: 0.75rem;
+  }
+
+  .placement-intro h1 {
+    font-size: min(216cqw / var(--length), 20vh);
+  }
+}
