@@ -71,6 +71,14 @@ Na multiplicação, a ordem dos números também varia, e toda conta do nível t
 - `mul_near_base_2d` multiplica dois números de 10 a 99, com pelo menos um a 1 de distância de uma dezena, ou seja, terminado em 1 ou 9, como 49 × 21 e 49 × 27 (docs/adr/0014). São 2.916 contas.
 - `mul_2d_2d` multiplica quaisquer dois números de 10 a 99, como 43 × 27. São 8.100 contas, e todas as de `mul_near_base_2d` estão entre elas.
 
+Uma divisão desfaz uma multiplicação, e por isso é sempre exata. O divisor nunca é 1, e o resultado é sempre maior que 1:
+
+- `div_table` desfaz a tabuada: o divisor e o resultado vão de 2 a 12, como em 56 ÷ 8 e 56 ÷ 7. São 121 contas.
+- `div_exact_2d_1d` divide um número de dois algarismos por um de 2 a 9, com resultado de dois algarismos, como em 84 ÷ 6. São 106 contas.
+- `div_exact_3d_1d` divide um número de três algarismos por um de 2 a 9, como em 318 ÷ 6. São 1.645 contas.
+
+Os dois últimos dividem com `div_table` as contas com resultado 10, 11 ou 12 que cabem nos dois, como 72 ÷ 6 e 108 ÷ 9 (docs/adr/0015).
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_3d_1d` 478 + 6, `add_3d_2d` 478 + 56, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |

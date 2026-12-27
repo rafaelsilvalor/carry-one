@@ -170,8 +170,11 @@ describe('the lists of engine version 1', () => {
     ['mul_2d_1d', '9 * 23 = 207, 6 * 33 = 198, 77 * 2 = 154, 12 * 4 = 48'],
     ['mul_near_base_2d', '46 * 81 = 3726, 39 * 32 = 1248, 69 * 23 = 1587, 26 * 11 = 286'],
     ['mul_2d_2d', '19 * 67 = 1273, 32 * 86 = 2752, 34 * 20 = 680, 97 * 82 = 7954'],
+    ['div_table', '36 / 4 = 9, 24 / 8 = 3, 24 / 4 = 6, 56 / 8 = 7'],
+    ['div_exact_2d_1d', '85 / 5 = 17, 60 / 4 = 15, 99 / 3 = 33, 28 / 2 = 14'],
+    ['div_exact_3d_1d', '408 / 3 = 136, 144 / 4 = 36, 640 / 2 = 320, 972 / 2 = 486'],
   ])('%s starts with %s', (skill, expected) => {
-    const signs = { add: '+', subtract: '-', multiply: '*' };
+    const signs = { add: '+', subtract: '-', multiply: '*', divide: '/' };
     const shown = take(4, questionList(skill, 'carry-one')).map(
       ({ prompt, answerSpec }) => `${prompt.left} ${signs[prompt.operator]} ${prompt.right} = ${answerSpec.value}`,
     );

@@ -141,7 +141,7 @@ describe('over the questions of every level', () => {
     return answers.map((answer) => gradeAnswer(drawn, String(answer))?.errorType);
   }
 
-  function levels(area: 'add' | 'sub' | 'mul'): SkillTag[] {
+  function levels(area: 'add' | 'sub' | 'mul' | 'div'): SkillTag[] {
     return skillTags.filter((skill) => skill.startsWith(`${area}_`));
   }
 
@@ -209,9 +209,9 @@ describe('over the questions of every level', () => {
     }
   });
 
-  it.each(levels('mul'))('%s: no answer misses a carry or a borrow of a sum or a subtraction', (skill) => {
+  it.each([...levels('mul'), ...levels('div')])('%s: no answer misses a carry or a borrow of a sum or a subtraction', (skill) => {
     for (const drawn of sample(skill).slice(0, 100)) {
-      const types = typesOf(drawn, Array.from({ length: 200 }, (_, answer) => answer));
+      const types = typesOf(drawn, Array.from({ length: 1100 }, (_, answer) => answer));
       expect(types).not.toContain('missed_carry');
       expect(types).not.toContain('missed_borrow');
     }

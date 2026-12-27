@@ -22,12 +22,15 @@ export type SkillTag =
   | 'mul_table_10_12'
   | 'mul_2d_1d'
   | 'mul_near_base_2d'
-  | 'mul_2d_2d';
+  | 'mul_2d_2d'
+  | 'div_table'
+  | 'div_exact_2d_1d'
+  | 'div_exact_3d_1d';
 
 /** Two numbers and the sign between them. */
 export interface OperationPrompt {
   kind: 'operation';
-  operator: 'add' | 'subtract' | 'multiply';
+  operator: 'add' | 'subtract' | 'multiply' | 'divide';
   left: number;
   right: number;
 }

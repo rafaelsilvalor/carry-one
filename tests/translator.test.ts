@@ -30,6 +30,12 @@ describe('createTranslator', () => {
     expect(createTranslator(catalogs, 'en').message(product)).toBe('12 \u00d7 7');
   });
 
+  it('writes a division with the real division sign', () => {
+    const division = describePrompt({ kind: 'operation', operator: 'divide', left: 318, right: 6 });
+    expect(createTranslator(catalogs, 'pt-BR').message(division)).toBe('318 \u00f7 6');
+    expect(createTranslator(catalogs, 'en').message(division)).toBe('318 \u00f7 6');
+  });
+
   it('writes a prompt with the real minus sign and the numbers of the language', () => {
     expect(createTranslator(catalogs, 'pt-BR').message(subtraction)).toBe('12.345 \u2212 678');
     expect(createTranslator(catalogs, 'en').message(subtraction)).toBe('12,345 \u2212 678');

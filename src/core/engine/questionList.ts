@@ -1,5 +1,6 @@
 import { additions } from './addition';
 import type { Operands } from './columns';
+import { divisions } from './division';
 import { multiplications } from './multiplication';
 import { multiplicationTables } from './multiplicationTables';
 import type { OperationPrompt, Question, SkillTag } from './question';
@@ -15,6 +16,7 @@ const draws: Record<SkillTag, Draw<Content>> = {
   ...operations(subtractions, 'subtract', (left, right) => left - right),
   ...operations(multiplicationTables, 'multiply', (left, right) => left * right),
   ...operations(multiplications, 'multiply', (left, right) => left * right),
+  ...operations(divisions, 'divide', (left, right) => left / right),
 };
 
 /** Every skill the engine can draw. */
