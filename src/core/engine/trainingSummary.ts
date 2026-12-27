@@ -19,8 +19,10 @@ export interface TrainingSummary {
   /** From 0 to 1, over every answer. */
   accuracy: number;
   questionsPerSession: number;
-  /** For each week of the second half of the time, the mean over people. */
-  swingsPerWeek: number;
+  /** For each thousand questions of the second half of the time, over everyone. */
+  swingsPerThousand: number;
+  /** How many levels the person was in during the second half of the time. */
+  levelRange: Spread;
   /** The share of people of `goesAround`. */
   goingAround: number;
   /** The share of people of `isStuck`. */
@@ -51,6 +53,8 @@ export function simulateTraining(
 
 interface Compared {
   learner: TrainingSummary;
+  /** Everyone who gets better with practice. */
+  improving: readonly TrainingSummary[];
   guesser: TrainingSummary;
   everyone: readonly TrainingSummary[];
 }
@@ -60,17 +64,17 @@ export interface TrainingChecks {
   learnerRises: boolean;
   /** 9 in 10 of those who guess end in the first five levels. */
   guesserStays: boolean;
-  /** At most 1 in 10 of each kind of person goes around. */
-  nobodyGoesAround: boolean;
+  /** Nobody who improves goes around. */
+  improvingAdvance: boolean;
   /** In 9 of 10 sessions of each kind of person, no review is left more than a week late. */
   reviewsKeepUp: boolean;
 }
 
-export function checkTraining({ learner, guesser, everyone }: Compared): TrainingChecks {
+export function checkTraining({ learner, improving, guesser, everyone }: Compared): TrainingChecks {
   return {
     learnerRises: learner.finalLevel.low > guesser.highestLevel.high,
     guesserStays: guesser.finalLevel.high <= 5,
-    nobodyGoesAround: everyone.every(({ goingAround }) => goingAround <= 0.1),
+    improvingAdvance: improving.every(({ goingAround }) => goingAround === 0),
     reviewsKeepUp: everyone.every(({ oldestLate }) => oldestLate.high <= 7),
   };
 }
@@ -96,8 +100,10 @@ export function summarize(name: string, people: readonly TrainedPerson[], { leve
     targetShare: spreadOf(people.map((person) => person.targetShare)),
     accuracy: sum(sessions.map(({ hits }) => hits)) / questions,
     questionsPerSession: questions / sessions.length,
-    swingsPerWeek: sum(people.map(({ moves }) => swingsSince(moves, half))) / people.length / (weeks / 2),
-    goingAround: share((person) => goesAround(person, weeks)),
+    swingsPerThousand:
+      (sum(people.map(({ moves }) => swingsSince(moves, half))) / sum(people.map((person) => questionsSince(person, half)))) * 1000,
+    levelRange: spreadOf(people.map((person) => levelsSince(person, half).size)),
+    goingAround: share((person) => goesAround(person, { levels, weeks })),
     stuck: share((person) => isStuck(person, weeks)),
     asked: {
       weakPoint: parts.weakPoint / questions,
@@ -125,15 +131,33 @@ export function swingsSince(moves: readonly SimulatedMove[], since: number): num
   return moves.filter(({ day, direction }, i) => day >= since && direction === 'up' && moves[i - 1]?.direction === 'down').length;
 }
 
+/** Who trains every day at the pace of most people gives about 500 questions a week. */
+const questionsPerSwing = 500;
+
+function questionsSince({ sessions }: TrainedPerson, since: number): number {
+  return sum(sessions.filter(({ day }) => day >= since).map(({ asked }) => asked.weakPoint + asked.recentMistakes + asked.warmUp));
+}
+
+/** Every level where the person was, even if left in the same session. */
+function levelsSince({ sessions, moves }: TrainedPerson, since: number): Set<number> {
+  const before = sessions.findLast(({ day }) => day < since);
+  const later = [...sessions, ...moves.map(({ day, to }) => ({ day, level: to }))].filter(({ day }) => day >= since);
+  return new Set([...(before === undefined ? [] : [before]), ...later].map(({ level }) => level));
+}
+
 /**
- * Up and down without going anywhere: in the second half of the time, at least one swing a week, and
- * an end at most one level above where that half began.
+ * Up and down without going anywhere: in the second half of the time, at least one swing in every 500
+ * questions, and an end at most one level above where that half began. Whoever was in the last level is
+ * left out, because there is nowhere to go from there.
  */
-export function goesAround({ sessions, moves }: TrainedPerson, weeks: number): boolean {
+export function goesAround(person: TrainedPerson, { levels, weeks }: Period): boolean {
+  const { sessions, moves } = person;
   const half = weeks * 3.5;
   const before = sessions.findLast(({ day }) => day < half)?.level ?? 1;
   const end = sessions.at(-1)?.level ?? 1;
-  return swingsSince(moves, half) >= weeks / 2 && end <= before + 1;
+  if (levelsSince(person, half).has(levels)) return false;
+  const swings = swingsSince(moves, half);
+  return swings > 0 && swings * questionsPerSwing >= questionsSince(person, half) && end <= before + 1;
 }
 
 /** Below a level already reached, and without rising in the last two weeks. */

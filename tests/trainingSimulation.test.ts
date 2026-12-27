@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import trainingFile from '../scenarios/training.json';
+import { createRandom } from '../src/core/engine/random';
 import {
+  drawSpread,
   fixedTrainee,
   trainees,
   trainPerson,
   type SimulatedMove,
   type SimulatedSession,
+  type TestTimes,
   type TrainedPerson,
   type Trainee,
 } from '../src/core/engine/trainingSimulation';
@@ -106,10 +109,78 @@ describe('a person who trains', () => {
     expect(trainPerson(scenario, perfect, { ...short, acceptsOffers: true }).targetShare).toBeCloseTo(0.9 ** 7, 3);
   });
 
+  it('takes no shorter time on the way up, so taking the offers changes nothing there', () => {
+    const weeks = (acceptsOffers: boolean) => trainPerson(scenario, trainees.rusher, { weeks: 3, seed: 'test', acceptsOffers });
+    expect(weeks(true)).toEqual(weeks(false));
+    expect(weeks(true).moves.filter(({ direction }) => direction === 'down').length).toBeGreaterThan(3);
+  });
+
   it('follows the scenario it receives', () => {
     const noWarmUp = loadTraining(withValue(trainingFile, ['mix', 'warmUp'], 0));
     const { sessions } = trainPerson(noWarmUp, trainees.steady, short);
     expect(sessions.every(({ asked }) => asked.warmUp === 0)).toBe(true);
+  });
+});
+
+describe('the invented numbers', () => {
+  // The tables of docs/adr/0021 depend on each one: when one changes, measure again.
+  it('are the ones of the decision', () => {
+    const practice = { accuracy: [0.98, 0.93], pace: [0.5, 0.8], halfAt: 100, forgets: 0.02 };
+    expect(trainees).toEqual({
+      instant: { name: 'instant', accuracy: [0.06, 0.01], pace: [0.05, 0.05], daysTrained: 1 },
+      guesser: { name: 'guesser', accuracy: [0.75, 0.45], pace: [0.3, 0.5], daysTrained: 1 },
+      rusher: { name: 'rusher', accuracy: [0.9, 0.7], pace: [0.4, 0.6], daysTrained: 1 },
+      steady: { name: 'steady', accuracy: [0.93, 0.83], pace: [0.6, 0.9], daysTrained: 1 },
+      careful: { name: 'careful', accuracy: [0.95, 0.85], pace: [0.9, 1.3], daysTrained: 1 },
+      learner: { name: 'learner', accuracy: [0.9, 0.6], pace: [1.1, 1.8], practice, daysTrained: 1 },
+      skipper: { name: 'skipper', accuracy: [0.9, 0.6], pace: [1.1, 1.8], practice, daysTrained: 0.4 },
+    });
+    expect(fixedTrainee(0.8)).toEqual({
+      name: '80% at 0.70', accuracy: [0.8, 0.8], pace: [0.7, 0.7], startsAt: 'add_carry_2d', daysTrained: 1,
+    });
+  });
+
+  it('spread the time in a triangle, with 3% of lapses', () => {
+    const random = createRandom('spread');
+    const drawn = Array.from({ length: 100_000 }, () => drawSpread(random));
+    const share = (from: number, to: number) => drawn.filter((value) => value >= from && value < to).length / drawn.length;
+    // By hand: the triangle has 3/4 within a quarter of the mean, and uniform times would have half.
+    expect(share(0.75, 1.25)).toBeCloseTo(0.97 * 0.75 + 0.03 * 0.03125, 2);
+    // A lapse passes 1.5 when the time before it passes 0.75: 7 in 8.
+    expect(share(1.5, 3)).toBeCloseTo(0.03 * 0.875, 2);
+    expect(share(1.5, 3)).toBeGreaterThan(0.02);
+    expect(share(0.5, 3)).toBe(1);
+  });
+});
+
+describe('a placement test before the first Training', () => {
+  const placed = (who: Trainee, testTimes: TestTimes) => trainPerson(scenario, who, { ...short, testTimes });
+
+  it('starts in the first level with less than 4 right in 5, and in the last one if there is none', () => {
+    const { sessions, targetShare } = placed(trainee(1, 0.1), 'reference');
+    expect(sessions[0]?.level).toBe(27);
+    expect(targetShare).toBe(1);
+    expect(placed(trainee(0, 1, { startsAt: 'mul_2d_2d' }), 'spec').sessions[0]?.level).toBe(1);
+  });
+
+  it('gives 90% of the median time, or at least the reference, or nothing', () => {
+    const quick = trainee(1, 0.5);
+    expect(placed(quick, 'spec').targetShare).toBeGreaterThan(0.3);
+    expect(placed(quick, 'spec').targetShare).toBeLessThan(0.6);
+    expect(placed(quick, 'atLeastReference').targetShare).toBe(1);
+    const slow = trainee(1, 2);
+    expect(placed(slow, 'atLeastReference').targetShare).toBeGreaterThan(1.3);
+    expect(placed(slow, 'atLeastReference')).toEqual(placed(slow, 'spec'));
+    expect(placed(slow, 'reference').targetShare).toBe(1);
+  });
+
+  it('sends its mistakes to the reviews of the next day', () => {
+    // Always wrong, so a review that ends in the first Training can only come from the test.
+    const late = trainee(0, 1, { daysTrained: 0.2 });
+    const [first] = placed(late, 'spec').sessions;
+    expect(first?.day).toBeGreaterThan(1);
+    expect(first?.lateness).toEqual([(first?.day ?? 0) - 1]);
+    expect(trainPerson(scenario, late, short).sessions[0]?.lateness).toEqual([]);
   });
 });
 
@@ -135,19 +206,42 @@ describe('the measures', () => {
     expect(swingsSince([move(1, 'up', 2), move(2, 'up', 3), move(3, 'down', 2)], 0)).toBe(0);
   });
 
-  it('say who goes around: with swings, and without going anywhere', () => {
-    expect(goesAround(person(flat(2), swinging), 2)).toBe(true);
-    expect(goesAround(person(flat(2)), 2)).toBe(false);
-    expect(goesAround(person([...flat(2).slice(1), 3], swinging), 2)).toBe(true);
-    expect(goesAround(person([...flat(2).slice(1), 4], swinging), 2)).toBe(false);
+  it('say who goes around: enough swings for the questions, and without going anywhere', () => {
+    const two = { levels: 5, weeks: 2 };
+    expect(goesAround(person(flat(2), swinging), two)).toBe(true);
+    expect(goesAround(person(flat(2)), two)).toBe(false);
+    expect(goesAround(person([...flat(2).slice(1), 3], swinging), two)).toBe(true);
+    expect(goesAround(person([...flat(2).slice(1), 4], swinging), two)).toBe(false);
+    // One swing in the 7 days of the second half, with 497 questions and then with 504.
+    const asking = (weakPoint: number) => person(flat(2), swinging, { asked: { weakPoint, recentMistakes: 0, warmUp: 0 } });
+    expect(goesAround(asking(71), two)).toBe(true);
+    expect(goesAround(asking(72), two)).toBe(false);
   });
 
-  it('say who is stuck: below a level already reached, and not rising', () => {
+  it('leave out of going around who was in the last level, even for part of a session', () => {
+    expect(goesAround(person(flat(2), swinging), { levels: 2, weeks: 2 })).toBe(false);
+    // There only in the first half.
+    const early = [move(1, 'up', 5), move(2, 'down', 1), ...swinging];
+    expect(goesAround(person(flat(1), early), { levels: 5, weeks: 2 })).toBe(true);
+  });
+
+  it('say who is stuck: below a level already reached, and not rising in two weeks', () => {
     const fell = [move(2, 'up', 3), move(3, 'down', 2)];
     const month = [...flat(2), ...flat(2)];
+    const risingOn = (day: number) => isStuck(person(month, [...fell, move(day, 'up', 3), move(day, 'down', 2)]), 4);
     expect(isStuck(person(month, fell), 4)).toBe(true);
-    expect(isStuck(person(month, [...fell, move(20, 'up', 3), move(21, 'down', 2)]), 4)).toBe(false);
+    expect(risingOn(13)).toBe(true);
+    expect(risingOn(14)).toBe(false);
     expect(isStuck(person(month), 4)).toBe(false);
+  });
+
+  it('give the day of a level only when half of the people got there', () => {
+    const dayOf2 = (there: number, others: number) => {
+      const people = [...Array<TrainedPerson>(there).fill(person(flat(2), [move(4, 'up', 2)])), ...Array<TrainedPerson>(others).fill(person(flat(1)))];
+      return summarize('someone', people, { levels: 2, weeks: 2 }).reached[1]?.medianDay;
+    };
+    expect(dayOf2(5, 5)).toBe(5);
+    expect(dayOf2(9, 11)).toBeNull();
   });
 
   it('put people together', () => {
@@ -163,7 +257,8 @@ describe('the measures', () => {
       targetShare: { low: 1, median: 1, high: 1 },
       accuracy: 0.9,
       questionsPerSession: 10,
-      swingsPerWeek: 0,
+      swingsPerThousand: 0,
+      levelRange: { low: 1, median: 1, high: 1 },
       goingAround: 0,
       stuck: 0,
       asked: { weakPoint: 0.7, recentMistakes: 0.2, warmUp: 0.1 },
@@ -181,6 +276,13 @@ describe('the measures', () => {
     });
   });
 
+  it('count swings for each thousand questions of the second half', () => {
+    const { swingsPerThousand, levelRange } = summarize('someone', [person(flat(1), swinging)], { levels: 5, weeks: 2 });
+    // One swing in 7 sessions of 10 questions.
+    expect(swingsPerThousand).toBeCloseTo(1000 / 70, 10);
+    expect(levelRange.median).toBe(2);
+  });
+
   it('count from the first day the levels below the one where the person starts', () => {
     const [first, second, third] = summarize('someone', [person(flat(1), [move(3, 'down', 1)])], { levels: 3, weeks: 2 }).reached;
     expect([first?.medianDay, second?.medianDay, third?.medianDay]).toEqual([1, 1, null]);
@@ -190,13 +292,14 @@ describe('the measures', () => {
 describe('scenarios/training.json', () => {
   const few = { people: 6, weeks: 8, seed: 'test' };
   const learner = simulateTraining(scenario, trainees.learner, few);
+  const skipper = simulateTraining(scenario, trainees.skipper, few);
   const guesser = simulateTraining(scenario, trainees.guesser, few);
 
   it('takes up who improves, without going around, and leaves down who guesses', () => {
-    expect(checkTraining({ learner, guesser, everyone: [learner] })).toEqual({
+    expect(checkTraining({ learner, improving: [learner, skipper], guesser, everyone: [learner] })).toEqual({
       learnerRises: true,
       guesserStays: true,
-      nobodyGoesAround: true,
+      improvingAdvance: true,
       reviewsKeepUp: true,
     });
   });
@@ -219,10 +322,10 @@ describe('scenarios/training.json', () => {
     const lucky = simulateTraining(easy, trainees.guesser, few);
     const neglected = loadTraining(withValue(trainingFile, ['mix', 'recentMistakes'], 0));
     const late = simulateTraining(neglected, trainees.steady, few);
-    expect(checkTraining({ learner, guesser: lucky, everyone: [guesser, late] })).toEqual({
+    expect(checkTraining({ learner, guesser: lucky, improving: [guesser], everyone: [late] })).toEqual({
       learnerRises: false,
       guesserStays: false,
-      nobodyGoesAround: false,
+      improvingAdvance: false,
       reviewsKeepUp: false,
     });
   });

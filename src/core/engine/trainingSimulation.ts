@@ -1,7 +1,8 @@
 import type { TrainingScenario } from '../scenario/loadScenario';
 import type { SkillTag } from './question';
 import { createRandom, type Random } from './random';
-import { dueReviews, type Reviews } from './reviews';
+import { dueReviews, noReviews, recordAnswer, type Reviews } from './reviews';
+import { median } from './runStats';
 import {
   balanced,
   careful,
@@ -76,7 +77,16 @@ export interface TrainingSimulationOptions {
   seed: string;
   /** Takes every shorter target time that is offered. Otherwise takes none. */
   acceptsOffers?: boolean;
+  /** Takes the placement test before the first Training, and `startsAt` is left out. Without it, there is no test. */
+  testTimes?: TestTimes;
 }
+
+/**
+ * The target time that a level passed in the placement test gets. `spec` is the approved part of the
+ * median time of the hits, `atLeastReference` is the same but never under the reference time, and
+ * `reference` gives none of its own.
+ */
+export type TestTimes = 'spec' | 'atLeastReference' | 'reference';
 
 export interface SimulatedSession {
   /** 0 is the first day. */
@@ -114,14 +124,17 @@ export interface TrainedPerson {
 export function trainPerson(
   scenario: TrainingScenario,
   trainee: Trainee,
-  { weeks, seed, acceptsOffers = false }: TrainingSimulationOptions,
+  { weeks, seed, acceptsOffers = false, testTimes }: TrainingSimulationOptions,
 ): TrainedPerson {
   const calendar = createRandom(`calendar:${seed}`);
   const practised = new Map<SkillTag, number>();
   const sessions: SimulatedSession[] = [];
   const moves: SimulatedMove[] = [];
-  let progress = startOfTrack(scenario);
-  if (trainee.startsAt !== undefined) progress = { ...progress, level: trainee.startsAt };
+  const start = startOfTrack(scenario);
+  let progress =
+    testTimes === undefined
+      ? { ...start, level: trainee.startsAt ?? start.level }
+      : takePlacement(scenario, trainee, { seed, practised, testTimes });
 
   for (let day = 0; day < weeks * 7; day += 1) {
     if (day > 0) forget(practised, trainee.practice?.forgets ?? 0);
@@ -133,6 +146,36 @@ export function trainPerson(
   }
   const { refMs } = levelOf(scenario, progress.level);
   return { sessions, moves, targetShare: (progress.targetTimes[progress.level] ?? refMs) / refMs };
+}
+
+interface PlacementStart {
+  seed: string;
+  practised: Map<SkillTag, number>;
+  testTimes: TestTimes;
+}
+
+/** The engine has no placement test yet. When it does, this must play that one instead. The numbers are of the scenario. */
+function takePlacement(scenario: TrainingScenario, trainee: Trainee, { seed, practised, testTimes }: PlacementStart): TrainingProgress {
+  const { questions, hitsToPass, targetTimeShare } = scenario.placement;
+  const random = createRandom(`placement:${seed}`);
+  const targetTimes: Partial<Record<SkillTag, number>> = {};
+  let reviews = noReviews;
+  let level = startOfTrack(scenario).level;
+  for (const { skill, refMs } of scenario.track) {
+    level = skill;
+    const hits: number[] = [];
+    for (let i = 0; i < questions; i += 1) {
+      const { isHit, latencyMs } = respond(scenario, trainee, skill, practised.get(skill) ?? 0, random);
+      practised.set(skill, (practised.get(skill) ?? 0) + 1);
+      reviews = recordAnswer(reviews, { skillTag: skill, isCorrect: isHit }, { today: 0, inTraining: false, rules: scenario.reviews });
+      if (isHit) hits.push(latencyMs);
+    }
+    const typical = median(hits);
+    if (hits.length < hitsToPass || typical === null) break;
+    const own = Math.round(typical * targetTimeShare);
+    if (testTimes !== 'reference') targetTimes[skill] = testTimes === 'spec' ? own : Math.max(refMs, own);
+  }
+  return { ...startOfTrack(scenario), level, targetTimes, reviews };
 }
 
 interface SessionStart {
@@ -180,7 +223,7 @@ function playSession(
     asked,
     askedFromReviews,
     hits: ended.result.hits,
-    dueAfter: dueReviews(reviews, day).length,
+    dueAfter: dueReviews(reviews, day, scenario.reviews).length,
     oldestLate: day - Math.min(day, ...dueOn),
     lateness,
   };
@@ -196,11 +239,17 @@ function respond(scenario: TrainingScenario, trainee: Trainee, skill: SkillTag, 
   const now = (from: FirstToLast, to: FirstToLast | undefined) =>
     at(from) + (to === undefined ? 0 : (at(to) - at(from)) * learned);
   const isHit = chance(random) < now(trainee.accuracy, goal?.accuracy);
-  // As in the Climb: from half of the mean to one and a half, and more often near it.
-  const spread = 0.5 + (chance(random) + chance(random)) / 2;
-  const wanders = chance(random) < lapse.chance ? lapse.times : 1;
-  const latencyMs = Math.max(fastestMs, Math.round(refMs * now(trainee.pace, goal?.pace) * spread * wanders));
+  const latencyMs = Math.max(fastestMs, Math.round(refMs * now(trainee.pace, goal?.pace) * drawSpread(random)));
   return { isHit, latencyMs };
+}
+
+/**
+ * How long an answer takes, where 1 is the mean without lapses. As in the Climb, from half of it to one
+ * and a half, in the shape of a triangle: the mean is the most common, and the ends almost never happen.
+ */
+export function drawSpread(random: Random): number {
+  const spread = 0.5 + (chance(random) + chance(random)) / 2;
+  return chance(random) < lapse.chance ? spread * lapse.times : spread;
 }
 
 function forget(practised: Map<SkillTag, number>, part: number): void {

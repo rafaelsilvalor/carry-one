@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import climbAllAreas from '../scenarios/climb-all-areas.json';
@@ -122,6 +122,34 @@ describe('npm run simulate', () => {
     expect(report).toContain('1 people of each kind, 1 weeks');
     expect(report).toContain('skipper');
     expect(run(...small)).toBe(report);
+  });
+
+  it('compares rules and choices that are really different', () => {
+    const report = run('training', '--people', '2', '--weeks', '3');
+    /** The rows of a section, without what says which one it is. */
+    const rows = (title: string, person: string) => {
+      const section = report.split(/\n\n(?=[A-Z])/).find((text) => text.startsWith(title));
+      return section?.split('\n').filter((line) => line.startsWith(person)) ?? [];
+    };
+    const numbers = (row: string) => row.replace(/^.*?(as it is|mix \d, \d, \d|last 30|falls below 12|takes all|takes none|own time|reference time|reference) +/, '');
+    const different = (title: string, person: string) => new Set(rows(title, person).map(numbers)).size;
+    expect(different('OTHER MIXES', '80%')).toBe(3);
+    expect(different('OTHER WAYS', 'rusher')).toBe(3);
+    expect(different('THE SHORTER TARGET TIME', '97%')).toBe(2);
+    expect(rows('THE SHORTER TARGET TIME', '97%')[1]).toMatch(/takes all.* 0\.\d\d/);
+    expect(different('AFTER A PLACEMENT TEST', '80%')).toBe(2);
+    expect(different('SLOW BUT RIGHT', '90%')).toBe(4);
+  });
+
+  it('refuses an extra word and an option that does not exist, in one line', () => {
+    const errorOf = (...args: string[]) => spawnSync('node', ['scripts/simulate.mjs', ...args], { encoding: 'utf8' });
+    const extra = errorOf('training', 'climb-add-sub');
+    expect(extra).toMatchObject({ status: 1, stdout: '' });
+    expect(extra.stderr.trim()).toBe('Only one scenario at a time: climb-add-sub is left over');
+    const unknown = errorOf('--person', '3');
+    expect(unknown.status).toBe(1);
+    expect(unknown.stderr).toMatch(/^Unknown option '--person'/);
+    expect(unknown.stderr.trim().split('\n')).toHaveLength(1);
   });
 
   it('refuses in one kind of run the options of the other', () => {

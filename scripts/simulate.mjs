@@ -22,16 +22,25 @@ async function load(path) {
   return module;
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    runs: { type: 'string' },
-    people: { type: 'string' },
-    weeks: { type: 'string' },
-    seed: { type: 'string', default: 'simulate' },
-  },
-});
-const [id = 'climb-add-sub'] = positionals;
+function readArguments() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        runs: { type: 'string' },
+        people: { type: 'string' },
+        weeks: { type: 'string' },
+        seed: { type: 'string', default: 'simulate' },
+      },
+    });
+  } catch (error) {
+    return fail(error.message);
+  }
+}
+
+const { values, positionals } = readArguments();
+const [id = 'climb-add-sub', ...extra] = positionals;
+if (extra.length > 0) fail(`Only one scenario at a time: ${extra.join(' ')} is left over`);
 
 /** The number of an option, which only one kind of run takes. */
 function count(name, standard, digits) {

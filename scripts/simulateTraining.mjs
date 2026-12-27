@@ -4,13 +4,24 @@ import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 
 /** Copies of the scenario in memory, to compare. None of them is a file. */
-const variants = {
+export const variants = {
   'as it is': {},
-  'mix 6, 3, 1': { mix: { weakPoint: 6, recentMistakes: 3, warmUp: 1 } },
+  'mix 7, 2, 1': { mix: { weakPoint: 7, recentMistakes: 2, warmUp: 1 } },
   'mix 5, 4, 1': { mix: { weakPoint: 5, recentMistakes: 4, warmUp: 1 } },
   'last 30': { mastery: { window: 30, up: { hitsInTime: 27 }, down: { hitsBelow: 21 } } },
   'falls below 12': { mastery: { down: { hitsBelow: 12 } } },
-  'offers 5% less': { mastery: { mastered: { targetTimeCut: 0.05 } } },
+};
+
+/** The files, with one variant in place of the scenario. */
+export function filesWith(files, id, variant) {
+  return files.map((file) => (file.id === id ? merge(file, variants[variant]) : file));
+}
+
+/** What a level passed in the placement test gets as its target time. */
+const testTimes = {
+  spec: '90% of own time',
+  atLeastReference: 'same, not under reference',
+  reference: 'reference time',
 };
 
 /** Returns the report. `files` has the content of every scenario file. */
@@ -21,36 +32,36 @@ export async function simulateTrainings({ load, files, scenario, people, weeks, 
   const [at80, at90, at97] = [0.8, 0.9, 0.97].map((accuracy) => fixedTrainee(accuracy));
 
   const jobs = [];
-  const job = (trainee, variant = 'as it is', acceptsOffers = false) => {
-    const same = jobs.findIndex((other) => other.trainee === trainee && other.variant === variant && other.acceptsOffers === acceptsOffers);
-    return same === -1 ? jobs.push({ trainee, variant, acceptsOffers }) - 1 : same;
+  const job = (trainee, { variant = 'as it is', ...options } = {}) => {
+    const key = JSON.stringify([trainee, variant, options]);
+    const same = jobs.findIndex((other) => other.key === key);
+    return same === -1 ? jobs.push({ key, trainee, variant, options }) - 1 : same;
   };
-  const jobsOf = (list, names) => list.flatMap((trainee) => names.map((variant) => job(trainee, variant)));
+  const jobsOf = (list, names) => list.flatMap((trainee) => names.map((variant) => job(trainee, { variant })));
 
   const everyone = jobsOf(Object.values(trainees), ['as it is']);
   const fixed = jobsOf([at80, at90, at97], ['as it is']);
   const slower = [0.7, 0.8, 0.9, 1].map((pace) => job(pace === 0.7 ? at90 : fixedTrainee(0.9, pace)));
-  const offers = [guesser, rusher, steady, careful, learner, skipper, at80, at90].flatMap((trainee) => [
-    job(trainee),
-    job(trainee, 'as it is', true),
-    job(trainee, 'offers 5% less', true),
-  ]);
-  const mixes = jobsOf([at80, at90, steady, learner], ['as it is', 'mix 6, 3, 1', 'mix 5, 4, 1']);
+  const offers = [steady, learner, at80, at90, at97].flatMap((trainee) => [job(trainee), job(trainee, { acceptsOffers: true })]);
+  const placed = [guesser, rusher, steady, careful, learner, skipper, at80, at90].flatMap((trainee) =>
+    Object.keys(testTimes).map((times) => job(trainee, { acceptsOffers: true, testTimes: times })),
+  );
+  const mixes = jobsOf([at80, at90, steady, learner], ['as it is', 'mix 7, 2, 1', 'mix 5, 4, 1']);
   const moves = jobsOf([guesser, rusher, steady, learner, at80], ['as it is', 'last 30', 'falls below 12']);
 
-  const changed = (variant) => files.map((file) => (file.id === scenario.id ? merge(file, variants[variant]) : file));
   const results = await runAll(
-    jobs.map(({ trainee, variant, acceptsOffers }) => ({
-      files: changed(variant),
+    jobs.map(({ trainee, variant, options }) => ({
+      files: filesWith(files, scenario.id, variant),
       id: scenario.id,
       trainee,
-      options: { people, weeks, seed, acceptsOffers },
+      options: { people, weeks, seed, ...options },
     })),
   );
   const rowsOf = (list, cells) => list.map((i) => cells(results[i], jobs[i]));
 
   const checks = checkTraining({
     learner: results[job(learner)],
+    improving: [learner, skipper].map((trainee) => results[job(trainee)]),
     guesser: results[job(guesser)],
     everyone: [...everyone, ...fixed].map((i) => results[i]),
   });
@@ -76,14 +87,15 @@ The "80% at 0.70" kind hits 80% in every level, takes 0.70 of the reference time
 
 WHERE THEY GET, taking no shorter target time.
 ${table(
-  ['person', 'accuracy', 'last level', 'highest', 'swings a week', 'go around', 'questions'],
+  ['person', 'accuracy', 'last level', 'highest', 'swings', 'levels', 'go around', 'questions'],
   rowsOf([...everyone, ...fixed], (r) => [
     r.name, percent1(r.accuracy), spread(r.finalLevel), spread(r.highestLevel),
-    r.swingsPerWeek.toFixed(1), percent(r.goingAround), r.questionsPerSession.toFixed(0),
+    r.swingsPerThousand.toFixed(1), spread(r.levelRange), percent(r.goingAround), r.questionsPerSession.toFixed(0),
   ]),
 )}
-A swing is falling a level and rising again, in the second half of the weeks. Who goes around has at
-least one a week and ends at most one level above where that half began.
+A swing is falling a level and rising again, counted for each 1000 questions of the second half of the
+weeks. "levels" is how many the person was in during that half. Who goes around has at least 2 swings in
+1000 and ends at most one level above where that half began, and was never in the last level.
 
 THE REVIEWS left after each session, and the parts of the session.
 ${table(
@@ -106,15 +118,24 @@ ${table(
   ]),
 )}
 
-THE SHORTER TARGET TIME, taken every time or never.
+THE SHORTER TARGET TIME, which only the last level offers, taken every time or never.
 ${table(
   ['person', 'offers', 'last level', 'highest', 'target / reference', 'stuck'],
-  rowsOf(offers, (r, { variant, acceptsOffers }) => [
-    r.name, !acceptsOffers ? 'takes none' : variant === 'as it is' ? 'takes all, 10%' : 'takes all, 5%',
+  rowsOf(offers, (r, { options }) => [
+    r.name, options.acceptsOffers ? 'takes all' : 'takes none',
     spread(r.finalLevel), spread(r.highestLevel), spread(r.targetShare, fixed2), percent(r.stuck),
   ]),
 )}
 Who is stuck ends below a level already reached, and did not rise in the last two weeks.
+
+AFTER A PLACEMENT TEST, with three ways to give a target time to the levels passed.
+${table(
+  ['person', 'target from the test', 'last level', 'highest', 'target / reference', 'stuck'],
+  rowsOf(placed, (r, { options }) => [
+    r.name, testTimes[options.testTimes], spread(r.finalLevel), spread(r.highestLevel), spread(r.targetShare, fixed2), percent(r.stuck),
+  ]),
+)}
+Everyone takes the test from the first level, also the ones with the same chance in every level.
 
 SLOW BUT RIGHT: 90% right, and slower each time.
 ${table(
@@ -124,17 +145,17 @@ ${table(
 
 OTHER MIXES, in a copy of the scenario.
 ${table(
-  ['person', 'rules', 'still due', 'days late when done', 'oldest left', 'of reviews', 'last level'],
+  ['person', 'rules', 'still due', 'last week', 'days late when done', 'oldest left', 'of reviews', 'last level'],
   rowsOf(mixes, (r, { variant }) => [
-    r.name, variant, spread(r.dueAfter), spread(r.lateness), spread(r.oldestLate), percent1(r.askedFromReviews), spread(r.finalLevel),
+    r.name, variant, spread(r.dueAfter), String(r.dueByWeek.at(-1)), spread(r.lateness), spread(r.oldestLate), percent1(r.askedFromReviews), spread(r.finalLevel),
   ]),
 )}
 
 OTHER WAYS TO RISE AND FALL, in a copy of the scenario. "last 30" rises with 27 and falls below 21.
 ${table(
-  ['person', 'rules', 'swings a week', 'go around', 'last level', 'highest', 'still due'],
+  ['person', 'rules', 'swings', 'levels', 'go around', 'last level', 'highest', 'still due'],
   rowsOf(moves, (r, { variant }) => [
-    r.name, variant, r.swingsPerWeek.toFixed(1), percent(r.goingAround), spread(r.finalLevel), spread(r.highestLevel), spread(r.dueAfter),
+    r.name, variant, r.swingsPerThousand.toFixed(1), spread(r.levelRange), percent(r.goingAround), spread(r.finalLevel), spread(r.highestLevel), spread(r.dueAfter),
   ]),
 )}
 
@@ -142,7 +163,7 @@ These people are invented: they compare rules, and do not show that anyone learn
 
 ${verdict(checks.learnerRises)}  who improves ends above the highest level that who guesses ever sees
 ${verdict(checks.guesserStays)}  who guesses ends in the first five levels
-${verdict(checks.nobodyGoesAround)}  at most 1 in 10 of each kind goes around
+${verdict(checks.improvingAdvance)}  nobody who improves goes around
 ${verdict(checks.reviewsKeepUp)}  in 9 of 10 sessions, no review is left more than a week late`;
 }
 
