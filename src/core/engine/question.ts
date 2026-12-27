@@ -19,7 +19,10 @@ export type SkillTag =
   | 'sub_borrow_3d'
   | 'mul_table_2_5'
   | 'mul_table_6_9'
-  | 'mul_table_10_12';
+  | 'mul_table_10_12'
+  | 'mul_2d_1d'
+  | 'mul_near_base_2d'
+  | 'mul_2d_2d';
 
 /** Two numbers and the sign between them. */
 export interface OperationPrompt {

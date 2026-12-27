@@ -167,6 +167,9 @@ describe('the lists of engine version 1', () => {
     ['mul_table_2_5', '8 * 4 = 32, 4 * 7 = 28, 7 * 5 = 35, 8 * 3 = 24'],
     ['mul_table_6_9', '8 * 8 = 64, 9 * 9 = 81, 6 * 9 = 54, 6 * 8 = 48'],
     ['mul_table_10_12', '12 * 9 = 108, 10 * 10 = 100, 10 * 12 = 120, 2 * 11 = 22'],
+    ['mul_2d_1d', '9 * 23 = 207, 6 * 33 = 198, 77 * 2 = 154, 12 * 4 = 48'],
+    ['mul_near_base_2d', '46 * 81 = 3726, 39 * 32 = 1248, 69 * 23 = 1587, 26 * 11 = 286'],
+    ['mul_2d_2d', '19 * 67 = 1273, 32 * 86 = 2752, 34 * 20 = 680, 97 * 82 = 7954'],
   ])('%s starts with %s', (skill, expected) => {
     const signs = { add: '+', subtract: '-', multiply: '*' };
     const shown = take(4, questionList(skill, 'carry-one')).map(
