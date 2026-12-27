@@ -5,12 +5,16 @@ import type { ErrorType } from '../src/core/telemetry/attempt';
 import { gradeAnswer } from '../src/core/validators/gradeAnswer';
 import { sample, sampleAny, type OperationQuestion } from './samples';
 
+const operators = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide' } as const;
+const levelOf = { add: 'add_carry_2d', subtract: 'sub_borrow_2d', multiply: 'mul_2d_1d', divide: 'div_table' } as const;
+
 /** Reads "47 + 38 = 85". The right answer is written out, not computed here. */
 function question(text: string): Question {
   const [left, sign, right, , value] = text.split(' ');
+  const operator = operators[sign as keyof typeof operators];
   return {
-    skillTag: sign === '+' ? 'add_carry_2d' : 'sub_borrow_2d',
-    prompt: { kind: 'operation', operator: sign === '+' ? 'add' : 'subtract', left: Number(left), right: Number(right) },
+    skillTag: levelOf[operator],
+    prompt: { kind: 'operation', operator, left: Number(left), right: Number(right) },
     answerSpec: { kind: 'exact_number', value: Number(value) },
   };
 }
@@ -58,6 +62,54 @@ describe('missed_carry', () => {
   it('needs a carry in that column', () => {
     expect(errorIn('42 + 35 = 77', '67')).not.toBe('missed_carry');
     expect(errorIn('47 + 38 = 85', '65')).not.toBe('missed_carry');
+  });
+});
+
+describe('missed_carry in a product', () => {
+  it.each([
+    // 6 × 4 = 24 and 6 × 3 = 18: the 2 did not go in.
+    ['34 × 6 = 204', '184'],
+    ['6 × 34 = 204', '184'],
+    ['12 × 7 = 84', '74'],
+    ['99 × 9 = 891', '811'],
+  ])('%s, typed %s', (text, typed) => {
+    expect(errorIn(text, typed)).toBe('missed_carry');
+  });
+
+  it.each([
+    ['the units make no carry', '32 × 3 = 96', '86'],
+    // The last product is written whole, so nothing is carried from it.
+    ['the hundreds are not a carry', '34 × 6 = 204', '4'],
+    ['a table is remembered, not worked out in columns', '7 × 8 = 56', '6'],
+    ['two numbers of two digits have more than one method', '34 × 26 = 884', '864'],
+  ])('%s: %s, typed %s', (_reason, text, typed) => {
+    expect(errorIn(text, typed)).not.toBe('missed_carry');
+  });
+});
+
+describe('neighbor_product', () => {
+  it.each([
+    ['7 × 8 = 56', '48'],
+    ['7 × 8 = 56', '64'],
+    ['7 × 8 = 56', '49'],
+    ['7 × 8 = 56', '63'],
+    ['34 × 6 = 204', '210'],
+    // 50 × 27 without taking the 27 away (docs/adr/0014).
+    ['49 × 27 = 1323', '1350'],
+  ])('%s, typed %s', (text, typed) => {
+    expect(errorIn(text, typed)).toBe('neighbor_product');
+  });
+
+  it.each<[string, string, ErrorType]>([
+    ['7 × 8 = 56', '42', 'unknown'],
+    // Both numbers one off.
+    ['7 × 8 = 56', '72', 'unknown'],
+    // The next one in the table, 63 ÷ 7, is already one away.
+    ['56 ÷ 7 = 8', '9', 'off_by_one'],
+    ['56 ÷ 7 = 8', '15', 'unknown'],
+    ['7 + 8 = 15', '22', 'unknown'],
+  ])('%s, typed %s: %s', (text, typed, expected) => {
+    expect(errorIn(text, typed)).toBe(expected);
   });
 });
 
@@ -130,6 +182,15 @@ describe('when two types fit, the one that explains the calculation wins', () =>
   // Units: 9, unpaid. Tens: 4 - 0 instead of 0 - 4. The digits are also those of 459.
   it('500 - 41 = 459, typed 549: missed_borrow, not swapped_digits', () => {
     expect(errorIn('500 - 41 = 459', '549')).toBe('missed_borrow');
+  });
+
+  // docs/adr/0017
+  it.each<[string, string, ErrorType, ErrorType]>([
+    ['12 × 7 = 84', '74', 'missed_carry', 'off_by_ten'],
+    ['10 × 7 = 70', '80', 'neighbor_product', 'off_by_ten'],
+    ['9 × 5 = 45', '54', 'neighbor_product', 'swapped_digits'],
+  ])('%s, typed %s: %s, not %s', (text, typed, expected) => {
+    expect(errorIn(text, typed)).toBe(expected);
   });
 });
 
@@ -209,11 +270,42 @@ describe('over the questions of every level', () => {
     }
   });
 
-  it.each([...levels('mul'), ...levels('div')])('%s: no answer misses a carry or a borrow of a sum or a subtraction', (skill) => {
+  /** The only products with a carry: two digits by one. */
+  const carryingProducts: SkillTag[] = ['mul_table_10_12', 'mul_2d_1d'];
+  const others = [...levels('mul'), ...levels('div')].filter((skill) => !carryingProducts.includes(skill));
+
+  it.each(others)('%s: no answer misses a carry or a borrow', (skill) => {
     for (const drawn of sample(skill).slice(0, 100)) {
       const types = typesOf(drawn, Array.from({ length: 1100 }, (_, answer) => answer));
       expect(types).not.toContain('missed_carry');
       expect(types).not.toContain('missed_borrow');
+    }
+  });
+
+  it.each(levels('mul'))('%s: the types of a product are exactly these answers', (skill) => {
+    const mistaken: string[] = [];
+    for (const drawn of sample(skill).slice(0, 50)) {
+      const { left, right } = drawn.prompt;
+      const { value } = drawn.answerSpec;
+      const neighbors = [(left - 1) * right, (left + 1) * right, left * (right - 1), left * (right + 1)];
+      const [digit, other] = left < right ? [left, right] : [right, left];
+      // 34 × 6 without the 20 of 24.
+      const carried = Math.floor(((other % 10) * digit) / 10) * 10;
+      const forgotten = digit < 10 && other >= 10 && carried > 0 ? value - carried : null;
+      for (let answer = 0; answer <= value + 200; answer += 1) {
+        const type = gradeAnswer(drawn, String(answer))?.errorType;
+        const expected = answer === forgotten ? 'missed_carry' : neighbors.includes(answer) ? 'neighbor_product' : 'other';
+        const found = type === 'missed_carry' || type === 'neighbor_product' ? type : 'other';
+        if (found !== expected || type === 'missed_borrow') mistaken.push(`${left} × ${right} typed ${answer}: ${type}`);
+      }
+    }
+    expect(mistaken).toEqual([]);
+  });
+
+  it.each(skillTags.filter((skill) => !skill.startsWith('mul_')))('%s: no answer is a neighbor product', (skill) => {
+    for (const drawn of sampleAny(skill).slice(0, 100)) {
+      const types = typesOf(drawn, Array.from({ length: 1100 }, (_, answer) => answer));
+      expect(types).not.toContain('neighbor_product');
     }
   });
 

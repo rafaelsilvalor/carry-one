@@ -3,6 +3,7 @@ import type { SkillTag } from '../engine/question';
 export type ErrorType =
   | 'missed_carry'
   | 'missed_borrow'
+  | 'neighbor_product'
   | 'off_by_one'
   | 'off_by_ten'
   | 'swapped_digits'

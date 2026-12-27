@@ -1,4 +1,4 @@
-import type { Question } from '../engine/question';
+import type { OperationPrompt, Question } from '../engine/question';
 import type { ErrorType } from '../telemetry/attempt';
 
 interface Mistake {
@@ -7,14 +7,17 @@ interface Mistake {
 }
 
 /**
- * The first that fits wins, so the order is the priority (docs/adr/0007): what explains the
+ * The first that fits wins, so the order is the priority (docs/adr/0007 and 0017): what explains the
  * calculation comes before what only measures the distance.
  */
 const recognizers: [ErrorType, (mistake: Mistake) => boolean][] = [
   ['missed_carry', ({ question: { prompt }, typed }) =>
-    prompt.kind === 'operation' && prompt.operator === 'add' && sumsWithCarries(prompt.left, prompt.right).includes(typed)],
+    prompt.kind === 'operation' && resultsWithCarries(prompt).includes(typed)],
   ['missed_borrow', ({ question: { prompt }, typed }) =>
     prompt.kind === 'operation' && prompt.operator === 'subtract' && differencesWithBorrows(prompt.left, prompt.right).includes(typed)],
+  ['neighbor_product', ({ question: { prompt, answerSpec }, typed }) =>
+    prompt.kind === 'operation' && prompt.operator === 'multiply' &&
+    [prompt.left, prompt.right].includes(Math.abs(typed - answerSpec.value))],
   ['swapped_digits', ({ question, typed }) => swaps(question.answerSpec.value).includes(String(typed))],
   ['off_by_one', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 1],
   ['off_by_ten', ({ question, typed }) => Math.abs(typed - question.answerSpec.value) === 10],
@@ -28,6 +31,14 @@ export function findErrorType(question: Question, typed: string): ErrorType {
   return recognizers.find(([, fits]) => fits(mistake))?.[0] ?? 'unknown';
 }
 
+function resultsWithCarries({ operator, left, right }: OperationPrompt): number[] {
+  if (operator === 'add') return sumsWithCarries(left, right);
+  if (operator !== 'multiply') return [];
+  // Two numbers of two digits have more than one method, so a carry says little (docs/adr/0017).
+  const [digit, number] = left < right ? [left, right] : [right, left];
+  return digit < 10 ? productsWithCarries(number, digit) : [];
+}
+
 /** Every total of a sum when each carry may be taken or forgotten. The right one is among them. */
 function sumsWithCarries(left: number, right: number, carried = 0): number[] {
   if (left === 0 && right === 0) return [carried];
@@ -35,6 +46,18 @@ function sumsWithCarries(left: number, right: number, carried = 0): number[] {
   const next = (carry: number) =>
     sumsWithCarries(Math.floor(left / 10), Math.floor(right / 10), carry).map((rest) => rest * 10 + (column % 10));
   return column < 10 ? next(0) : [...next(1), ...next(0)];
+}
+
+/**
+ * As above, for a number times one digit. The last product is written whole: in 34 × 6 only the 2 of
+ * 24 can be forgotten.
+ */
+function productsWithCarries(number: number, digit: number, carried = 0): number[] {
+  const column = (number % 10) * digit + carried;
+  if (number < 10) return [column];
+  const next = (carry: number) =>
+    productsWithCarries(Math.floor(number / 10), digit, carry).map((rest) => rest * 10 + (column % 10));
+  return column < 10 ? next(0) : [...next(Math.floor(column / 10)), ...next(0)];
 }
 
 /**
