@@ -11,6 +11,9 @@ export class Game {
   readonly result: Locator;
   /** The one action of the start and of the result. */
   readonly playButton: Locator;
+  /** The rows of the climbs on the start. */
+  readonly climbs: Locator;
+  /** The record of the chosen climb. */
   readonly record: Locator;
   readonly report: Locator;
   /** How the run compares with the record, on the result. */
@@ -25,7 +28,8 @@ export class Game {
     this.run = page.locator('.run');
     this.result = page.locator('.result');
     this.playButton = page.locator('.play');
-    this.record = page.locator('.start-record');
+    this.climbs = page.locator('.climb');
+    this.record = this.climbs.filter({ has: page.locator(':checked') }).locator('.start-record');
     this.report = page.locator('.start-report');
     this.standing = page.locator('.result-record');
   }
@@ -73,6 +77,23 @@ export class Game {
       if ((await place.count()) === 0) await this.wait(100);
       expect(await place.count()).toBe(1);
     }).toPass({ intervals: [0], timeout: 10_000 });
+  }
+
+  /** The radio button of a climb, by the name in its file. */
+  climb({ name }: { name: { en: string; 'pt-BR': string } }): Locator {
+    const inLanguage = this.texts.locale === 'pt-BR' ? name['pt-BR'] : name.en;
+    return this.page.getByRole('radio', { name: inLanguage, exact: true });
+  }
+
+  /** Chooses the next climb from the action, as the person can: one tap, or two keys and back. */
+  async chooseNextClimb(): Promise<void> {
+    if (this.input === 'touch') {
+      await this.climbs.filter({ has: this.page.locator(':checked') }).locator('+ .climb').tap();
+      return;
+    }
+    await this.playButton.focus();
+    await this.page.keyboard.press('Shift+Tab');
+    await this.page.keyboard.press('ArrowDown');
   }
 
   button(key: Parameters<Translator['text']>[0]): Locator {

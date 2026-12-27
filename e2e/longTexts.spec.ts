@@ -23,6 +23,15 @@ for (const viewport of [
       });
     });
 
+    test('shows the start whole with texts 40% longer and letters twice as large', async ({ page }) => {
+      const game = new Game(page, longTexts);
+      await game.openWithHeldClock('?pseudo');
+      await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+      expect(await brokenTexts(page)).toEqual([]);
+      await game.chooseNextClimb();
+      expect(await brokenTexts(page)).toEqual([]);
+    });
+
     test('shows the longest chain whole, also after a mistake and in the result', async ({ page }) => {
       // No scenario has chains yet.
       const rungs = scenario.rungs.map((rung) => ({ ...rung, skills: ['chain_3step'] }));
