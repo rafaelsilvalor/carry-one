@@ -87,14 +87,7 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
         <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
           {text('app.name')}
         </h1>
-        <ClimbPicker
-          climbs={climbs}
-          chosen={chosen}
-          records={read !== null && 'records' in read ? read.records : null}
-          onChoose={onChoose}
-          // A real click, so an early press is ignored here too.
-          onEnter={() => playButton.current?.click()}
-        />
+        {/* Before the list, or the action would cover it on a small phone. */}
         {read !== null && 'failure' in read ? (
           <div className="problem" role="alert">
             <p className="prose">
@@ -105,6 +98,14 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
             </button>
           </div>
         ) : null}
+        <ClimbPicker
+          climbs={climbs}
+          chosen={chosen}
+          records={read !== null && 'records' in read ? read.records : null}
+          onChoose={onChoose}
+          // A real click, so an early press is ignored here too.
+          onEnter={() => playButton.current?.click()}
+        />
         <p className="prose start-report" role="status">
           <Texts texts={report} />
         </p>

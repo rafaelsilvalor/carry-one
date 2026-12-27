@@ -124,6 +124,22 @@ test('climbs every area to the top', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
 
+  test('says at once, over the list, that the records cannot be read, and still lets choose', async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Blocked', 'SecurityError');
+      };
+    });
+    const game = new Game(page, undefined, 'touch');
+    await page.goto('');
+    const problem = page.getByRole('alert');
+    await expect(problem).toContainText(game.texts.text('start.recordFailed'));
+    const bottom = await problem.evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThan((await game.playButton.boundingBox())?.y ?? 0);
+    await game.chooseNextClimb();
+    await expect(game.climb(allAreas)).toBeChecked();
+  });
+
   test('chooses by touch anywhere on the row, and plays that climb', async ({ page }) => {
     const game = new Game(page, undefined, 'touch');
     await game.open();
