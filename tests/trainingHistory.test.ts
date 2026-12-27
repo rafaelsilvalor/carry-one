@@ -6,10 +6,12 @@ import { leaveTraining, type Training } from '../src/core/engine/training';
 import { progressFrom, type PastPlacement, type PastRun, type PastTraining } from '../src/core/engine/trainingHistory';
 import { acceptOffer, startOfTrack, type TargetTimeOffer, type TrainingProgress } from '../src/core/engine/trainingProgress';
 import { seeds } from './samples';
-import { at, giveMany, luck, playing, scenario, start, today, track } from './trainings';
+import { at, give, giveMany, luck, playing, scenario, start, today, track } from './trainings';
 
 const nobody = startOfTrack(scenario);
 const [first, second, third] = track as [SkillTag, SkillTag, SkillTag, ...SkillTag[]];
+/** Close to the end of the track, the only place with offers. */
+const nearEnd = at(track.at(-2) as SkillTag);
 const from = (runs: readonly PastRun[], offers: readonly TargetTimeOffer[] = []) => progressFrom(scenario, { runs, offers });
 /** The order of these lists means nothing. */
 const sorted = ({ mastered, ...others }: TrainingProgress) => ({ ...others, mastered: mastered.toSorted() });
@@ -64,10 +66,15 @@ function shuffled<T>(items: readonly T[], seed: string): T[] {
 
 describe('on one device', () => {
   it('is exactly the progress that the person had, session after session', () => {
-    for (const seed of seeds.slice(0, 60)) {
-      const { runs, offers, progress } = trainOn(seed, 8, nobody, clockFrom(today, seed));
-      expect(sorted(from(shuffled(runs, seed), offers)), seed).toEqual(sorted(progress));
+    let taken = 0;
+    for (const begin of [nobody, nearEnd]) {
+      for (const seed of seeds.slice(0, 60)) {
+        const { runs, offers, progress } = trainOn(seed, 8, begin, clockFrom(today, seed));
+        expect(sorted(from(shuffled(runs, seed), offers)), seed).toEqual(sorted(progress));
+        taken += offers.length;
+      }
     }
+    expect(taken).toBeGreaterThan(20);
   });
 
   it('is the start of the track before any training', () => {
@@ -159,6 +166,40 @@ describe('two devices', () => {
     expect(from([past(computer, 1), past(phone, 2)]).mastered).toEqual([]);
   });
 
+  // A level on the way up has no offer to say it was measured.
+  it('believe the last measure of a level that the person then left', () => {
+    const both = at(second, { mastered: [second] });
+    const phone = giveMany(start(both, { seed: 'phone' }), 40, ({ answers }) => answers.length % 4 !== 0);
+    const computer = giveMany(start(both, { seed: 'computer' }), 40);
+    expect(phone.progress).toMatchObject({ level: second, mastered: [] });
+    expect(computer.moves[0]).toMatchObject({ from: second });
+    expect(leaveTraining(computer).result.offers).toEqual([]);
+    expect(from([past(phone, 1), past(computer, 2)]).mastered).toContain(second);
+    expect(from([past(computer, 1), past(phone, 2)]).mastered).not.toContain(second);
+  });
+
+  it('believe a last level mastered in a time too short to offer less', () => {
+    const last = track.at(-1) as SkillTag;
+    const both = at(last, { mastered: [last], targetTimes: { [last]: 100 } });
+    const phone = giveMany(start(both, { seed: 'phone' }), 40, () => false);
+    const quick = Array.from({ length: 20 }, () => ({ isCorrect: true, latencyMs: 90 }));
+    let computer: Training = start({ ...both, counting: quick }, { seed: 'computer' });
+    for (let i = 0; i < 5; i += 1) computer = give(computer, true, { latencyMs: 90 });
+    expect(leaveTraining(computer).result.offers).toEqual([]);
+    expect(from([past(phone, 1), past(computer, 2)]).mastered).toContain(last);
+    // Without an answer in the level, a full count is only what came from before.
+    const idle: PastTraining = { ...past(computer, 2), answers: [] };
+    expect(from([past(phone, 1), idle]).mastered).not.toContain(last);
+  });
+
+  it('read the offers of any level that training@1 made', () => {
+    const run = giveMany(start(at(third, { mastered: [first] }), { seed: 'old' }), 3);
+    const lost = giveMany(start(at(first, { mastered: [first] }), { seed: 'lost' }), 40, () => false);
+    const old: PastTraining = { ...past(run, 2), offers: [{ level: first, targetTime: 2700 }] };
+    const accepted = [{ level: first, targetTime: 2700 }];
+    expect(from([past(lost, 1), old], accepted)).toMatchObject({ mastered: [first], targetTimes: { [first]: 2700 } });
+  });
+
   it('add up their answers in the same level', () => {
     const one = giveMany(start(nobody, { seed: 'one' }), 6);
     const two = giveMany(start(nobody, { seed: 'two' }), 7, () => false);
@@ -189,13 +230,15 @@ describe('two devices', () => {
 
   it('lose no level and nothing mastered, whatever each one did', () => {
     let apart = 0;
-    for (const seed of seeds.slice(0, 80)) {
-      const common = trainOn(`${seed}-common`, 2, nobody, clockFrom(today, seed));
+    let taken = 0;
+    for (const [i, seed] of seeds.slice(0, 160).entries()) {
+      const common = trainOn(`${seed}-common`, 2, i < 80 ? nobody : nearEnd, clockFrom(today, seed));
       const [a, b] = ['a', 'b'].map((name) => trainOn(`${seed}-${name}`, 5, common.progress, clockFrom(today + 20, `${seed}-${name}`)));
       if (a === undefined || b === undefined) throw new Error('Two devices');
       const runs = [common, a, b].flatMap((device) => device.runs);
       const offers = [common, a, b].flatMap((device) => device.offers);
       const joined = from(runs, offers);
+      taken += offers.length;
       const places = [a, b].map(({ progress }) => track.indexOf(progress.level));
       if (places[0] !== places[1]) apart += 1;
       const trainings = [...a.runs, ...b.runs].filter((run) => run.kind === 'training');
@@ -208,6 +251,7 @@ describe('two devices', () => {
       expect(from(shuffled(runs, seed), shuffled(offers, seed)), seed).toEqual(joined);
     }
     expect(apart).toBeGreaterThan(20);
+    expect(taken).toBeGreaterThan(20);
   });
 });
 

@@ -20,6 +20,8 @@ import { at, giveMany, luck, scenario, start, today, track } from './trainings';
 const climbs = load([climbAddSub]);
 const nobody = startOfTrack(scenario);
 const [first, second, third] = track as [SkillTag, SkillTag, SkillTag, ...SkillTag[]];
+/** Close to the end of the track, the only place with offers. */
+const nearEnd = at(track.at(-2) as SkillTag);
 const { version, fingerprint } = scenario;
 
 beforeEach(newDevice);
@@ -91,9 +93,45 @@ describe('the progress of the Training', () => {
     }
     expect(progress.mastered.length).toBeGreaterThan(1);
     expect(progress.mastered).not.toContain(progress.level);
-    expect(Object.keys(progress.targetTimes).length).toBeGreaterThan(1);
+    expect(progress.targetTimes).toEqual({ [first]: 1800 });
     expect(progress.reviews.queue.length).toBeGreaterThan(0);
     expect(await readProgress(scenario)).toMatchObject({ hasStarted: true, unreadable: 0 });
+  });
+
+  it('comes back with every shorter time taken in the last level', async () => {
+    const last = track.at(-1) as SkillTag;
+    let progress = nearEnd;
+    for (let i = 0; i < 4; i += 1) {
+      const run = giveMany(start(progress, { seed: `run-${i}`, today: today + i }), 60);
+      await saveTraining(run, 100 + i);
+      const [offer] = leaveTraining(run).result.offers;
+      if (offer === undefined) throw new Error('No offer');
+      await saveOffer(run, offer);
+      progress = acceptOffer(run.progress, offer);
+      expect({ ...(await known()), mastered: [] }).toEqual({ ...progress, mastered: [] });
+      expect(new Set((await known()).mastered)).toEqual(new Set(progress.mastered));
+    }
+    // 25 s, and 10% less four times.
+    expect(progress).toMatchObject({ level: last, targetTimes: { [last]: 16_403 } });
+  });
+
+  it('comes from the runs of training@1 too, with the offers of any level', async () => {
+    const run = giveMany(start(at(first, { mastered: [first] }), { seed: 'old' }), 30);
+    const entry = trainingEntry(run, 1) as StoredTrainingRun;
+    const offers = [{ level: first, targetTime: 2700 }];
+    const old = { ...entry, result: { ...entry.result, scenario: { ...entry.result.scenario, version: 1, fingerprint: '78e1e7f20cd4dfe0' }, offers } };
+    const file = { schema: 3, runs: [], training: [old, offerEntry(run, { level: first, targetTime: 2700 })] };
+    expect(await importRuns(JSON.stringify(file))).toMatchObject({ ok: true, added: 1 });
+    expect(await known()).toMatchObject({ level: run.progress.level, mastered: run.progress.mastered, targetTimes: { [first]: 2700 } });
+    expect(await exported()).toContain('78e1e7f20cd4dfe0');
+  });
+
+  it('takes from the test a time longer than the reference one', async () => {
+    await savePlacement(test('test', second, { [first]: 4200 }));
+    const file = await exported();
+    newDevice();
+    await importRuns(file);
+    expect(await known()).toMatchObject({ level: second, targetTimes: { [first]: 4200 } });
   });
 
   it('keeps a firm level firm', async () => {
@@ -213,7 +251,7 @@ describe('exporting and importing', () => {
         newDevice();
         for (let i = 0; i < 3; i += 1) {
           const seed = `${round}-${device}-${i}`;
-          let run: Training = start(await known(), { seed, today: today + i });
+          let run: Training = start(i === 0 && round % 2 === 1 ? nearEnd : await known(), { seed, today: today + i });
           run = giveMany(run, random.int(1, 30), luck(85, seed));
           // An export in the middle has the shorter run.
           const endedAt = random.int(1, 50);
@@ -335,14 +373,15 @@ describe('a clock that goes back or ahead', () => {
       newDevice();
       const random = createRandom(`clock:${person}`);
       let now = 1_800_000_000_000;
-      let live = nobody;
+      let live = person % 2 === 0 ? nobody : nearEnd;
       for (let i = 0; i < 10; i += 1) {
         const seed = `${person}-${i}`;
         const jump = random.pick([1, 1, 1, -1, -3, 365, -365, 0]) * 86_400_000;
         if (jump < 0) back += 1;
         now += jump;
         const day = calendarDay(new Date(now));
-        if (random.int(1, 4) === 1) {
+        // Without a Training, nothing says that the person is near the end.
+        if (random.int(1, 4) === 1 && (i > 0 || live === nobody)) {
           const climb = climbOf(seed, now, day);
           await saveRun(climb);
           for (const { attempt } of climb.answers) {

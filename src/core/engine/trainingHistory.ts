@@ -70,13 +70,26 @@ export function progressFrom(rules: TrainingRules, { runs, offers }: TrainingHis
     // Only what the run found out: the device may not have known what another one did.
     for (const level of run.before.mastered) if (!run.after.mastered.includes(level)) mastered.delete(level);
     for (const level of run.after.mastered) if (!run.before.mastered.includes(level)) mastered.add(level);
-    for (const { level } of run.offers) mastered.add(level);
+    for (const level of measuredMastered(rules, run)) mastered.add(level);
   }
   for (const { level, targetTime } of offers) shorten(targetTimes, level, targetTime);
 
   const start = startOfTrack(rules);
   const { index, counting } = place;
   return { level: rules.track[index]?.skill ?? start.level, counting, targetTimes, mastered: [...mastered], reviews };
+}
+
+/**
+ * The levels that the run measured and left mastered, even those that were already so when it started:
+ * another device may have said the opposite in between.
+ */
+function measuredMastered({ mastery }: TrainingRules, { after, moves, answers, offers }: PastTraining): SkillTag[] {
+  const left = moves.filter(({ direction }) => direction === 'up').map(({ from }) => from);
+  // A move empties the count, so a full one was measured here if the run has any answer of the level.
+  const isFull = after.counting.length >= mastery.window && answers.some(({ attempt }) => attempt.skillTag === after.level);
+  const measured = isFull ? [...left, after.level] : left;
+  // Runs of training@1 have offers for any level.
+  return [...measured.filter((level) => after.mastered.includes(level)), ...offers.map(({ level }) => level)];
 }
 
 interface Place {

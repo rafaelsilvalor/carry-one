@@ -28,4 +28,6 @@
 | 80% | 3 | 70,8% | 19,2% | 10% |
 | 80% | 26 | 70% | 20% | 10% |
 
+**Desde o `training@2`:** a mistura é `6, 3, 1` (ADR 0021). O sorteio é o mesmo, e os números acima são do `training@1`.
+
 **Quando rever:** se o Treino passar a valer recorde, ou se as runs de verdade mostrarem que o erro volta cedo demais para ajudar.
