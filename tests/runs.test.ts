@@ -180,6 +180,17 @@ describe('exporting and importing', () => {
     expect(await importRuns(fileWith(withValue(stored, [...prompt, ...path], value)))).toMatchObject({ ok: false });
   });
 
+  // An older version called 80 in 10 × 7 off_by_ten. The file keeps what was said then.
+  it('keeps the error types of a file from before products had their own', async () => {
+    const multiplying = load([withValue(climbAddSub, ['rungs', 0, 'skills'], ['mul_table_10_12'])]);
+    const { result, answers } = ended(play(multiplying, 'ana', () => false));
+    const before = ['missed_carry', 'missed_borrow', 'off_by_one', 'off_by_ten', 'swapped_digits', 'unknown'];
+    const runs = before.map((errorType, i) =>
+      withValue({ id: `run-${i}`, endedAt: i, result, answers }, ['answers', 0, 'attempt', 'errorType'], errorType));
+    expect(await importRuns(fileWith(...runs))).toEqual({ ok: true, added: 6, unchanged: 0, conflicting: [] });
+    expect(JSON.parse(await exported())).toEqual({ schema: 1, runs });
+  });
+
   it('joins two devices', async () => {
     await save(runOf('a', 2), runOf('b', 9));
     const file = await exported();

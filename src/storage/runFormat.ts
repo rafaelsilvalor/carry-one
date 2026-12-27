@@ -15,7 +15,17 @@ const answered = {
   typed: z.string(),
   inputSource: z.enum(['physical_keyboard', 'on_screen_keypad']),
 };
-const errorType = z.enum(['missed_carry', 'missed_borrow', 'off_by_one', 'off_by_ten', 'swapped_digits', 'unknown']);
+const errorType = z.enum([
+  'missed_carry',
+  'missed_borrow',
+  'neighbor_product',
+  'missed_step',
+  'flipped_sign',
+  'off_by_one',
+  'off_by_ten',
+  'swapped_digits',
+  'unknown',
+]);
 
 const operation = z.strictObject({
   kind: z.literal('operation'),

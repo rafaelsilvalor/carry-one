@@ -27,3 +27,5 @@ O que cada um dos dois primeiros aceita:
 O custo: quem errou por 10 por outro motivo em 47 + 38 também recebe `missed_carry`. A resposta sozinha não mostra a diferença.
 
 **Quando rever:** se o treino mostrar muitos `missed_carry` ou `missed_borrow` em quem já domina esses níveis, ou se entrar uma área nova, como a tabuada.
+
+A tabuada, a multiplicação, a divisão e as sequências entraram depois, no [ADR 0017](0017-a-slip-gets-a-type-when-few-causes-fit.md). A ordem completa está lá.

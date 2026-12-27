@@ -1,22 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import type { Question, SkillTag } from '../src/core/engine/question';
+import type { ChainStep, Question, SkillTag } from '../src/core/engine/question';
 import { skillTags } from '../src/core/engine/questionList';
 import type { ErrorType } from '../src/core/telemetry/attempt';
 import { gradeAnswer } from '../src/core/validators/gradeAnswer';
 import { sample, sampleAny, type OperationQuestion } from './samples';
 
+const operators = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide' } as const;
+const levelOf = { add: 'add_carry_2d', subtract: 'sub_borrow_2d', multiply: 'mul_2d_1d', divide: 'div_table' } as const;
+
 /** Reads "47 + 38 = 85". The right answer is written out, not computed here. */
 function question(text: string): Question {
   const [left, sign, right, , value] = text.split(' ');
+  const operator = operators[sign as keyof typeof operators];
   return {
-    skillTag: sign === '+' ? 'add_carry_2d' : 'sub_borrow_2d',
-    prompt: { kind: 'operation', operator: sign === '+' ? 'add' : 'subtract', left: Number(left), right: Number(right) },
+    skillTag: levelOf[operator],
+    prompt: { kind: 'operation', operator, left: Number(left), right: Number(right) },
     answerSpec: { kind: 'exact_number', value: Number(value) },
   };
 }
 
 function errorIn(text: string, typed: string): ErrorType | null | undefined {
   return gradeAnswer(question(text), typed)?.errorType;
+}
+
+/** Reads "8 × 7 - 19 + 6 = 43". */
+function chainQuestion(text: string): Question {
+  const [left, , right, sign2, right2, sign3, right3, , value] = text.split(' ');
+  const step = (sign?: string, number?: string): ChainStep => ({ operator: sign === '+' ? 'add' : 'subtract', right: Number(number) });
+  return {
+    skillTag: 'chain_3step',
+    prompt: {
+      kind: 'chain',
+      first: { kind: 'operation', operator: 'multiply', left: Number(left), right: Number(right) },
+      steps: [step(sign2, right2), step(sign3, right3)],
+    },
+    answerSpec: { kind: 'exact_number', value: Number(value) },
+  };
 }
 
 describe('gradeAnswer', () => {
@@ -58,6 +77,90 @@ describe('missed_carry', () => {
   it('needs a carry in that column', () => {
     expect(errorIn('42 + 35 = 77', '67')).not.toBe('missed_carry');
     expect(errorIn('47 + 38 = 85', '65')).not.toBe('missed_carry');
+  });
+});
+
+describe('missed_carry in a product', () => {
+  it.each([
+    // 6 × 4 = 24 and 6 × 3 = 18: the 2 did not go in.
+    ['34 × 6 = 204', '184'],
+    ['6 × 34 = 204', '184'],
+    ['12 × 7 = 84', '74'],
+    ['99 × 9 = 891', '811'],
+  ])('%s, typed %s', (text, typed) => {
+    expect(errorIn(text, typed)).toBe('missed_carry');
+  });
+
+  it.each([
+    ['the units make no carry', '32 × 3 = 96', '86'],
+    // The last product is written whole, so nothing is carried from it.
+    ['the hundreds are not a carry', '34 × 6 = 204', '4'],
+    ['a table is remembered, not worked out in columns', '7 × 8 = 56', '6'],
+    ['two numbers of two digits have more than one method', '34 × 26 = 884', '864'],
+  ])('%s: %s, typed %s', (_reason, text, typed) => {
+    expect(errorIn(text, typed)).not.toBe('missed_carry');
+  });
+});
+
+describe('neighbor_product', () => {
+  it.each([
+    ['7 × 8 = 56', '48'],
+    ['7 × 8 = 56', '64'],
+    ['7 × 8 = 56', '49'],
+    ['7 × 8 = 56', '63'],
+    ['34 × 6 = 204', '210'],
+    // 50 × 27 without taking the 27 away (docs/adr/0014).
+    ['49 × 27 = 1323', '1350'],
+  ])('%s, typed %s', (text, typed) => {
+    expect(errorIn(text, typed)).toBe('neighbor_product');
+  });
+
+  it.each<[string, string, ErrorType]>([
+    ['7 × 8 = 56', '42', 'unknown'],
+    // Both numbers one off.
+    ['7 × 8 = 56', '72', 'unknown'],
+    // The next one in the table, 63 ÷ 7, is already one away.
+    ['56 ÷ 7 = 8', '9', 'off_by_one'],
+    ['56 ÷ 7 = 8', '15', 'unknown'],
+    ['7 + 8 = 15', '22', 'unknown'],
+  ])('%s, typed %s: %s', (text, typed, expected) => {
+    expect(errorIn(text, typed)).toBe(expected);
+  });
+});
+
+describe('the steps of a chain', () => {
+  it.each<[string, string, ErrorType]>([
+    // Stopped at 37.
+    ['8 × 7 - 19 + 6 = 43', '37', 'missed_step'],
+    // 56 + 6.
+    ['8 × 7 - 19 + 6 = 43', '62', 'missed_step'],
+    // 37 - 6.
+    ['8 × 7 - 19 + 6 = 43', '31', 'flipped_sign'],
+    // 56 + 19 + 6.
+    ['8 × 7 - 19 + 6 = 43', '81', 'flipped_sign'],
+    // Stopped at the product, two steps short.
+    ['8 × 7 - 19 + 6 = 43', '56', 'unknown'],
+    // Both signs flipped.
+    ['8 × 7 - 19 + 6 = 43', '69', 'unknown'],
+    // 48 - 19 + 6: a slip of 8 can come from any of the three operations.
+    ['8 × 7 - 19 + 6 = 43', '35', 'unknown'],
+    ['8 × 7 - 19 + 6 = 43', '33', 'off_by_ten'],
+    // Flipping the first sign passes through 9 - 18 and 6 - 8, below zero.
+    ['3 × 3 + 18 + 57 = 84', '48', 'swapped_digits'],
+    ['2 × 3 + 8 + 90 = 104', '88', 'unknown'],
+  ])('%s, typed %s: %s', (text, typed, expected) => {
+    expect(gradeAnswer(chainQuestion(text), typed)?.errorType).toBe(expected);
+  });
+
+  it.each<[string, string, ErrorType, ErrorType]>([
+    // Without the last 20, or with 10 taken away instead of added.
+    ['8 × 7 + 10 + 20 = 86', '66', 'missed_step', 'flipped_sign'],
+    ['8 × 7 - 19 + 10 = 47', '37', 'missed_step', 'off_by_ten'],
+    ['8 × 7 - 19 + 5 = 42', '32', 'flipped_sign', 'off_by_ten'],
+    ['6 × 6 + 9 + 9 = 54', '45', 'missed_step', 'swapped_digits'],
+    ['3 × 9 + 6 + 9 = 42', '24', 'flipped_sign', 'swapped_digits'],
+  ])('%s, typed %s: %s, not %s', (text, typed, expected) => {
+    expect(gradeAnswer(chainQuestion(text), typed)?.errorType).toBe(expected);
   });
 });
 
@@ -130,6 +233,15 @@ describe('when two types fit, the one that explains the calculation wins', () =>
   // Units: 9, unpaid. Tens: 4 - 0 instead of 0 - 4. The digits are also those of 459.
   it('500 - 41 = 459, typed 549: missed_borrow, not swapped_digits', () => {
     expect(errorIn('500 - 41 = 459', '549')).toBe('missed_borrow');
+  });
+
+  // docs/adr/0017
+  it.each<[string, string, ErrorType, ErrorType]>([
+    ['12 × 7 = 84', '74', 'missed_carry', 'off_by_ten'],
+    ['10 × 7 = 70', '80', 'neighbor_product', 'off_by_ten'],
+    ['9 × 5 = 45', '54', 'neighbor_product', 'swapped_digits'],
+  ])('%s, typed %s: %s, not %s', (text, typed, expected) => {
+    expect(errorIn(text, typed)).toBe(expected);
   });
 });
 
@@ -209,11 +321,70 @@ describe('over the questions of every level', () => {
     }
   });
 
-  it.each([...levels('mul'), ...levels('div')])('%s: no answer misses a carry or a borrow of a sum or a subtraction', (skill) => {
+  /** The only products with a carry: two digits by one. */
+  const carryingProducts: SkillTag[] = ['mul_table_10_12', 'mul_2d_1d'];
+  const others = [...levels('mul'), ...levels('div')].filter((skill) => !carryingProducts.includes(skill));
+
+  it.each(others)('%s: no answer misses a carry or a borrow', (skill) => {
     for (const drawn of sample(skill).slice(0, 100)) {
       const types = typesOf(drawn, Array.from({ length: 1100 }, (_, answer) => answer));
       expect(types).not.toContain('missed_carry');
       expect(types).not.toContain('missed_borrow');
+    }
+  });
+
+  it.each(levels('mul'))('%s: the types of a product are exactly these answers', (skill) => {
+    const mistaken: string[] = [];
+    for (const drawn of sample(skill).slice(0, 50)) {
+      const { left, right } = drawn.prompt;
+      const { value } = drawn.answerSpec;
+      const neighbors = [(left - 1) * right, (left + 1) * right, left * (right - 1), left * (right + 1)];
+      const [digit, other] = left < right ? [left, right] : [right, left];
+      // 34 × 6 without the 20 of 24.
+      const carried = Math.floor(((other % 10) * digit) / 10) * 10;
+      const forgotten = digit < 10 && other >= 10 && carried > 0 ? value - carried : null;
+      for (let answer = 0; answer <= value + 200; answer += 1) {
+        const type = gradeAnswer(drawn, String(answer))?.errorType;
+        const expected = answer === forgotten ? 'missed_carry' : neighbors.includes(answer) ? 'neighbor_product' : 'other';
+        const found = type === 'missed_carry' || type === 'neighbor_product' ? type : 'other';
+        if (found !== expected || type === 'missed_borrow') mistaken.push(`${left} × ${right} typed ${answer}: ${type}`);
+      }
+    }
+    expect(mistaken).toEqual([]);
+  });
+
+  it('chain_3step: the types of a chain are exactly these answers', () => {
+    const mistaken: string[] = [];
+    for (const drawn of sampleAny('chain_3step').slice(0, 200)) {
+      const { prompt } = drawn;
+      if (prompt.kind !== 'chain') throw new Error('Not a chain');
+      // NaN from the moment a total is below zero, where nobody goes on.
+      const solve = (steps: ChainStep[]) =>
+        steps.reduce((total, { operator, right }) => {
+          const next = operator === 'add' ? total + right : total - right;
+          return next < 0 ? NaN : next;
+        }, prompt.first.left * prompt.first.right);
+      const without = prompt.steps.map((_, i) => solve(prompt.steps.filter((_step, j) => j !== i)));
+      const flipped = prompt.steps.map((_, i) =>
+        solve(prompt.steps.map((step, j) => (j === i ? { ...step, operator: step.operator === 'add' ? 'subtract' : 'add' } : step))));
+      for (let answer = 0; answer <= 500; answer += 1) {
+        const type = gradeAnswer(drawn, String(answer))?.errorType;
+        const expected = without.includes(answer) ? 'missed_step' : flipped.includes(answer) ? 'flipped_sign' : 'other';
+        const found = type === 'missed_step' || type === 'flipped_sign' ? type : 'other';
+        if (found !== expected) mistaken.push(`${JSON.stringify(prompt)} typed ${answer}: ${type}`);
+      }
+    }
+    expect(mistaken).toEqual([]);
+  });
+
+  it.each(skillTags)('%s: no answer has a type of another area', (skill) => {
+    const foreign: ErrorType[] = [
+      ...(skill.startsWith('mul_') ? [] : ['neighbor_product' as const]),
+      ...(skill.startsWith('chain_') ? [] : ['missed_step' as const, 'flipped_sign' as const]),
+    ];
+    for (const drawn of sampleAny(skill).slice(0, 50)) {
+      const types = typesOf(drawn, Array.from({ length: 1100 }, (_, answer) => answer));
+      expect(foreign.filter((type) => types.includes(type))).toEqual([]);
     }
   });
 
