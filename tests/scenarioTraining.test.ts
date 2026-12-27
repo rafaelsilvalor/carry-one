@@ -79,12 +79,12 @@ describe('an impossible Training is refused with the field, the value and the li
 
 describe('a scenario that inherits a Training', () => {
   const { schema, version, author, name, description, difficulty } = training;
-  const child = { schema, version, author, name, description, difficulty, id: 'child', extends: 'training@1' };
+  const child = { schema, version, author, name, description, difficulty, id: 'child', extends: 'training@2' };
 
   it('changes only what the file says', () => {
     const scenario = loadAny([training, { ...child, mix: { warmUp: 2 } }], 'child');
     expect(scenario).toMatchObject({ run: 'training', track: training.track });
-    expect(scenario).toHaveProperty('mix', { weakPoint: 7, recentMistakes: 2, warmUp: 2 });
+    expect(scenario).toHaveProperty('mix', { weakPoint: 6, recentMistakes: 3, warmUp: 2 });
   });
 
   // Each file wrote only one of two fields, so the error cannot be in the one it inherited.

@@ -63,7 +63,7 @@ export interface TrainingResult extends RunStats {
   outcome: TrainingOutcome;
   /** The questions depend on the person, so no two runs compare. */
   countsForRecord: false;
-  /** At most one for each level: those measured in this run and still mastered. For `acceptOffer`. */
+  /** At most one, for the last level of the track: measured in this run and still mastered. For `acceptOffer`. */
   offers: readonly TargetTimeOffer[];
 }
 

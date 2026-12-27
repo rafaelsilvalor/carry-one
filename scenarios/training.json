@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "training",
-  "version": 1,
+  "version": 2,
   "author": "Rafael",
   "name": { "pt-BR": "Treino", "en": "Training" },
   "description": {
@@ -11,7 +11,7 @@
   "difficulty": 1,
   "run": "training",
   "durationMs": 600000,
-  "mix": { "weakPoint": 7, "recentMistakes": 2, "warmUp": 1 },
+  "mix": { "weakPoint": 6, "recentMistakes": 3, "warmUp": 1 },
   "track": [
     { "skill": "add_1d", "points": 20, "refMs": 3000 },
     { "skill": "sub_1d", "points": 30, "refMs": 3000 },
