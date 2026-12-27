@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "climb-all-areas",
+  "version": 1,
+  "extends": "climb-add-sub@1",
+  "author": "Rafael",
+  "name": { "pt-BR": "Escalada: todas as áreas", "en": "Climb: every area" },
+  "description": {
+    "pt-BR": "Da soma de um algarismo à multiplicação de dois. Suba até o topo ou até o terceiro erro.",
+    "en": "From one-digit sums to two-digit products. Climb to the top or to your third mistake."
+  },
+  "difficulty": 2,
+  "rungs": [
+    { "skills": ["add_1d", "sub_1d"], "points": 20, "refMs": 3000 },
+    { "skills": ["mul_table_2_5"], "points": 30, "refMs": 3000 },
+    { "skills": ["add_no_carry_2d", "sub_no_borrow_2d"], "points": 40, "refMs": 4500 },
+    { "skills": ["mul_table_6_9", "mul_table_10_12"], "points": 50, "refMs": 4500 },
+    { "skills": ["div_table"], "points": 60, "refMs": 5000 },
+    { "skills": ["add_carry_2d", "sub_borrow_2d"], "points": 70, "refMs": 6500 },
+    { "skills": ["mul_2d_1d", "div_exact_2d_1d"], "points": 90, "refMs": 9000 },
+    { "skills": ["add_carry_3d", "sub_borrow_3d"], "points": 110, "refMs": 10000 },
+    { "skills": ["div_exact_3d_1d"], "points": 140, "refMs": 12000 },
+    { "skills": ["mul_near_base_2d"], "points": 170, "refMs": 15000 },
+    { "skills": ["chain_3step"], "points": 190, "refMs": 15000 },
+    { "skills": ["mul_2d_2d"], "points": 300, "refMs": 25000 }
+  ]
+}
