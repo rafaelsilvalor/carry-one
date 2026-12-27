@@ -17,16 +17,23 @@ const answered = {
 };
 const errorType = z.enum(['missed_carry', 'missed_borrow', 'off_by_one', 'off_by_ten', 'swapped_digits', 'unknown']);
 
+const operation = z.strictObject({
+  kind: z.literal('operation'),
+  operator: z.enum(['add', 'subtract', 'multiply']),
+  left: count,
+  right: count,
+});
+const chain = z.strictObject({
+  kind: z.literal('chain'),
+  first: operation,
+  steps: z.array(z.strictObject({ operator: z.enum(['add', 'subtract']), right: count })).min(1),
+});
+
 const answer = z.strictObject({
   rung: positive,
   question: z.strictObject({
     skillTag,
-    prompt: z.strictObject({
-      kind: z.literal('operation'),
-      operator: z.enum(['add', 'subtract', 'multiply']),
-      left: count,
-      right: count,
-    }),
+    prompt: z.discriminatedUnion('kind', [operation, chain]),
     answerSpec: z.strictObject({ kind: z.literal('exact_number'), value: positive }),
   }),
   points: count,

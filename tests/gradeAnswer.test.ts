@@ -3,7 +3,7 @@ import type { Question, SkillTag } from '../src/core/engine/question';
 import { skillTags } from '../src/core/engine/questionList';
 import type { ErrorType } from '../src/core/telemetry/attempt';
 import { gradeAnswer } from '../src/core/validators/gradeAnswer';
-import { sample } from './samples';
+import { sample, sampleAny, type OperationQuestion } from './samples';
 
 /** Reads "47 + 38 = 85". The right answer is written out, not computed here. */
 function question(text: string): Question {
@@ -146,7 +146,7 @@ describe('over the questions of every level', () => {
   }
 
   it.each(skillTags)('%s: the right answer has no error type, and its neighbours have one', (skill) => {
-    for (const drawn of sample(skill)) {
+    for (const drawn of sampleAny(skill)) {
       const { value } = drawn.answerSpec;
       expect(gradeAnswer(drawn, String(value))).toEqual({ isCorrect: true, errorType: null });
       expect(typesOf(drawn, [value - 1, value + 1])).toEqual(['off_by_one', 'off_by_one']);
@@ -154,7 +154,7 @@ describe('over the questions of every level', () => {
   });
 
   /** Forgetting the carry into a place takes that place from the total, if it still carries there. */
-  function forgottenCarries({ prompt: { left, right } }: Question): number[] {
+  function forgottenCarries({ prompt: { left, right } }: OperationQuestion): number[] {
     let totals = [left + right];
     for (const place of places) {
       const carriesInto = (total: number) => (left % place) + (right % place) - (left + right - total) >= place;
@@ -212,6 +212,14 @@ describe('over the questions of every level', () => {
   it.each(levels('mul'))('%s: no answer misses a carry or a borrow of a sum or a subtraction', (skill) => {
     for (const drawn of sample(skill).slice(0, 100)) {
       const types = typesOf(drawn, Array.from({ length: 200 }, (_, answer) => answer));
+      expect(types).not.toContain('missed_carry');
+      expect(types).not.toContain('missed_borrow');
+    }
+  });
+
+  it('chain_3step: no answer misses a carry or a borrow, even with a sum as its last step', () => {
+    for (const drawn of sampleAny('chain_3step').slice(0, 100)) {
+      const types = typesOf(drawn, Array.from({ length: 300 }, (_, answer) => answer));
       expect(types).not.toContain('missed_carry');
       expect(types).not.toContain('missed_borrow');
     }

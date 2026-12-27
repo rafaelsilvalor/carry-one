@@ -65,6 +65,8 @@ Na tabuada, os dois números vão de 2 a 12, e a ordem varia: saem 4 × 7 e 7 ×
 2. O menor número vai até 5? É `mul_table_2_5`, como 4 × 7 e 5 × 9. São 48 contas.
 3. Senão, os dois vão de 6 a 9, e é `mul_table_6_9`, como 7 × 8 e 6 × 6. São 16 contas.
 
+Uma sequência `chain_3step` começa por um produto de dois números de 2 a 9 e segue com duas somas ou subtrações de números de 2 a 99. Nenhum resultado parcial é zero ou negativo: 2 × 2 − 3 + 5 cabe, e 2 × 2 − 4 + 5 não. São 1.280.336 contas, e nenhuma pertence a outro nível (docs/adr/0016).
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_3d_1d` 478 + 6, `add_3d_2d` 478 + 56, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |

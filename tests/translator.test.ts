@@ -30,6 +30,24 @@ describe('createTranslator', () => {
     expect(createTranslator(catalogs, 'en').message(product)).toBe('12 \u00d7 7');
   });
 
+  it.each([
+    ['add', 'add', '8 \u00d7 7 + 19 + 1.006', '8 \u00d7 7 + 19 + 1,006'],
+    ['add', 'subtract', '8 \u00d7 7 + 19 \u2212 1.006', '8 \u00d7 7 + 19 \u2212 1,006'],
+    ['subtract', 'add', '8 \u00d7 7 \u2212 19 + 1.006', '8 \u00d7 7 \u2212 19 + 1,006'],
+    ['subtract', 'subtract', '8 \u00d7 7 \u2212 19 \u2212 1.006', '8 \u00d7 7 \u2212 19 \u2212 1,006'],
+  ] as const)('writes a chain that goes on with %s and %s', (second, third, portuguese, english) => {
+    const chain = describePrompt({
+      kind: 'chain',
+      first: { kind: 'operation', operator: 'multiply', left: 8, right: 7 },
+      steps: [
+        { operator: second, right: 19 },
+        { operator: third, right: 1006 },
+      ],
+    });
+    expect(createTranslator(catalogs, 'pt-BR').message(chain)).toBe(portuguese);
+    expect(createTranslator(catalogs, 'en').message(chain)).toBe(english);
+  });
+
   it('writes a prompt with the real minus sign and the numbers of the language', () => {
     expect(createTranslator(catalogs, 'pt-BR').message(subtraction)).toBe('12.345 \u2212 678');
     expect(createTranslator(catalogs, 'en').message(subtraction)).toBe('12,345 \u2212 678');

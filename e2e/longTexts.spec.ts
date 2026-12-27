@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import scenario from '../scenarios/climb-add-sub.json' with { type: 'json' };
 import { expect, test } from './fixtures';
 import { Game } from './game';
 import { visitScreens } from './screens';
@@ -20,6 +21,26 @@ for (const viewport of [
       await visitScreens(game, async (screen) => {
         expect.soft(await brokenTexts(page), screen).toEqual([]);
       });
+    });
+
+    test('shows the longest chain whole, also after a mistake and in the result', async ({ page }) => {
+      // No scenario has chains yet.
+      const rungs = scenario.rungs.map((rung) => ({ ...rung, skills: ['chain_3step'] }));
+      await page.route('**/scenarios/climb-add-sub.json*', (route) =>
+        route.fulfill({ contentType: 'text/javascript', body: `export default ${JSON.stringify({ ...scenario, rungs })}` }),
+      );
+      const game = new Game(page, longTexts);
+      await game.openWithHeldClock('?pseudo');
+      await game.play();
+      const longest = /^\d × \d [+−] \d\d [+−] \d\d$/;
+      while (!longest.test(await game.question())) await game.answer('right');
+      expect(await brokenTexts(page)).toEqual([]);
+      expect(await game.answer('wrong')).toBe('miss');
+      expect(await brokenTexts(page)).toEqual([]);
+      await game.question();
+      await game.leave();
+      await expect(game.result.locator('.weak-example .sr-only')).toHaveText(longest);
+      expect(await brokenTexts(page)).toEqual([]);
     });
   });
 }
