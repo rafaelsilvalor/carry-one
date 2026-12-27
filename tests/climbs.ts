@@ -1,5 +1,5 @@
 import { answer, startClimb, type Answer, type Climb } from '../src/core/engine/climb';
-import type { Scenario } from '../src/core/scenario/loadScenario';
+import type { ClimbScenario } from '../src/core/scenario/loadScenario';
 
 const calm = { latencyMs: 3000, firstKeyMs: 1000, inputSource: 'physical_keyboard' } as const;
 
@@ -21,7 +21,7 @@ export function shown(run: Climb) {
 }
 
 /** Plays a whole run. `isHit` receives how many answers were given before. */
-export function play(scenario: Scenario, seed: string, isHit: (answered: number) => boolean): Climb {
+export function play(scenario: ClimbScenario, seed: string, isHit: (answered: number) => boolean): Climb {
   let run = startClimb(scenario, seed);
   while (run.state === 'playing') run = isHit(run.answers.length) ? hit(run) : miss(run);
   return run;

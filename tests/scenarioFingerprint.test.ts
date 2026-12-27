@@ -3,13 +3,16 @@ import climbAddSub from '../scenarios/climb-add-sub.json';
 import { createRandom, type Random } from '../src/core/engine/random';
 import { rulesChanged } from '../src/core/scenario/fingerprint';
 import { seeds } from './samples';
-import { load, withValue, type Path } from './scenarios';
+import { load, loadAny, withValue, type Path } from './scenarios';
 
 /**
  * The fingerprint of every published version, because records are compared by it.
  * Never edit a line: when the rules of a file change, raise its `version` and add a line.
  */
-const published = [{ id: 'climb-add-sub', version: 1, fingerprint: 'eb40a292f62ddf5c' }];
+const published = [
+  { id: 'climb-add-sub', version: 1, fingerprint: 'eb40a292f62ddf5c' },
+  { id: 'training', version: 1, fingerprint: '78e1e7f20cd4dfe0' },
+];
 
 const files = Object.values(import.meta.glob<{ id: string }>('../scenarios/*.json', { eager: true, import: 'default' }));
 
@@ -46,14 +49,14 @@ function shuffled(value: unknown, random: Random): unknown {
 
 describe('the files in scenarios/', () => {
   it.each(files.map(({ id }) => [id]))('%s loads and has the rules it was published with', (id) => {
-    const scenario = load(files, id);
+    const scenario = loadAny(files, id);
     const known = published.filter((one) => one.id === id && one.version === scenario.version);
     expect(known).toHaveLength(1);
     expect(known.filter((one) => rulesChanged(scenario, one))).toEqual([]);
   });
 
   it('finds the files', () => {
-    expect(files.map(({ id }) => id)).toContain('climb-add-sub');
+    expect(files.map(({ id }) => id)).toEqual(expect.arrayContaining(['climb-add-sub', 'training']));
   });
 });
 

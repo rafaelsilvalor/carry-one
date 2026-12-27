@@ -24,7 +24,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
   const play = () => setScreen({ name: 'run', seed: randomId(2) });
 
-  if (!loaded.ok) {
+  if (!loaded.ok || loaded.scenario.run !== 'climb') {
     return (
       <main>
         <h1>{text('app.name')}</h1>

@@ -1,5 +1,5 @@
 import type { RulesVersion } from '../scenario/fingerprint';
-import type { Scenario } from '../scenario/loadScenario';
+import type { ClimbScenario } from '../scenario/loadScenario';
 import type { AnsweredInClimb } from './climb';
 import type { SkillTag } from './question';
 import { engineVersion } from './questionList';
@@ -40,7 +40,7 @@ export interface ClimbResult {
 }
 
 interface FinishedClimb {
-  scenario: Scenario;
+  scenario: ClimbScenario;
   seed: string;
   rung: number;
   points: number;
@@ -86,7 +86,7 @@ function bestStreak(answers: readonly AnsweredInClimb[]): number {
   return best;
 }
 
-function weakPoint(scenario: Scenario, answers: readonly AnsweredInClimb[]): SkillTag | null {
+function weakPoint(scenario: ClimbScenario, answers: readonly AnsweredInClimb[]): SkillTag | null {
   const answered = new Set(answers.map(({ attempt }) => attempt.skillTag));
   const levels = [...answered].map((skillTag) => {
     const given = answers.filter(({ attempt }) => attempt.skillTag === skillTag);

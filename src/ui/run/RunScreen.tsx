@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { Climb, EndedClimb } from '../../core/engine/climb';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
-import type { Scenario } from '../../core/scenario/loadScenario';
+import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
@@ -34,7 +34,7 @@ import {
 type Feedback = RunView & { phase: 'feedback' };
 
 interface Props {
-  scenario: Scenario;
+  scenario: ClimbScenario;
   /** Give the screen a `key` with the seed: another seed is another run. */
   seed: string;
   /**
