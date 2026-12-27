@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { checkMastery, type LevelAnswer, type MasteryRules } from '../src/core/engine/mastery';
+import { checkMastery, type LevelAnswer, type MasteryRules, type PossibleMoves } from '../src/core/engine/mastery';
 import { createRandom } from '../src/core/engine/random';
 import { seeds } from './samples';
 
@@ -11,6 +11,7 @@ const rules: MasteryRules = {
   mastered: { from: 0.9, targetTimeCut: 0.1 },
 };
 const targetTime = 9000;
+const anywhere: PossibleMoves = { up: true, down: true };
 
 const times = (count: number, isCorrect: boolean, latencyMs: number): LevelAnswer[] =>
   Array.from({ length: count }, () => ({ isCorrect, latencyMs }));
@@ -18,7 +19,7 @@ const inTime = (count: number): LevelAnswer[] => times(count, true, 8000);
 const late = (count: number): LevelAnswer[] => times(count, true, 9001);
 const wrong = (count: number): LevelAnswer[] => times(count, false, 1000);
 
-const check = (...answers: LevelAnswer[][]) => checkMastery(rules, targetTime, answers.flat());
+const check = (...answers: LevelAnswer[][]) => checkMastery(rules, targetTime, answers.flat(), anywhere);
 
 describe('the mastery of a level', () => {
   it('is the part of the last 20 answers that is correct and in time', () => {
@@ -44,6 +45,12 @@ describe('the mastery of a level', () => {
     [9001, 0],
   ])('with a target of 9000 ms, hits in %d ms give %d', (latencyMs, expected) => {
     expect(check(times(20, true, latencyMs)).mastery).toBe(expected);
+  });
+
+  it('accepts the same time as a target with a fraction', () => {
+    for (const time of [8999.4, 8999.6]) {
+      expect(checkMastery(rules, time, times(20, true, time), anywhere).mastery, String(time)).toBe(1);
+    }
   });
 });
 
@@ -76,6 +83,13 @@ describe('moving to another level', () => {
     }
   });
 
+  it('stays at the end of the track, and keeps the last 20', () => {
+    const last = checkMastery(rules, targetTime, [...wrong(9), ...inTime(20)], { up: false, down: true });
+    expect(last).toMatchObject({ move: null, isMastered: true, counting: inTime(20) });
+    const first = checkMastery(rules, targetTime, [...inTime(9), ...wrong(20)], { up: true, down: false });
+    expect(first).toMatchObject({ move: null, counting: wrong(20) });
+  });
+
   it('keeps the last 20 while there is no move', () => {
     expect(check(wrong(5)).counting).toEqual(wrong(5));
     expect(check(wrong(9), late(20)).counting).toEqual(late(20));
@@ -95,14 +109,17 @@ describe('a mastered level', () => {
 
   it('suggests a whole number of milliseconds, with the half going up', () => {
     // 90% of 1005 is 904.5, and of 1001 is 900.9.
-    expect(checkMastery(rules, 1005, times(20, true, 1)).suggestedTargetTime).toBe(905);
-    expect(checkMastery(rules, 1001, times(20, true, 1)).suggestedTargetTime).toBe(901);
+    expect(checkMastery(rules, 1005, times(20, true, 1), anywhere).suggestedTargetTime).toBe(905);
+    // 45% of 510 is 229.5, but 510 * (1 - 0.55) is a little less.
+    const deep = { ...rules, mastered: { from: 0.9, targetTimeCut: 0.55 } };
+    expect(checkMastery(deep, 510, times(20, true, 1), anywhere).suggestedTargetTime).toBe(230);
+    expect(checkMastery(rules, 1001, times(20, true, 1), anywhere).suggestedTargetTime).toBe(901);
   });
 
   it('is judged by the target time of now, also for older answers', () => {
     const answers = [...inTime(17), ...times(3, true, 8500)];
-    expect(checkMastery(rules, 9000, answers).isMastered).toBe(true);
-    expect(checkMastery(rules, 8100, answers).isMastered).toBe(false);
+    expect(checkMastery(rules, 9000, answers, anywhere).isMastered).toBe(true);
+    expect(checkMastery(rules, 8100, answers, anywhere).isMastered).toBe(false);
   });
 });
 
@@ -113,7 +130,7 @@ it('takes every number from the rules', () => {
     down: { hitsBelow: 2 },
     mastered: { from: 0.75, targetTimeCut: 0.29 },
   };
-  const of = (...answers: LevelAnswer[][]) => checkMastery(other, targetTime, answers.flat());
+  const of = (...answers: LevelAnswer[][]) => checkMastery(other, targetTime, answers.flat(), anywhere);
   expect(of(inTime(3))).toMatchObject({ mastery: null, move: null });
   expect(of(inTime(4)).move).toBe('up');
   expect(of(inTime(3), wrong(1))).toMatchObject({ move: null, isMastered: true, suggestedTargetTime: 6390 });
@@ -177,5 +194,5 @@ describe('for any answers', () => {
 // A type check: it fails in `npm run typecheck`, not while the tests run.
 it('knows nothing about points', () => {
   expectTypeOf<keyof LevelAnswer>().toEqualTypeOf<'isCorrect' | 'latencyMs'>();
-  expectTypeOf(checkMastery).parameters.toEqualTypeOf<[MasteryRules, number, readonly LevelAnswer[]]>();
+  expectTypeOf(checkMastery).parameters.toEqualTypeOf<[MasteryRules, number, readonly LevelAnswer[], PossibleMoves]>();
 });

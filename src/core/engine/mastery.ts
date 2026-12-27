@@ -12,6 +12,12 @@ export interface MasteryRules {
   mastered: { from: number; targetTimeCut: number };
 }
 
+/** False at the end of the track, where the person stays and keeps the count. */
+export interface PossibleMoves {
+  up: boolean;
+  down: boolean;
+}
+
 /** Points are not here on purpose: docs/adr/0003. */
 export type LevelAnswer = Pick<Attempt, 'isCorrect' | 'latencyMs'>;
 
@@ -23,8 +29,8 @@ export interface MasteryCheck {
   suggestedTargetTime: number | null;
   move: 'up' | 'down' | null;
   /**
-   * The answers that still count: keep these, and add the next one. Empty after a move. If there
-   * is no level to move to, the person stays, so keep the answers passed in instead.
+   * The answers that still count: keep these, and add the next one. Empty after a move, so whoever
+   * wants to go on showing a level as mastered keeps `isMastered` from this check.
    */
   counting: readonly LevelAnswer[];
 }
@@ -32,23 +38,24 @@ export interface MasteryCheck {
 /**
  * Judges one level after an answer. `answers` are only of that level, the oldest first.
  * `targetTime` is the personal one, in milliseconds, and also judges the answers given before it
- * changed. An answer in exactly that time is in time.
+ * changed. Both times are rounded to the millisecond, as in the points, and an equal one is in time.
  */
 export function checkMastery(
   { window, up, down, mastered }: MasteryRules,
   targetTime: number,
   answers: readonly LevelAnswer[],
+  possible: PossibleMoves,
 ): MasteryCheck {
   const last = answers.slice(-window);
   if (last.length < window) {
     return { mastery: null, isMastered: false, suggestedTargetTime: null, move: null, counting: last };
   }
   const hits = last.filter(({ isCorrect }) => isCorrect);
-  // A fraction of a millisecond is rounded first, as in the points.
-  const hitsInTime = hits.filter(({ latencyMs }) => Math.round(latencyMs) <= targetTime).length;
+  const hitsInTime = hits.filter(({ latencyMs }) => Math.round(latencyMs) <= Math.round(targetTime)).length;
   const mastery = hitsInTime / window;
   const isMastered = mastery >= mastered.from;
-  const move = hitsInTime >= up.hitsInTime ? 'up' : hits.length < down.hitsBelow ? 'down' : null;
+  const deserved = hitsInTime >= up.hitsInTime ? 'up' : hits.length < down.hitsBelow ? 'down' : null;
+  const move = deserved !== null && possible[deserved] ? deserved : null;
   return {
     mastery,
     isMastered,
