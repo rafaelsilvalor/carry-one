@@ -1,14 +1,19 @@
 import { z } from 'zod';
-import { attempt, checkSums, count, day, duration, instant, origin, question, skillTag, stats } from './answerFormat';
+import type { SkillTag } from '../core/engine/question';
+import { shortestTargetTime, type LevelMove } from '../core/engine/trainingProgress';
+import { attempt, checkSums, count, day, duration, instant, order, origin, question, skillTag, stats } from './answerFormat';
+import type { StoredRun } from './runFormat';
 
 const seed = z.string().min(1);
-const targetTime = z.number().min(1);
+/** The game never writes a shorter one. The longest comes from the answers of a placement test. */
+const targetTime = duration.min(shortestTargetTime);
 const levels = z.array(skillTag).readonly();
 
 const run = z
   .strictObject({
     kind: z.literal('training'),
     endedAt: instant,
+    order,
     day,
     result: z.strictObject({
       ...origin,
@@ -31,11 +36,18 @@ const run = z
       .min(1)
       .readonly(),
   })
-  .check(checkSums);
+  .check(checkSums)
+  .refine(({ before, moves, after }) => endOf(before.level, moves) === after.level, { path: ['after', 'level'] });
+
+/** Follows the moves from a level. `null` when one of them starts somewhere else. */
+function endOf(level: SkillTag, moves: readonly LevelMove[]): SkillTag | null {
+  return moves.reduce<SkillTag | null>((at, { from, to }) => (from === at ? to : null), level);
+}
 
 const placement = z.strictObject({
   kind: z.literal('placement'),
   endedAt: instant,
+  order,
   day,
   ...origin,
   seed,
@@ -56,8 +68,12 @@ export type StoredTraining = z.infer<typeof trainingFormat>;
 export type StoredTrainingRun = z.infer<typeof run>;
 export type StoredPlacement = z.infer<typeof placement>;
 
-/** The same one on every device. Each run has a seed of its own. */
-export function keyOf(entry: StoredTraining): string {
+/** Anything of the history. Only the runs of the Climb have no `kind`. */
+export type Entry = StoredRun | StoredTraining;
+
+/** The same one on every device. Each run has an id or a seed of its own. */
+export function keyOf(entry: Entry): string {
+  if (!('kind' in entry)) return entry.id;
   switch (entry.kind) {
     case 'training':
       return `training:${entry.result.seed}`;

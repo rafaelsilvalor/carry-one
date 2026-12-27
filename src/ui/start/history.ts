@@ -60,9 +60,10 @@ export async function importHistory(file: Pick<Blob, 'text'>): Promise<ImportedH
 export async function exportHistory(download: (name: string, text: string) => void): Promise<ScreenText[]> {
   try {
     if (!(await hasRuns())) return [{ key: 'history.nothingToExport' }];
-    const { name, text } = await exportRuns(new Date());
+    const { name, text, unreadable } = await exportRuns(new Date());
     download(name, text);
-    return [{ key: 'history.exported' }];
+    if (unreadable === 0) return [{ key: 'history.exported' }];
+    return [{ key: 'history.exported' }, { key: 'history.leftOut', values: { count: unreadable } }];
   } catch (error) {
     return storageProblem('history.exportFailed', failureOf(error));
   }

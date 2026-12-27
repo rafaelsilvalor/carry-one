@@ -4,13 +4,15 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'v
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import type { EndedClimb } from '../src/core/engine/climb';
 import { createRandom } from '../src/core/engine/random';
+import { recordAnswer } from '../src/core/engine/reviews';
 import type { SkillTag } from '../src/core/engine/question';
 import { leaveTraining, type Training, type TrainingResult } from '../src/core/engine/training';
-import { acceptOffer, startOfTrack, type TrainingProgress } from '../src/core/engine/trainingProgress';
+import { acceptOffer, startOfTrack, type TargetTimeOffer, type TrainingProgress } from '../src/core/engine/trainingProgress';
 import { calendarDay } from '../src/storage/calendarDay';
 import { exportRuns, hasRuns, importRuns, readRecord, saveRun } from '../src/storage/runs';
-import { readProgress, saveOffer, savePlacement, saveTraining } from '../src/storage/training';
-import type { StoredTrainingRun } from '../src/storage/trainingFormat';
+import { saveEntry } from '../src/storage/saveEntry';
+import { offerEntry, placementEntry, readProgress, trainingEntry, type Placement } from '../src/storage/training';
+import type { Entry, StoredTrainingRun } from '../src/storage/trainingFormat';
 import { play } from './climbs';
 import { load, withValue, type Path } from './scenarios';
 import { at, giveMany, luck, scenario, start, today, track } from './trainings';
@@ -30,6 +32,13 @@ afterEach(() => {
 function newDevice(): void {
   vi.stubGlobal('indexedDB', new IDBFactory());
 }
+
+const save = async (entry: Entry | null) => {
+  if (entry !== null) await saveEntry(entry);
+};
+const saveTraining = (run: Training, endedAt: number) => save(trainingEntry(run, endedAt));
+const saveOffer = (run: Training, offer: TargetTimeOffer) => save(offerEntry(run, offer));
+const savePlacement = (placement: Placement) => save(placementEntry(placement));
 
 const known = async () => (await readProgress(scenario)).progress;
 const exported = async () => (await exportRuns(new Date(2026, 0, 5))).text;
@@ -249,14 +258,14 @@ describe('exporting and importing', () => {
     expect((await known()).level).toBe(second);
   });
 
-  it.each([1, 2])('reads a file of format %i without the Training', async (schema) => {
+  it.each([1, 2, 3])('reads a file of format %i without the Training', async (schema) => {
     expect(await importRuns(JSON.stringify({ schema, runs: [climbOf('a', 1)] }))).toMatchObject({ ok: true, added: 1 });
     expect((await known()).reviews.queue).not.toEqual([]);
   });
 
   it('leaves the format as it was for who never trained', async () => {
     await saveRun(climbOf('a', 1));
-    expect(await parsed()).toEqual({ schema: 2, runs: [climbOf('a', 1)] });
+    expect(await parsed()).toEqual({ schema: 3, runs: [climbOf('a', 1)] });
   });
 
   it.each<[string, Path, unknown]>([
@@ -264,6 +273,9 @@ describe('exporting and importing', () => {
     ['a record', ['result', 'countsForRecord'], true],
     ['other hits than its answers', ['result', 'hits'], 1],
     ['no day', ['day'], undefined],
+    ['a level that its moves do not reach', ['after', 'level'], 'mul_2d_2d'],
+    ['a move from a level where the person was not', ['moves'], [{ direction: 'up', from: 'sub_1d', to: 'add_1d' }]],
+    ['a time longer than a page can stay open', ['answers', 0, 'attempt', 'latencyMs'], 1e300],
     ['an unknown key', ['extra'], 1],
   ])('writes nothing when a run of the Training has %s', async (_name, path, value) => {
     await saveTraining(session('one', 7), 1);
@@ -289,10 +301,18 @@ describe('damaged progress', () => {
     expect((await readProgress(scenario)).unreadable).toBe(1);
   });
 
-  it('does not hide a damaged Climb either', async () => {
+  it('is treated alike in a Climb: out of the file, which another device takes, and repaired by a good copy', async () => {
     await saveRun(climbOf('a', 2, 200));
-    await write('runs', { id: 'broken' });
+    const whole = await exported();
+    await saveRun(climbOf('b', 3, 200));
+    await write('runs', { id: 'a' });
     expect(await readProgress(scenario)).toMatchObject({ unreadable: 1, hasStarted: false });
+    const file = await exportRuns(new Date(2026, 0, 5));
+    expect(file.unreadable).toBe(1);
+    expect(await importRuns(whole)).toEqual({ ok: true, added: 1, unchanged: 0, conflicting: [] });
+    expect((await parsed()).runs).toEqual([climbOf('a', 2, 200), climbOf('b', 3, 200)]);
+    newDevice();
+    expect(await importRuns(file.text)).toMatchObject({ ok: true, added: 1 });
   });
 
   it('is repaired by a file with a good copy', async () => {
@@ -303,6 +323,117 @@ describe('damaged progress', () => {
     expect(await known()).toEqual(nobody);
     expect(await importRuns(file)).toMatchObject({ ok: true, added: 1 });
     expect(await readProgress(scenario)).toMatchObject({ progress: run.progress, unreadable: 0 });
+  });
+});
+
+describe('a clock that goes back or ahead', () => {
+  const sameSets = (progress: TrainingProgress) => ({ ...progress, mastered: progress.mastered.toSorted() });
+
+  it('never separates one device from what the person saw', async () => {
+    let back = 0;
+    for (let person = 0; person < 80; person += 1) {
+      newDevice();
+      const random = createRandom(`clock:${person}`);
+      let now = 1_800_000_000_000;
+      let live = nobody;
+      for (let i = 0; i < 10; i += 1) {
+        const seed = `${person}-${i}`;
+        const jump = random.pick([1, 1, 1, -1, -3, 365, -365, 0]) * 86_400_000;
+        if (jump < 0) back += 1;
+        now += jump;
+        const day = calendarDay(new Date(now));
+        if (random.int(1, 4) === 1) {
+          const climb = climbOf(seed, now, day);
+          await saveRun(climb);
+          for (const { attempt } of climb.answers) {
+            const context = { today: day, inTraining: false, rules: scenario.reviews };
+            live = { ...live, reviews: recordAnswer(live.reviews, attempt, context) };
+          }
+        } else {
+          const middle = giveMany(start(live, { seed, today: day }), random.int(1, 40), luck(random.pick([50, 85, 99]), seed));
+          await saveTraining(middle, now);
+          const run = giveMany(middle, random.int(0, 40), luck(random.pick([50, 85, 99]), `${seed}-more`));
+          // The clock can also change during the run.
+          await saveTraining(run, now + random.pick([600_000, -600_000]));
+          live = run.progress;
+          for (const offer of leaveTraining(run).result.offers) {
+            await saveOffer(run, offer);
+            live = acceptOffer(live, offer);
+          }
+        }
+        expect(sameSets(await known()), seed).toEqual(sameSets(live));
+      }
+    }
+    expect(back).toBeGreaterThan(100);
+  });
+
+  const year = 365;
+  const at0 = 1_800_000_000_000;
+  const ms = (days: number) => at0 + days * 86_400_000;
+
+  it.each(['this device', 'an imported file'])('a year ahead in %s does not hold later falls, nor a review', async (place) => {
+    const wrong = giveMany(start(at(third), { seed: 'wrong', today: today + year }), 10, () => false);
+    await saveTraining(wrong, ms(year));
+    if (place === 'an imported file') {
+      const file = await exported();
+      newDevice();
+      await importRuns(file);
+    }
+    const fell = giveMany(start(await known(), { seed: 'fell', today: today + 1 }), 28, () => false);
+    expect(fell.progress.level).not.toBe(third);
+    await saveTraining(fell, ms(1));
+    const now = await known();
+    expect(now).toEqual(fell.progress);
+    expect(now.reviews.queue.find(({ skillTag }) => skillTag === third)?.dueOn).toBe(today + 2);
+  });
+
+  it('keeps the real end in the file, so a record on a tie is still of the oldest', async () => {
+    await saveRun(climbOf('later', 3000));
+    await saveRun(climbOf('earlier', 1000));
+    expect((await readRecord(climbs))?.id).toBe('earlier');
+    expect((await parsed()).runs).toEqual([{ ...climbOf('earlier', 1000), order: 3001 }, climbOf('later', 3000)]);
+  });
+
+  it('still saves after a file with the last date and order there are', async () => {
+    const last = { ...climbOf('last', 8.64e15), order: Number.MAX_SAFE_INTEGER };
+    expect(await importRuns(JSON.stringify({ schema: 3, runs: [last] }))).toMatchObject({ added: 1 });
+    await saveTraining(session('one', 7), 1);
+    const file = await exported();
+    newDevice();
+    expect(await importRuns(file)).toMatchObject({ ok: true, added: 2 });
+  });
+});
+
+describe('the limits of the format', () => {
+  it('take the longest run and the latest date that the game could write', async () => {
+    const { result, answers, ...climb } = climbOf('a', 8.64e15);
+    // A page left open for ten years on one question.
+    const slow = answers.map((answer) => ({ ...answer, attempt: { ...answer.attempt, latencyMs: 3.2e11, firstKeyMs: 0 } }));
+    await saveRun({ ...climb, result, answers: slow });
+    expect(await readProgress(scenario)).toMatchObject({ unreadable: 0 });
+  });
+
+  it('still give a day to a file whose answers add up to more than any date', async () => {
+    const { result, answers, ...climb } = climbOf('a', 1);
+    const [answer] = answers;
+    if (answer === undefined) throw new Error('No answers');
+    const many = Array(3000).fill({ ...answer, attempt: { ...answer.attempt, latencyMs: 3.1e12 } });
+    const file = { schema: 3, runs: [{ ...climb, result: { ...result, mistakes: 3000 }, answers: many }] };
+    expect(await importRuns(JSON.stringify(file))).toMatchObject({ ok: true });
+    const { queue } = (await known()).reviews;
+    expect(queue.length).toBeGreaterThan(0);
+    for (const { dueOn } of queue) expect(Number.isInteger(dueOn)).toBe(true);
+  });
+
+  it('refuse a target time that nobody can reach', async () => {
+    const offer = { kind: 'offer', seed: 'one', level: first, targetTime: 1 };
+    expect(await importRuns(JSON.stringify({ schema: 3, runs: [], training: [offer] }))).toMatchObject({ ok: false });
+    expect(await importRuns(JSON.stringify({ schema: 3, runs: [], training: [{ ...offer, targetTime: 100 }] }))).toMatchObject({ ok: true });
+  });
+
+  it('raise the target time of a test answered in no time, as with a stopped clock', async () => {
+    await savePlacement(test('test', second, { [first]: 0 }));
+    expect((await known()).targetTimes).toEqual({ [first]: 100 });
   });
 });
 
@@ -345,6 +476,13 @@ describe('a database from before the Training', () => {
 });
 
 describe('a storage that fails', () => {
+  it('says that the page is old when a newer game made the database', async () => {
+    const opening = indexedDB.open('carry-one', 99);
+    await new Promise((resolve) => (opening.onsuccess = resolve));
+    opening.result.close();
+    await expect(readProgress(scenario)).rejects.toMatchObject({ name: 'StorageError', reason: 'outdated' });
+  });
+
   it('says why', async () => {
     vi.stubGlobal('indexedDB', undefined);
     const failure = { name: 'StorageError', reason: 'blocked' };
@@ -357,8 +495,10 @@ describe('a storage that fails', () => {
     await saveRun(climbOf('a', 1));
     const file = await exported();
     newDevice();
-    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
-      throw new DOMException('', 'QuotaExceededError');
+    const add = IDBObjectStore.prototype.add;
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, ...given) {
+      if (this.name === 'training') throw new DOMException('', 'QuotaExceededError');
+      return add.apply(this, given);
     });
     await expect(importRuns(file)).rejects.toMatchObject({ reason: 'full' });
     expect(await hasRuns()).toBe(false);

@@ -6,10 +6,10 @@ import { noReviews, recordAnswer } from './reviews';
 import { startOfTrack, type LevelMove, type TargetTimeOffer, type TrainingProgress } from './trainingProgress';
 
 interface Past<Answer> {
-  /** Different in every run. It only decides which of two runs that ended together comes first. */
+  /** Different in every run. It only decides which of two runs with the same `order` comes first. */
   id: string;
-  /** Any clock that all the runs share. */
-  endedAt: number;
+  /** Grows from a run to the ones made after it was known. The clock of a device can go back, so its end is not enough. */
+  order: number;
   /** When the run started, counted as in `Reviews`. */
   day: number;
   /** The oldest first. */
@@ -58,7 +58,7 @@ export function progressFrom(rules: TrainingRules, { runs, offers }: TrainingHis
   let place: Place = { index: beforeTrack, counting: [] };
   let reviews = noReviews;
 
-  for (const run of runs.toSorted(byTime)) {
+  for (const run of runs.toSorted(byOrder)) {
     const context = { today: run.day, inTraining: run.kind === 'training', rules: rules.reviews };
     for (const { attempt } of run.answers) reviews = recordAnswer(reviews, attempt, context);
     if (run.kind === 'climb') continue;
@@ -141,6 +141,6 @@ function shorten(times: Partial<Record<SkillTag, number>>, level: SkillTag, time
   times[level] = Math.min(times[level] ?? time, time);
 }
 
-function byTime(a: PastRun, b: PastRun): number {
-  return a.endedAt - b.endedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+function byOrder(a: PastRun, b: PastRun): number {
+  return a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }

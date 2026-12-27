@@ -4,8 +4,11 @@ const runsName = 'runs';
 const trainingName = 'training';
 const indexName = 'by_rules_and_total';
 
-/** What the screen can explain. `blocked` is a browser that denies storage, `full` is no space left. */
-export type StorageFailure = 'blocked' | 'full' | 'failed';
+/**
+ * What the screen can explain. `blocked` is a browser that denies storage, `full` is no space left and
+ * `outdated` is a page still open from before the game that made the database.
+ */
+export type StorageFailure = 'blocked' | 'full' | 'outdated' | 'failed';
 
 export class StorageError extends Error {
   override name = 'StorageError';
@@ -19,7 +22,7 @@ export class StorageError extends Error {
 }
 
 export interface Stores {
-  /** The Climbs, by id. */
+  /** The Climbs, by id. As the other store, it has the indexes `by_end` and `by_order`. */
   runs: IDBObjectStore;
   /** The same runs in order of scenario id, version, fingerprint, engine version and total. */
   byRulesAndTotal: IDBIndex;
@@ -63,7 +66,14 @@ function open(): Promise<IDBDatabase> {
         .createObjectStore(runsName, { keyPath: 'id' })
         .createIndex(indexName, rules.map((field) => `result.${field}`));
     }
-    if (oldVersion < 2) request.result.createObjectStore(trainingName);
+    if (oldVersion < 2) {
+      request.result.createObjectStore(trainingName);
+      for (const name of [runsName, trainingName]) {
+        const store = request.transaction?.objectStore(name);
+        store?.createIndex('by_end', 'endedAt');
+        store?.createIndex('by_order', 'order');
+      }
+    }
   };
   return resultOf(request);
 }
@@ -101,6 +111,8 @@ function failureOf(error: unknown): StorageFailure {
     case 'SecurityError':
     case 'InvalidStateError':
       return 'blocked';
+    case 'VersionError':
+      return 'outdated';
     default:
       return 'failed';
   }

@@ -1,11 +1,14 @@
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import type { EndedClimb } from '../src/core/engine/climb';
 import { startOfTrack } from '../src/core/engine/trainingProgress';
 import { exportRuns } from '../src/storage/runs';
+import { saveEntry } from '../src/storage/saveEntry';
+import { trainingEntry } from '../src/storage/training';
 import { keepRun } from '../src/ui/result/keepRun';
+import { heldEntries, hold, release } from '../src/ui/result/unsaved';
 import { exportHistory } from '../src/ui/start/history';
 import { keepOffer, keepPlacement, keepTraining, loadProgress } from '../src/ui/training/keepTraining';
 import { play } from './climbs';
@@ -21,7 +24,30 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { storage: { persist } });
   persist.mockReset().mockResolvedValue(false);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+/** Everything can be read, but nothing fits. */
+function fillStorage() {
+  const full = () => {
+    throw new DOMException('', 'QuotaExceededError');
+  };
+  const spies = (['add', 'put'] as const).map((name) => vi.spyOn(IDBObjectStore.prototype, name).mockImplementation(full));
+  return { mockRestore: () => spies.forEach((spy) => spy.mockRestore()) };
+}
+
+async function storedAnswers(): Promise<number[]> {
+  const { training = [] } = JSON.parse((await exportRuns(new Date())).text) as { training?: { answers: unknown[] }[] };
+  return training.map(({ answers }) => answers.length);
+}
+
+function entry(seed: string, answers: number) {
+  const made = trainingEntry(session(seed, answers), 1);
+  if (made === null) throw new Error('No answers');
+  return made;
+}
 
 it('asks the browser to keep the data only after the first run', async () => {
   const first = await keepTraining(session('one', 3));
@@ -78,4 +104,67 @@ it('keeps a placement test, which can then be exported without any other run', a
   expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, progress: { level: 'sub_1d' } });
   const download = vi.fn<(name: string, text: string) => void>();
   expect(await exportHistory(download)).toEqual([{ key: 'history.exported' }]);
+});
+
+it('saves the longest part when an earlier failure is tried again', async () => {
+  const full = fillStorage();
+  const early = await keepTraining(session('one', 10));
+  await keepTraining(session('one', 20));
+  // A slower failure of a shorter part does not take the place of the longer one.
+  await early.retry();
+  full.mockRestore();
+  expect((await early.retry()).failure).toBeNull();
+  expect(await storedAnswers()).toEqual([20]);
+  expect(heldEntries()).toEqual([]);
+});
+
+it('holds the longest part, and lets go only of what was saved', () => {
+  hold(entry('one', 20));
+  hold(entry('one', 10));
+  expect(heldEntries()).toEqual([entry('one', 20)]);
+  release(entry('one', 10));
+  expect(heldEntries()).toEqual([entry('one', 20)]);
+  release(entry('one', 20));
+  expect(heldEntries()).toEqual([]);
+});
+
+it('does not save again what is already saved', async () => {
+  const full = fillStorage();
+  const kept = await keepTraining(session('one', 5));
+  full.mockRestore();
+  await kept.retry();
+  expect(heldEntries()).toEqual([]);
+});
+
+it('goes on from what could not be saved, while the disk is full', async () => {
+  await keepTraining(session('one', 5));
+  const { progress: before } = await loadProgress(scenario);
+  const full = fillStorage();
+  const run = giveMany(start(before, { seed: 'two' }), 30);
+  await keepTraining(run);
+  expect(run.progress.level).not.toBe(before.level);
+  expect((await loadProgress(scenario)).progress).toEqual(run.progress);
+  full.mockRestore();
+  expect((await loadProgress(scenario)).progress).toEqual(run.progress);
+});
+
+it('puts a run saved late before the ones that came after it, whatever the clock says', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: 9000 });
+  await saveEntry(entry('ahead', 2));
+  const add = IDBObjectStore.prototype.add;
+  // Only the run of the middle does not fit.
+  vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, value: { result?: { seed: string } }, key) {
+    if (value.result?.seed === 'late') throw new DOMException('', 'QuotaExceededError');
+    return add.call(this, value, key);
+  });
+  vi.setSystemTime(100);
+  const late = giveMany(start((await loadProgress(scenario)).progress, { seed: 'late', today: 300 }), 1, () => false);
+  await keepTraining(late);
+  vi.setSystemTime(50);
+  const next = giveMany(start((await loadProgress(scenario)).progress, { seed: 'next', today: 100 }), 6, () => false);
+  await keepTraining(next);
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  expect((await loadProgress(scenario)).progress).toEqual(next.progress);
+  expect(heldEntries()).toEqual([]);
 });

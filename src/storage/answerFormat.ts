@@ -3,15 +3,26 @@ import { skillTags } from '../core/engine/questionList';
 
 // What a run of any kind has. Each kind adds its own in a file of its own.
 
+/** The last one that `Date` can hold, whatever the clock of the device says. */
+const lastDate = 8.64e15;
+
 export const count = z.int().min(0);
 export const positive = z.int().min(1);
 export const skillTag = z.enum(skillTags);
-/** Clocks give fractions of a millisecond. */
-export const duration = z.number().min(0);
+/**
+ * Clocks give fractions of a millisecond. The game measures them while the page is open, and none stays
+ * open for a hundred years.
+ */
+export const duration = z.number().min(0).max(100 * 366 * 86_400_000);
 /** Milliseconds since 1970, in UTC. */
-export const instant = count.max(8.64e15);
+export const instant = count.max(lastDate);
 /** Days of the player's calendar, from `calendarDay`. */
-export const day = count;
+export const day = count.max(lastDate / 86_400_000 + 1);
+/**
+ * Where a run comes among the others, only when `endedAt` does not say it because the clock went back:
+ * docs/adr/0020. It can pass the last date.
+ */
+export const order = count.optional();
 
 const answered = {
   skillTag,

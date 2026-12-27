@@ -14,17 +14,17 @@ const from = (runs: readonly PastRun[], offers: readonly TargetTimeOffer[] = [])
 /** The order of these lists means nothing. */
 const sorted = ({ mastered, ...others }: TrainingProgress) => ({ ...others, mastered: mastered.toSorted() });
 
-function past(run: Training, endedAt: number): PastTraining {
+function past(run: Training, order: number): PastTraining {
   const { startedFrom, progress, moves, answers, today: day, result } = leaveTraining(run);
-  return { kind: 'training', id: run.seed, endedAt, day, before: startedFrom, after: progress, moves, answers, offers: result.offers };
+  return { kind: 'training', id: run.seed, order, day, before: startedFrom, after: progress, moves, answers, offers: result.offers };
 }
 
 function placement(level: SkillTag, more: Partial<PastPlacement> = {}): PastPlacement {
-  return { kind: 'placement', id: 'test', endedAt: 0, day: today, level, targetTimes: {}, answers: [], ...more };
+  return { kind: 'placement', id: 'test', order: 0, day: today, level, targetTimes: {}, answers: [], ...more };
 }
 
-function climb(skillTag: SkillTag, isCorrect: boolean, day: number, endedAt = day): PastRun {
-  return { kind: 'climb', id: `climb-${endedAt}`, endedAt, day, answers: [{ attempt: { skillTag, isCorrect } }] };
+function climb(skillTag: SkillTag, isCorrect: boolean, day: number, order = day): PastRun {
+  return { kind: 'climb', id: `climb-${order}`, order, day, answers: [{ attempt: { skillTag, isCorrect } }] };
 }
 
 /** Someone who trains on one device, from `progress` on, and sometimes takes the offers. */
@@ -110,7 +110,7 @@ describe('the mistakes of any run', () => {
 
   it('of the placement test enter too, and its hits pass nothing', () => {
     const answers = [first, first, first].map((skillTag) => ({ attempt: { skillTag, isCorrect: true } }));
-    const test = placement(second, { endedAt: 50, day: 50, answers: [...answers, { attempt: { skillTag: second, isCorrect: false } }] });
+    const test = placement(second, { order: 50, day: 50, answers: [...answers, { attempt: { skillTag: second, isCorrect: false } }] });
     expect(from([climb(first, false, 10), test]).reviews.queue).toEqual([
       { skillTag: first, passed: 0, hits: 0, dueOn: 11 },
       { skillTag: second, passed: 0, hits: 0, dueOn: 51 },
@@ -126,7 +126,7 @@ describe('the placement test', () => {
 
   it('never takes back what the person already trained', () => {
     const run = giveMany(start(at(third)), 5);
-    expect(from([past(run, 1), placement(first, { endedAt: 2 })])).toMatchObject({ level: third, counting: run.progress.counting });
+    expect(from([past(run, 1), placement(first, { order: 2 })])).toMatchObject({ level: third, counting: run.progress.counting });
   });
 });
 
@@ -163,6 +163,13 @@ describe('two devices', () => {
     const one = giveMany(start(nobody, { seed: 'one' }), 6);
     const two = giveMany(start(nobody, { seed: 'two' }), 7, () => false);
     expect(from([past(two, 2), past(one, 1)]).counting).toEqual([...one.progress.counting, ...two.progress.counting]);
+  });
+
+  it('follow a run that started behind and ended ahead', () => {
+    const near = giveMany(start(at(second), { seed: 'near' }), 5);
+    const far = giveMany(start(nobody, { seed: 'far' }), 75);
+    expect(track.indexOf(far.progress.level)).toBeGreaterThan(track.indexOf(second));
+    expect(from([past(near, 1), past(far, 2)])).toMatchObject({ level: far.progress.level, counting: far.progress.counting });
   });
 
   it('keep the shortest target time, whichever came last', () => {

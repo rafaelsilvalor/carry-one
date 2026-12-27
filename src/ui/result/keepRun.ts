@@ -58,15 +58,15 @@ async function save(run: StoredRun, known?: Promise<Kept>): Promise<Kept & { isF
   let isFirst = false;
   try {
     isFirst = !(await hasRuns());
-    await saveEarlier(run.id);
+    await saveEarlier(run);
     // Before saving, or this run could be its own record. Read only once, so that trying again
     // never celebrates twice.
     if (record === undefined) record = await readRecordTotal(run.result.scenario);
     await saveRun(run);
-    release(run.id);
+    release(run);
     return { record, failure: null, isFirst };
   } catch (error) {
-    hold(run.id, () => saveRun(run));
+    hold(run);
     return { record, failure: failureOf(error), isFirst };
   }
 }

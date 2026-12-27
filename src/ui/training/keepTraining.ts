@@ -4,9 +4,17 @@ import type { TargetTimeOffer } from '../../core/engine/trainingProgress';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
 import { hasRuns } from '../../storage/runs';
-import { readProgress, saveOffer, savePlacement, saveTraining, type KnownProgress } from '../../storage/training';
-import type { StoredPlacement } from '../../storage/trainingFormat';
-import { hold, release, saveEarlier } from '../result/unsaved';
+import { saveEntry } from '../../storage/saveEntry';
+import {
+  offerEntry,
+  placementEntry,
+  readProgress,
+  trainingEntry,
+  type KnownProgress,
+  type Placement,
+} from '../../storage/training';
+import type { Entry } from '../../storage/trainingFormat';
+import { heldEntries, hold, longest, release, saveEarlier } from '../result/unsaved';
 import { failureOf } from '../screenText';
 
 export interface TrainingKept {
@@ -19,39 +27,45 @@ export interface TrainingKept {
 
 /** Call it at the end, and in the middle to lose less if the page closes. It never rejects. */
 export function keepTraining(run: Training): Promise<TrainingKept> {
-  const endedAt = Date.now();
-  return keep(`training:${run.seed}`, () => saveTraining(run, endedAt));
+  return keep(trainingEntry(run, Date.now()));
 }
 
 /** Call it when the person takes an offer. It never rejects. */
 export function keepOffer(run: Training, offer: TargetTimeOffer): Promise<TrainingKept> {
-  return keep(`offer:${offer.level}:${run.seed}`, () => saveOffer(run, offer));
+  return keep(offerEntry(run, offer));
 }
 
 /** Call it when the placement test stops, and also when the person leaves it. It never rejects. */
-export function keepPlacement(placement: Omit<StoredPlacement, 'kind' | 'endedAt'>): Promise<TrainingKept> {
-  const endedAt = Date.now();
-  return keep(`placement:${placement.seed}`, () => savePlacement({ ...placement, endedAt }));
+export function keepPlacement(placement: Omit<Placement, 'endedAt'>): Promise<TrainingKept> {
+  return keep(placementEntry({ ...placement, endedAt: Date.now() }));
 }
 
-/** Call it before each run of the Training. It rejects with a `StorageError`. */
+/**
+ * Call it before each run of the Training. What could not be saved on this page counts too, so a full
+ * disk does not take the person back. It rejects with a `StorageError` when nothing can be read.
+ */
 export async function loadProgress(rules: TrainingRules): Promise<KnownProgress> {
   await saveEarlier();
-  return readProgress(rules);
+  return readProgress(rules, heldEntries());
 }
 
-async function keep(id: string, save: () => Promise<void>): Promise<TrainingKept> {
-  const retry = () => keep(id, save);
+/** `null` is a run without answers: there is nothing to save. */
+async function keep(entry: Entry | null): Promise<TrainingKept> {
+  const retry = () => keep(entry);
+  const nothing = Promise.resolve(false);
+  if (entry === null) return { failure: null, mayLose: nothing, retry };
   try {
     const isFirst = !(await hasRuns());
-    await save();
-    release(id);
-    await saveEarlier(id);
+    // First, because what is stored later comes later in the progress.
+    await saveEarlier(entry);
+    const whole = longest(entry);
+    await saveEntry(whole);
+    release(whole);
     // Not awaited here: the browser may ask the person.
-    const mayLose = isFirst ? askToKeepData().then((answer) => answer !== 'granted') : Promise.resolve(false);
+    const mayLose = isFirst ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
     return { failure: null, mayLose, retry };
   } catch (error) {
-    hold(id, save);
-    return { failure: failureOf(error), mayLose: Promise.resolve(false), retry };
+    hold(entry);
+    return { failure: failureOf(error), mayLose: nothing, retry };
   }
 }
