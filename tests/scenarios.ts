@@ -1,5 +1,5 @@
 import type { ScenarioError } from '../src/core/scenario/errors';
-import { loadScenario, type Scenario } from '../src/core/scenario/loadScenario';
+import { loadScenario, type ClimbScenario, type Scenario, type TrainingScenario } from '../src/core/scenario/loadScenario';
 
 export type Path = readonly (string | number)[];
 
@@ -13,10 +13,23 @@ export function withValue(data: unknown, [key, ...rest]: Path, value: unknown): 
   return copy;
 }
 
-export function load(files: readonly unknown[], id = 'climb-add-sub'): Scenario {
+/** A scenario of any kind of run. */
+export function loadAny(files: readonly unknown[], id: string): Scenario {
   const loaded = loadScenario(files, id);
   if (!loaded.ok) throw new Error(JSON.stringify(loaded.errors));
   return loaded.scenario;
+}
+
+export function load(files: readonly unknown[], id = 'climb-add-sub'): ClimbScenario {
+  const scenario = loadAny(files, id);
+  if (scenario.run !== 'climb') throw new Error(`Not a Climb: ${scenario.run}`);
+  return scenario;
+}
+
+export function loadTraining(file: unknown): TrainingScenario {
+  const scenario = loadAny([file], 'training');
+  if (scenario.run !== 'training') throw new Error(`Not a Training: ${scenario.run}`);
+  return scenario;
 }
 
 export function errorsOf(files: readonly unknown[], id = 'climb-add-sub'): ScenarioError[] {

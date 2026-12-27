@@ -1,4 +1,4 @@
-import type { ScenarioRules } from '../scenario/format';
+import type { ClimbRules } from '../scenario/format';
 import type { Question } from './question';
 import { questionList } from './questionList';
 import { createRandom } from './random';
@@ -8,7 +8,7 @@ import { createRandom } from './random';
  * question twice in a row. `rung` counts from 1 and enters the seed, so two rungs of the
  * same skill have different lists.
  */
-export function* rungList(rules: ScenarioRules, rung: number, seed: string): Generator<Question, never> {
+export function* rungList(rules: ClimbRules, rung: number, seed: string): Generator<Question, never> {
   const { skills } = rungAt(rules, rung);
   const rungSeed = `${rung}:${seed}`;
   const random = createRandom(`skills:${rungSeed}`);
@@ -25,7 +25,7 @@ export function* rungList(rules: ScenarioRules, rung: number, seed: string): Gen
 }
 
 /** The rules of a rung. 1 is the first. */
-export function rungAt({ rungs }: ScenarioRules, rung: number): ScenarioRules['rungs'][number] {
+export function rungAt({ rungs }: ClimbRules, rung: number): ClimbRules['rungs'][number] {
   const found = rungs[rung - 1];
   if (found === undefined) throw new Error(`The scenario has no rung ${rung}`);
   return found;

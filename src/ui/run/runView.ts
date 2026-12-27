@@ -8,7 +8,7 @@ import {
   type ClimbInProgress,
   type EndedClimb,
 } from '../../core/engine/climb';
-import type { Scenario } from '../../core/scenario/loadScenario';
+import type { ClimbScenario } from '../../core/scenario/loadScenario';
 
 /** Wide enough for any answer, and the same in every question, so it does not give the size away. */
 export const answerCells = 4;
@@ -47,7 +47,7 @@ export type RunEvent =
   | { type: 'feedbackOver' }
   | { type: 'leave' };
 
-export function startView({ scenario, seed }: { scenario: Scenario; seed: string }): RunView {
+export function startView({ scenario, seed }: { scenario: ClimbScenario; seed: string }): RunView {
   return viewOf(startClimb(scenario, seed));
 }
 

@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario/loadScenario';
+import type { ClimbScenario } from '../scenario/loadScenario';
 import { answer, startClimb, type EndedClimb } from './climb';
 import { createRandom, type Random } from './random';
 import { rungAt } from './rungList';
@@ -61,7 +61,7 @@ export interface Simulation {
 }
 
 /** Plays the Climb with every player. All of them get the same questions and the same luck. */
-export function simulate(scenario: Scenario, options: SimulationOptions): Simulation {
+export function simulate(scenario: ClimbScenario, options: SimulationOptions): Simulation {
   const summaries = players.map((player) => simulatePlayer(scenario, player, options));
   const of = (player: Player) => summaries[players.indexOf(player)];
   return {
@@ -74,7 +74,7 @@ export function simulate(scenario: Scenario, options: SimulationOptions): Simula
   };
 }
 
-export function simulatePlayer(scenario: Scenario, player: Player, { runs, seed }: SimulationOptions): PlayerSummary {
+export function simulatePlayer(scenario: ClimbScenario, player: Player, { runs, seed }: SimulationOptions): PlayerSummary {
   const results = Array.from({ length: runs }, (_, i) => play(scenario, player, `${seed}-${i}`));
   const totals = results.map(({ result }) => result.total).sort((a, b) => a - b);
   const hits = sum(results.map(({ result }) => result.hits));
@@ -89,7 +89,7 @@ export function simulatePlayer(scenario: Scenario, player: Player, { runs, seed 
   };
 }
 
-function play(scenario: Scenario, { accuracy, pace }: Player, seed: string): EndedClimb {
+function play(scenario: ClimbScenario, { accuracy, pace }: Player, seed: string): EndedClimb {
   // Without the name of the player, so two players differ by how they play and not by luck.
   const random = createRandom(`player:${seed}`);
   let run = startClimb(scenario, seed);

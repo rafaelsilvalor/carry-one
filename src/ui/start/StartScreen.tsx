@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Scenario } from '../../core/scenario/loadScenario';
+import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -19,7 +19,7 @@ type RecordRead = { total: number | null } | { failure: StorageFailure };
 const waitingMs = 200;
 
 interface Props {
-  scenario: Scenario;
+  scenario: ClimbScenario;
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;

@@ -8,6 +8,8 @@ import type { FormatError, FormatErrorReason, ScenarioError } from './errors';
 const maxPoints = 1_000_000;
 const maxRefMs = 3_600_000;
 const maxMultiplier = 100;
+// The mix is dealt in blocks with the sum of its parts, so a huge part would be a huge block.
+const maxMixPart = 100;
 
 const idPattern = '[a-z0-9]+(?:-[a-z0-9]+)*';
 export const extendsPattern = new RegExp(`^(${idPattern})@([1-9][0-9]*)$`);
@@ -20,12 +22,25 @@ const text = z.string().regex(/\S/);
 interface Refusal {
   reason: FormatErrorReason;
   limit?: FormatError['limit'];
-  /** The same conflict seen from the other field of the same object. */
-  other?: { key: string; reason: FormatErrorReason; limit: number };
+  /** The same conflict seen from the other field. */
+  other?: Side & { siblingOf: number };
+}
+
+/** One of two fields that do not fit together. `path` starts at the object that has both. */
+interface Side {
+  path: readonly string[];
+  reason: FormatErrorReason;
+  limit: number;
 }
 
 function refuse(reason: FormatErrorReason, limit?: FormatError['limit'], other?: Refusal['other']) {
   return { params: { reason, limit, other } };
+}
+
+/** Blames `side`, or `other` when only that one was written in the file and `side` was inherited. */
+function refuseConflict(context: z.RefinementCtx, side: Side, other: Side): void {
+  const params = refuse(side.reason, side.limit, { ...other, siblingOf: side.path.length });
+  context.addIssue({ code: 'custom', path: [...side.path], ...params });
 }
 
 /** Scoring counts in whole hundredths, so 1.255 has no exact place there. */
@@ -50,6 +65,11 @@ export const localizedText = z
   })
   .pipe(z.object({ en: text }).catchall(text));
 
+const reward = {
+  points: positiveInt.max(maxPoints),
+  refMs: positiveInt.max(maxRefMs),
+};
+
 const rung = z.strictObject({
   skills: z
     .array(z.enum(skillTags))
@@ -59,8 +79,7 @@ const rung = z.strictObject({
         if (skills.indexOf(skill) < index) context.addIssue({ code: 'custom', path: [index], ...refuse('repeated') });
       });
     }),
-  points: positiveInt.max(maxPoints),
-  refMs: positiveInt.max(maxRefMs),
+  ...reward,
 });
 
 const speed = z
@@ -72,8 +91,11 @@ const speed = z
   })
   .superRefine(({ min, max }, context) => {
     if (max >= min) return;
-    const other = { key: 'min', reason: 'above_max', limit: max } as const;
-    context.addIssue({ code: 'custom', path: ['max'], ...refuse('below_min', min, other) });
+    refuseConflict(
+      context,
+      { path: ['max'], reason: 'below_min', limit: min },
+      { path: ['min'], reason: 'above_max', limit: max },
+    );
   });
 
 const accuracy = z
@@ -93,24 +115,98 @@ const accuracy = z
     });
   });
 
-/** What a run follows. Only these fields are inherited and enter the fingerprint. */
-const rulesFormat = z.strictObject({
+const scoring = z.strictObject({
+  speed,
+  streak: z.strictObject({
+    every: positiveInt,
+    step: hundredths(0, maxMultiplier),
+    max: hundredths(1, maxMultiplier),
+  }),
+  accuracy,
+});
+
+const climbFormat = z.strictObject({
   run: z.literal('climb'),
   rungs: z.array(rung).min(1),
   levelUp: z.strictObject({ hits: positiveInt }),
   end: z.strictObject({ mistakes: positiveInt, atTop: z.boolean() }),
-  scoring: z.strictObject({
-    speed,
-    streak: z.strictObject({
-      every: positiveInt,
-      step: hundredths(0, maxMultiplier),
-      max: hundredths(1, maxMultiplier),
-    }),
-    accuracy,
-  }),
+  scoring,
 });
 
-const scenarioFormat = z.strictObject({
+const track = z
+  .array(z.strictObject({ skill: z.enum(skillTags), ...reward }))
+  .min(1)
+  .superRefine((levels, context) => {
+    const skills = levels.map(({ skill }) => skill);
+    skills.forEach((skill, index) => {
+      if (skills.indexOf(skill) < index) {
+        context.addIssue({ code: 'custom', path: [index, 'skill'], ...refuse('repeated') });
+      }
+    });
+  });
+
+/** `checkMastery` trusts these limits. */
+const mastery = z
+  .strictObject({
+    window: positiveInt,
+    up: z.strictObject({ hitsInTime: positiveInt }),
+    down: z.strictObject({ hitsBelow: z.int().min(0) }),
+    // At 1, the shorter target time would be no time at all.
+    mastered: z.strictObject({ from: hundredths(0.01, 1), targetTimeCut: hundredths(0.01, 0.99) }),
+  })
+  .superRefine(({ window, up, down }, context) => {
+    // Each of these already has its own error.
+    if (window < 1 || up.hitsInTime < 1) return;
+    if (up.hitsInTime > window) {
+      refuseConflict(
+        context,
+        { path: ['up', 'hitsInTime'], reason: 'above_max', limit: window },
+        { path: ['window'], reason: 'below_min', limit: up.hitsInTime },
+      );
+    }
+    if (down.hitsBelow > up.hitsInTime) {
+      refuseConflict(
+        context,
+        { path: ['down', 'hitsBelow'], reason: 'above_max', limit: up.hitsInTime },
+        { path: ['up', 'hitsInTime'], reason: 'below_min', limit: down.hitsBelow },
+      );
+    }
+  });
+
+/** The placement test, which goes along the track before the first Training. */
+const placement = z
+  .strictObject({
+    /** How many in each level. */
+    questions: positiveInt,
+    hitsToPass: positiveInt,
+    /** The part of the median time of the hits that becomes the target time. */
+    targetTimeShare: hundredths(0.01, 1),
+  })
+  .superRefine(({ questions, hitsToPass }, context) => {
+    if (questions < 1 || hitsToPass <= questions) return;
+    refuseConflict(
+      context,
+      { path: ['hitsToPass'], reason: 'above_max', limit: questions },
+      { path: ['questions'], reason: 'below_min', limit: hitsToPass },
+    );
+  });
+
+const mixPart = z.int().min(0).max(maxMixPart);
+
+const trainingFormat = z.strictObject({
+  run: z.literal('training'),
+  durationMs: positiveInt,
+  /** How many questions of each part come in a block as long as the three together. */
+  mix: z.strictObject({ weakPoint: mixPart.min(1), recentMistakes: mixPart, warmUp: mixPart }),
+  /** The levels from the first to the last, each one once. */
+  track,
+  mastery,
+  reviews: z.strictObject({ intervals: z.tuple([positiveInt], positiveInt), hits: positiveInt }),
+  placement,
+  scoring,
+});
+
+const identity = {
   schema: z.literal(1),
   id: idFormat,
   version: positiveInt,
@@ -118,14 +214,21 @@ const scenarioFormat = z.strictObject({
   name: localizedText,
   description: localizedText,
   difficulty: positiveInt,
-  ...rulesFormat.shape,
-});
+};
+
+const scenarioFormat = z.discriminatedUnion('run', [
+  z.strictObject({ ...identity, ...climbFormat.shape }),
+  z.strictObject({ ...identity, ...trainingFormat.shape }),
+]);
 
 export type ScenarioData = z.infer<typeof scenarioFormat>;
-export type ScenarioRules = z.infer<typeof rulesFormat>;
+export type ClimbRules = z.infer<typeof climbFormat>;
+export type TrainingRules = z.infer<typeof trainingFormat>;
+/** What a run follows. Only these fields are inherited and enter the fingerprint. */
+export type ScenarioRules = ClimbRules | TrainingRules;
 
-// Derived from the format, so a new rule cannot be left out of the fingerprint.
-const onlyRules = rulesFormat.strip();
+// Derived from the formats, so a new rule cannot be left out of the fingerprint.
+const onlyRules = z.discriminatedUnion('run', [climbFormat.strip(), trainingFormat.strip()]);
 
 export function rulesOf(scenario: ScenarioData): ScenarioRules {
   return onlyRules.parse(scenario);
@@ -177,14 +280,18 @@ function toErrors(issue: z.core.$ZodIssue, data: unknown, written: unknown): For
       return [error('wrong_format', issue.pattern)];
     case 'invalid_value':
       return [error('not_allowed', issue.values.map(String))];
+    case 'invalid_union':
+      // Only `run` chooses between formats, and an unknown one has no format to check the rest with.
+      if (!('options' in issue) || issue.options === undefined) break;
+      return [error('not_allowed', issue.options.map(String))];
     case 'custom': {
       const { reason, limit, other } = issue.params as unknown as Refusal;
       if (other === undefined || valueAt(written, issue.path) !== undefined) return [error(reason, limit)];
-      return [error(other.reason, other.limit, [...issue.path.slice(0, -1), other.key])];
+      return [error(other.reason, other.limit, [...issue.path.slice(0, -other.siblingOf), ...other.path])];
     }
     default:
-      throw new Error(`The format has a rule without an error: ${issue.code}`);
   }
+  throw new Error(`The format has a rule without an error: ${issue.code}`);
 }
 
 function valueAt(data: unknown, path: readonly PropertyKey[]): unknown {

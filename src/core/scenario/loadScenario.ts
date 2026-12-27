@@ -2,8 +2,10 @@ import type { ScenarioError } from './errors';
 import { fingerprintOf, type RulesVersion } from './fingerprint';
 import { extendsPattern, rulesOf, validate, type ScenarioData } from './format';
 
-/** Every rule of a run, already inherited and validated. Scoring and the runs take this. */
+/** Every rule of a run, already inherited and validated. `run` says which kind, and each run takes its own. */
 export type Scenario = ScenarioData & RulesVersion;
+export type ClimbScenario = Extract<Scenario, { run: 'climb' }>;
+export type TrainingScenario = Extract<Scenario, { run: 'training' }>;
 
 export type LoadedScenario = { ok: true; scenario: Scenario } | { ok: false; errors: ScenarioError[] };
 
@@ -41,6 +43,10 @@ function resolve(files: readonly JsonObject[], id: string, children: readonly st
   if (Array.isArray(parent)) return parent;
   if (String(parent.version) !== version) {
     return [{ ...refused, reason: 'parent_other_version', limit: `${parentId}@${parent.version}` }];
+  }
+  // Another kind of run would bring rules that this file never wrote and cannot remove.
+  if (Object.hasOwn(own, 'run') && own.run !== parent.run) {
+    return [{ scenarioId: id, path: 'run', reason: 'not_allowed', value: own.run, limit: [parent.run] }];
   }
   return validate(merge(rulesOf(parent), own), id, own);
 }

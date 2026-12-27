@@ -12,6 +12,14 @@ _Evite_: categoria, módulo
 Um tipo de conta bem definido dentro de uma **área**, identificado por um `skillTag`, como `add_carry_2d`.
 _Evite_: fase, habilidade genérica
 
+**Trilha** (`track`):
+A ordem dos **níveis** no Treino, da primeira soma à multiplicação de dois algarismos. A pessoa está sempre em um deles.
+_Evite_: degrau, que é da **Escalada**
+
+**Aquecimento** (`warmUp`):
+A **conta** de um **nível** que a pessoa já passou na **trilha**.
+_Evite_: revisão
+
 **Conta** (`question`):
 Uma pergunta de um **nível**, com um enunciado e uma resposta certa.
 _Evite_: exercício, problema
@@ -25,7 +33,7 @@ O tempo pessoal que a pessoa tenta bater em um **nível**. Mede a **maestria**, 
 _Evite_: tempo de referência
 
 **Ponto fraco** (`weakPoint`):
-O **nível** em que a pessoa foi pior em uma **run**: menos acertos e, no empate, mais lento.
+O **nível** em que a pessoa foi pior em uma **run**: menos acertos e, no empate, mais lento. No Treino, é o nível da trilha em que ela está.
 _Evite_: dificuldade
 
 **Revisão** (`review`):
@@ -50,7 +58,7 @@ Uma parada da **Escalada**, com um ou mais **níveis**, seus pontos e seu **temp
 _Evite_: nível, fase
 
 **Tempo de referência** (`refMs`):
-O tempo de um **degrau**, igual para todas as pessoas. Decide os pontos de velocidade.
+O tempo de um **degrau**, ou de um **nível** da trilha do Treino, igual para todas as pessoas. Decide os pontos de velocidade.
 _Evite_: tempo-alvo
 
 **Sequência** (`streak`):
