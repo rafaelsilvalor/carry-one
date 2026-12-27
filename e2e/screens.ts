@@ -13,6 +13,10 @@ export async function visitScreens(game: Game, inspect: (screen: string) => Prom
   };
 
   await inspect('start without a record');
+  await game.chooseNextClimb();
+  await inspect('start with another climb chosen');
+  await page.keyboard.press('ArrowUp');
+  await game.playButton.focus();
   await game.play();
   await inspect('question');
   expect(await game.answer('right')).toBe('hit');
