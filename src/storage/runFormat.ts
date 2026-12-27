@@ -23,7 +23,7 @@ const answer = z.strictObject({
     skillTag,
     prompt: z.strictObject({
       kind: z.literal('operation'),
-      operator: z.enum(['add', 'subtract']),
+      operator: z.enum(['add', 'subtract', 'multiply']),
       left: count,
       right: count,
     }),

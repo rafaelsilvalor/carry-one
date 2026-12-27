@@ -1,9 +1,19 @@
 import { additions } from './addition';
-import type { Question, SkillTag } from './question';
-import { createRandom } from './random';
+import type { Operands } from './columns';
+import { multiplicationTables } from './multiplicationTables';
+import type { OperationPrompt, Question, SkillTag } from './question';
+import { createRandom, type Random } from './random';
 import { subtractions } from './subtraction';
 
-const draws = { ...additions, ...subtractions };
+type Draw<Drawn> = (random: Random) => Drawn;
+type Content = Pick<Question, 'prompt' | 'answerSpec'>;
+
+/** Each area brings its skills. One that does not show two numbers and a sign gives the whole `Content`. */
+const draws: Record<SkillTag, Draw<Content>> = {
+  ...operations(additions, 'add', (left, right) => left + right),
+  ...operations(subtractions, 'subtract', (left, right) => left - right),
+  ...operations(multiplicationTables, 'multiply', (left, right) => left * right),
+};
 
 /** Every skill the engine can draw. */
 export const skillTags = Object.keys(draws) as SkillTag[];
@@ -17,16 +27,30 @@ export const engineVersion = 1;
  */
 export function* questionList(skillTag: SkillTag, seed: string): Generator<Question, never> {
   const random = createRandom(`${skillTag}:${seed}`);
-  const isSum = skillTag in additions;
-  let last = { left: 0, right: 0 };
+  let last = '';
   for (;;) {
-    let next = last;
-    while (next.left === last.left && next.right === last.right) next = draws[skillTag](random);
-    last = next;
-    yield {
-      skillTag,
-      prompt: { kind: 'operation', operator: isSum ? 'add' : 'subtract', ...next },
-      answerSpec: { kind: 'exact_number', value: isSum ? next.left + next.right : next.left - next.right },
-    };
+    let next = draws[skillTag](random);
+    while (JSON.stringify(next.prompt) === last) next = draws[skillTag](random);
+    last = JSON.stringify(next.prompt);
+    yield { skillTag, ...next };
   }
+}
+
+/** Turns the pairs of numbers of an area into questions with its operator. */
+function operations<Skill extends SkillTag>(
+  area: Record<Skill, Draw<Operands>>,
+  operator: OperationPrompt['operator'],
+  solve: (left: number, right: number) => number,
+): Record<Skill, Draw<Content>> {
+  const toContent =
+    (draw: Draw<Operands>): Draw<Content> =>
+    (random) => {
+      const { left, right } = draw(random);
+      return {
+        prompt: { kind: 'operation', operator, left, right },
+        answerSpec: { kind: 'exact_number', value: solve(left, right) },
+      };
+    };
+  const entries = Object.entries<Draw<Operands>>(area).map(([skill, draw]) => [skill, toContent(draw)]);
+  return Object.fromEntries(entries) as Record<Skill, Draw<Content>>;
 }

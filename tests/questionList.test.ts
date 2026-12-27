@@ -164,9 +164,13 @@ describe('the lists of engine version 1', () => {
     ['sub_no_borrow_3d', '978 - 440 = 538, 786 - 400 = 386, 771 - 730 = 41, 594 - 493 = 101'],
     ['sub_borrow_round', '400 - 281 = 119, 500 - 337 = 163, 700 - 374 = 326, 900 - 835 = 65'],
     ['sub_borrow_3d', '942 - 649 = 293, 719 - 382 = 337, 703 - 427 = 276, 350 - 203 = 147'],
+    ['mul_table_2_5', '8 * 4 = 32, 4 * 7 = 28, 7 * 5 = 35, 8 * 3 = 24'],
+    ['mul_table_6_9', '8 * 8 = 64, 9 * 9 = 81, 6 * 9 = 54, 6 * 8 = 48'],
+    ['mul_table_10_12', '12 * 9 = 108, 10 * 10 = 100, 10 * 12 = 120, 2 * 11 = 22'],
   ])('%s starts with %s', (skill, expected) => {
+    const signs = { add: '+', subtract: '-', multiply: '*' };
     const shown = take(4, questionList(skill, 'carry-one')).map(
-      ({ prompt, answerSpec }) => `${prompt.left} ${prompt.operator === 'add' ? '+' : '-'} ${prompt.right} = ${answerSpec.value}`,
+      ({ prompt, answerSpec }) => `${prompt.left} ${signs[prompt.operator]} ${prompt.right} = ${answerSpec.value}`,
     );
     expect(shown.join(', ')).toBe(expected);
   });

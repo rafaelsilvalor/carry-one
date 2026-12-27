@@ -1,4 +1,4 @@
-/** The skills of addition and subtraction in docs/game-rules.md. A new skill starts here. */
+/** The skills of docs/game-rules.md that can be drawn. A new skill starts here. */
 export type SkillTag =
   | 'add_1d'
   | 'add_2d_1d'
@@ -16,10 +16,21 @@ export type SkillTag =
   | 'sub_3d_2d'
   | 'sub_no_borrow_3d'
   | 'sub_borrow_round'
-  | 'sub_borrow_3d';
+  | 'sub_borrow_3d'
+  | 'mul_table_2_5'
+  | 'mul_table_6_9'
+  | 'mul_table_10_12';
+
+/** Two numbers and the sign between them. */
+export interface OperationPrompt {
+  kind: 'operation';
+  operator: 'add' | 'subtract' | 'multiply';
+  left: number;
+  right: number;
+}
 
 /** What appears. A formula or a chart will be another `kind`, joined with `|`. */
-export type Prompt = { kind: 'operation'; operator: 'add' | 'subtract'; left: number; right: number };
+export type Prompt = OperationPrompt;
 
 /** What is right. Another way of being right will be another `kind`, joined with `|`. */
 export type AnswerSpec = { kind: 'exact_number'; value: number };
