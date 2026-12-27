@@ -1,14 +1,25 @@
 import type { RefObject } from 'react';
+import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 
+export interface LeaveTexts {
+  question: MessageKey;
+  /** What the person loses, and that the clock goes on. */
+  warning: MessageKey;
+  stay: MessageKey;
+  /** Also the name of the button that opens the dialog. */
+  leave: MessageKey;
+}
+
 interface Props {
+  texts: LeaveTexts;
   ref: RefObject<HTMLDialogElement | null>;
   onLeave(): void;
   onClose(): void;
 }
 
 /** Staying comes first, so Esc and then Enter does not leave. */
-export function LeaveDialog({ ref, onLeave, onClose }: Props) {
+export function LeaveDialog({ ref, texts, onLeave, onClose }: Props) {
   const { text } = useI18n();
   return (
     <dialog
@@ -22,14 +33,14 @@ export function LeaveDialog({ ref, onLeave, onClose }: Props) {
         onClose();
       }}
     >
-      <h2 id="run-leaving-title">{text('run.leaveQuestion')}</h2>
-      <p id="run-leaving-warning">{text('run.leaveWarning')}</p>
+      <h2 id="run-leaving-title">{text(texts.question)}</h2>
+      <p id="run-leaving-warning">{text(texts.warning)}</p>
       <div>
         <button type="button" onClick={() => ref.current?.close()}>
-          {text('run.stay')}
+          {text(texts.stay)}
         </button>
         <button type="button" onClick={onLeave}>
-          {text('run.leave')}
+          {text(texts.leave)}
         </button>
       </div>
     </dialog>
