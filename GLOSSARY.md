@@ -12,6 +12,14 @@ _Evite_: categoria, módulo
 Um tipo de conta bem definido dentro de uma **área**, identificado por um `skillTag`, como `add_carry_2d`.
 _Evite_: fase, habilidade genérica
 
+**Trilha** (`track`):
+A ordem dos **níveis** no Treino, da primeira soma à multiplicação de dois algarismos. A pessoa está sempre em um deles.
+_Evite_: degrau, que é da **Escalada**
+
+**Aquecimento** (`warmUp`):
+A **conta** de um **nível** que a pessoa já passou na **trilha**.
+_Evite_: revisão
+
 **Conta** (`question`):
 Uma pergunta de um **nível**, com um enunciado e uma resposta certa.
 _Evite_: exercício, problema

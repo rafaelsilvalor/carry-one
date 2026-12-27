@@ -40,6 +40,8 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 ## Treino, revisão e maestria
 
 - **Mistura:** cerca de 70% do ponto fraco, 20% de erros recentes e 10% de aquecimento.
+- **Trilha:** no Treino, o ponto fraco é o nível da trilha em que a pessoa está. Subir vai para o próximo, descer volta para o anterior. A ordem dos 27 níveis está em `scenarios/training.json`.
+- **De onde sai cada parte:** os erros recentes são primeiro o tipo errado no próprio Treino, depois as revisões vencidas, da mais atrasada para a menos. O aquecimento é de um nível já passado na trilha. Se faltar uma dessas partes, a vaga vai para o nível atual.
 - **Sobe de nível:** 18 das últimas 20 contas do nível certas e dentro do tempo-alvo.
 - **Desce de nível:** menos de 14 certas nas últimas 20.
 - Depois de subir ou descer, a contagem recomeça.
@@ -47,6 +49,8 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - Erros de qualquer run entram na fila, e a revisão só acontece no Treino.
 - **Tempo-alvo:** parte do tempo no teste inicial. Com o nível dominado, o jogo sugere 10% a menos, e a pessoa aceita ou não. Nível sem teste começa com o tempo de referência.
 - **Maestria** de um nível: a parte das últimas 20 contas certa e no tempo-alvo. Com 90%, está dominado. Depois da revisão de 14 dias, está firme.
+- A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez por nível.
+- Um nível dominado continua mostrado como dominado depois que a pessoa sobe, embora a contagem recomece.
 - O Treino mostra pontos e sequência, mas não vale recorde.
 
 ## Níveis
