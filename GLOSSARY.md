@@ -28,6 +28,14 @@ _Evite_: tempo de referência
 O **nível** em que a pessoa foi pior em uma **run**: menos acertos e, no empate, mais lento.
 _Evite_: dificuldade
 
+**Revisão** (`review`):
+A volta de um **nível** em que a pessoa errou, em um dia marcado. Só acontece no Treino.
+_Evite_: repetição
+
+**Firme** (`firm`):
+O **nível** que passou a última **revisão** e não teve erro depois dela.
+_Evite_: dominado, que é da **maestria**
+
 ## Jogo
 
 **Run** (`run`):
