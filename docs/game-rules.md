@@ -48,7 +48,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 
 ## Treino, revisão e maestria
 
-- **Mistura:** cerca de 70% do ponto fraco, 20% de erros recentes e 10% de aquecimento.
+- **Mistura:** cerca de 60% do ponto fraco, 30% de erros recentes e 10% de aquecimento.
 - **Trilha:** no Treino, o ponto fraco é o nível da trilha em que a pessoa está. Subir vai para o próximo, descer volta para o anterior. A ordem dos 27 níveis está em `scenarios/training.json`.
 - **De onde sai cada parte:** os erros recentes são primeiro o tipo errado no próprio Treino, depois as revisões vencidas, da mais atrasada para a menos. O aquecimento é de um nível já passado na trilha. Se faltar uma dessas partes, a vaga vai para o nível atual. O tipo errado no Treino volta, do erro mais antigo para o mais novo, até a pessoa acertar em uma dessas voltas.
 - **Sobe de nível:** 18 das últimas 20 contas do nível certas e dentro do tempo-alvo.
@@ -56,9 +56,9 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - Depois de subir ou descer, a contagem recomeça.
 - **Revisão:** o tipo de conta errada volta na mesma sessão, e depois em 1, 3, 7 e 14 dias, com outros números. Cada intervalo conta da última revisão feita, não do primeiro erro: quem passa a revisão de 1 dia no dia 11 revê no dia 14. Três contas certas passam a revisão. Um erro devolve o tipo ao intervalo de 1 dia. Depois dos 14 dias, ele sai da fila.
 - Erros de qualquer run entram na fila, e a revisão só acontece no Treino.
-- **Tempo-alvo:** parte do tempo no teste inicial. Com o nível dominado, o jogo sugere 10% a menos, e a pessoa aceita ou não. Nível sem teste começa com o tempo de referência.
+- **Tempo-alvo:** parte do tempo no teste inicial. Com o último nível da trilha dominado, o jogo sugere 10% a menos, e a pessoa aceita ou não. Nos outros níveis, não há sugestão: eles só voltam a contar depois de uma queda, e um tempo menor prenderia a pessoa (docs/adr/0021). Nível sem teste começa com o tempo de referência.
 - **Maestria** de um nível: a parte das últimas 20 contas certa e no tempo-alvo. Com 90%, está dominado. Depois da revisão de 14 dias, está firme.
-- A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez por nível.
+- A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez.
 - Um nível dominado continua mostrado como dominado depois que a pessoa sobe, embora a contagem recomece.
 - O Treino mostra pontos e sequência, mas não vale recorde.
 

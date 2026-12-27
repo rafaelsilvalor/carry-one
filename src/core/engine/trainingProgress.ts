@@ -23,7 +23,7 @@ export interface LevelMove {
   to: SkillTag;
 }
 
-/** A shorter target time that the person can take or not. */
+/** A shorter target time that the person can take or not. Only the last level of the track gives one. */
 export interface TargetTimeOffer {
   level: SkillTag;
   /** In milliseconds. */
@@ -75,11 +75,13 @@ export function recordInTraining(
   // Until the window is full there is nothing to say, so a level that was mastered stays so.
   const others = progress.mastered.filter((skill) => skill !== level);
   const mastered = check.mastery === null ? progress.mastered : check.isMastered ? [...others, level] : others;
+  // Anywhere else, the level only counts again after a fall, and a shorter time would hold the person there: docs/adr/0021.
+  const offer = next.up === undefined ? offerOf(level, targetTime, check.suggestedTargetTime) : null;
   const to = check.move === null ? undefined : next[check.move];
   return {
     progress: { ...progress, level: to?.skill ?? level, counting: check.counting, mastered },
     move: check.move === null || to === undefined ? null : { direction: check.move, from: level, to: to.skill },
-    measured: check.mastery === null ? null : { level, offer: offerOf(level, targetTime, check.suggestedTargetTime) },
+    measured: check.mastery === null ? null : { level, offer },
   };
 }
 

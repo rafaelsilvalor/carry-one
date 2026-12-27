@@ -25,11 +25,11 @@ describe('the mix', () => {
   const queue = track.filter((skill) => skill !== middle).map((skill) => due(skill));
   const rich = at(middle, { reviews: { queue, firm: [] } });
 
-  it('has 7 of the weak point, 2 of recent mistakes and 1 of warm-up in every 10', () => {
+  it('has 6 of the weak point, 3 of recent mistakes and 1 of warm-up in every 10', () => {
     for (const seed of seeds) {
       const { answers } = giveMany(start(rich, { seed }), 30);
       for (const from of [0, 10, 20]) {
-        expect(countParts(answers.slice(from, from + 10)), seed).toEqual({ weakPoint: 7, recentMistakes: 2, warmUp: 1 });
+        expect(countParts(answers.slice(from, from + 10)), seed).toEqual({ weakPoint: 6, recentMistakes: 3, warmUp: 1 });
       }
     }
   });
@@ -39,15 +39,15 @@ describe('the mix', () => {
       const parts = giveMany(start(rich, { seed }), 20).answers.map(({ part }) => part);
       return [parts.slice(0, 10).join(), parts.slice(10).join()];
     });
-    // There are 360 orders.
+    // There are 840 orders.
     expect(new Set(orders).size).toBeGreaterThan(250);
   });
 
-  it('is close to 70, 20 and 10% for who only has the mistakes of the run', () => {
+  it('is close to 60, 30 and 10% for who only has the mistakes of the run', () => {
     const all = seeds.flatMap((seed) => giveMany(start(at(middle), { seed }), 80, luck(80, seed)).answers);
     const { recentMistakes, warmUp } = countParts(all);
     expect(warmUp / all.length).toBeCloseTo(0.1, 5);
-    // The rest of the 20% found nothing waiting, and went to the level of the person.
+    // The rest of the 30% found nothing waiting, and went to the level of the person.
     expect(recentMistakes / all.length).toBeGreaterThan(0.12);
     expect(recentMistakes / all.length).toBeLessThan(0.2);
   });
@@ -165,7 +165,7 @@ describe('recent mistakes', () => {
 
   it('are the levels of the person even when they are ahead in the track', () => {
     const { answers } = giveMany(start(at('add_1d', { reviews: { queue: [due(last)], firm: [] } })), 10);
-    expect(returned(answers)).toEqual([last, last]);
+    expect(returned(answers)).toEqual([last, last, last]);
   });
 
   it('leave out a review of a level that is not in the track', () => {
@@ -259,16 +259,16 @@ describe('the level of the person', () => {
 describe('the offer of a shorter target time', () => {
   const almost = Array.from({ length: 19 }, () => ({ isCorrect: true, latencyMs: 1000 }));
 
-  it('is for the level just left, and is worth when it returns', () => {
-    const run = leaveTraining(giveMany(start(at(middle, { counting: almost })), 1));
-    expect(run.result.offers).toEqual([{ level: middle, targetTime: 5400 }]);
+  it('is for the last level, and is worth from then on', () => {
+    const run = leaveTraining(giveMany(start(at(last, { counting: almost })), 1));
+    expect(run.result.offers).toEqual([{ level: last, targetTime: 22_500 }]);
     expect(run.progress.targetTimes).toEqual({});
     const [offer] = run.result.offers;
     if (offer === undefined) throw new Error('No offer');
     const accepted = acceptOffer(run.progress, offer);
-    expect(accepted).toEqual({ ...run.progress, targetTimes: { [middle]: 5400 } });
-    const again = leaveTraining(giveMany(start({ ...accepted, level: middle, counting: almost }), 1));
-    expect(again.result.offers).toEqual([{ level: middle, targetTime: 4860 }]);
+    expect(accepted).toEqual({ ...run.progress, targetTimes: { [last]: 22_500 } });
+    const again = leaveTraining(giveMany(start({ ...accepted, counting: almost }), 1));
+    expect(again.result.offers).toEqual([{ level: last, targetTime: 20_250 }]);
   });
 
   it('comes at most once in a run in the last level', () => {
@@ -282,10 +282,13 @@ describe('the offer of a shorter target time', () => {
     expect(leaveTraining(start(at(last, { counting: [...almost, ...almost], mastered: [last] }))).result.offers).toEqual([]);
   });
 
-  it('comes for each level left, once', () => {
-    const { result, moves } = leaveTraining(giveMany(start(at('add_1d')), 100));
-    expect(moves.length).toBeGreaterThan(2);
-    expect(result.offers.map(({ level }) => level)).toEqual(moves.map(({ from }) => from));
+  it('never comes for another level, though each one is mastered on the way up', () => {
+    for (const level of track.slice(0, -1)) {
+      const { result, moves, progress } = leaveTraining(giveMany(start(at(level, { counting: almost })), 1));
+      expect(moves.map(({ from }) => from)).toEqual([level]);
+      expect(progress.mastered).toEqual([level]);
+      expect(result.offers).toEqual([]);
+    }
   });
 
   it('is never the same time again', () => {

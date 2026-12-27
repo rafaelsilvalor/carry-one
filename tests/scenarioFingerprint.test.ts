@@ -13,6 +13,7 @@ const published = [
   { id: 'climb-add-sub', version: 1, fingerprint: 'eb40a292f62ddf5c' },
   { id: 'climb-all-areas', version: 1, fingerprint: 'c0af9fff68fd8848' },
   { id: 'training', version: 1, fingerprint: '78e1e7f20cd4dfe0' },
+  { id: 'training', version: 2, fingerprint: '4611c85daf824f0a' },
 ];
 
 const files = Object.values(import.meta.glob<{ id: string }>('../scenarios/*.json', { eager: true, import: 'default' }));
