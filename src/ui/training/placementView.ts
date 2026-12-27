@@ -5,7 +5,7 @@ import {
   type EndedPlacement,
   type Placement,
 } from '../../core/engine/placement';
-import { levelOf } from '../../core/engine/trainingProgress';
+import { levelOf, type TrainingProgress } from '../../core/engine/trainingProgress';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
 import type { MessageKey } from '../i18n/translator';
 import { skillName } from '../result/resultView';
@@ -44,7 +44,8 @@ export function placeIn({ phase, run }: Exclude<RunView<Placement>, { phase: 'en
 }
 
 export interface PlacementSummary {
-  /** Where the Training starts. */
+  title: 'placement.startsAt' | 'placement.continuesAt';
+  /** The level that holds, which the test never lowers. */
   level: MessageKey;
   why: ScreenText;
   /** The target time of each tested level, in the order of the track. */
@@ -53,27 +54,38 @@ export interface PlacementSummary {
   timesHelp: ScreenText[];
 }
 
-export function summaryOf({ scenario, outcome, level, targetTimes, answers }: EndedPlacement): PlacementSummary {
+/** `held` is the progress that holds after the test, from `loadProgress`. */
+export function summaryOf(run: EndedPlacement, held: TrainingProgress): PlacementSummary {
+  const { scenario, outcome, level, targetTimes, answers } = run;
   const { track, placement } = scenario;
   const { questions, hitsToPass, targetTimeShare } = placement;
   const hasAnswers = answers.length > 0;
   const tested = hasAnswers ? track.slice(0, levelOf(scenario, level).index + 1) : [];
   const isPassed = ({ skill }: (typeof track)[number]) => targetTimes[skill] !== undefined;
+  const isAhead = levelOf(scenario, held.level).index > levelOf(scenario, level).index;
+  // A shorter time from before the test still holds.
+  const isKept = tested.some(({ skill }) => held.targetTimes[skill] !== targetTimes[skill]);
   const timesHelp: ScreenText[] = [{ key: 'placement.times' }];
-  if (tested.some(isPassed)) {
-    timesHelp.push({ key: 'placement.passedTimes', values: { percent: Math.round(targetTimeShare * 100) } });
+  if (isAhead || isKept) timesHelp.push({ key: 'placement.shortestTimes' });
+  else {
+    if (tested.some(isPassed)) {
+      timesHelp.push({ key: 'placement.passedTimes', values: { percent: Math.round(targetTimeShare * 100) } });
+    }
+    if (!tested.every(isPassed)) timesHelp.push({ key: 'placement.referenceTime' });
   }
-  if (!tested.every(isPassed)) timesHelp.push({ key: 'placement.referenceTime' });
   return {
-    level: skillName(level),
-    why: !hasAnswers
-      ? { key: 'placement.noAnswers' }
-      : outcome === 'stopped'
-        ? { key: 'placement.stopped', values: { hitsToPass, questions } }
-        : { key: `placement.${outcome}` },
+    title: isAhead ? 'placement.continuesAt' : 'placement.startsAt',
+    level: skillName(held.level),
+    why: isAhead
+      ? { key: hasAnswers ? 'placement.keepsLevel' : 'placement.nothingNew' }
+      : !hasAnswers
+        ? { key: 'placement.noAnswers' }
+        : outcome === 'stopped'
+          ? { key: 'placement.stopped', values: { hitsToPass, questions } }
+          : { key: `placement.${outcome}` },
     times: tested.map(({ skill, refMs }) => ({
       name: skillName(skill),
-      seconds: Math.round((targetTimes[skill] ?? refMs) / 100) / 10,
+      seconds: Math.round((held.targetTimes[skill] ?? refMs) / 100) / 10,
     })),
     timesHelp,
   };

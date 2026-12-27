@@ -37,12 +37,15 @@ export function brokenTexts(page: Page): Promise<string[]> {
       const isText = node.nodeType === Node.TEXT_NODE || (node instanceof Element && node.matches(number));
       return isText ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
     });
-    const texts: { name: string; box: DOMRect; isSticky: boolean }[] = [];
+    const texts: { name: string; lines: DOMRect[]; isSticky: boolean }[] = [];
 
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
       if (!parent || !node.textContent?.trim() || parent.closest('.sr-only, [hidden], script, option')) continue;
+      // It keeps its place, and nobody sees it.
+      const { visibility, clipPath } = getComputedStyle(parent);
+      if (visibility === 'hidden' || clipPath === 'inset(50%)') continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const box = range.getBoundingClientRect();
@@ -61,18 +64,22 @@ export function brokenTexts(page: Page): Promise<string[]> {
           problems.push(`${name} does not fit in its ${around.nodeName.toLowerCase()}`);
         }
       }
-      texts.push({ name, box, isSticky: parent.closest('.screen-actions') !== null });
+      // Each line apart, or a text that starts in the middle of a line would be over the one before it.
+      texts.push({ name, lines: [...range.getClientRects()], isSticky: parent.closest('.screen-actions') !== null });
     }
 
     // A line box is taller than its letters, so only the middle of each text counts.
     const middle = ({ top: start, height }: DOMRect) => [start + height / 4, start + (height * 3) / 4] as const;
+    const areOver = (a: DOMRect, b: DOMRect) => {
+      const [aTop, aBottom] = middle(a);
+      const [bTop, bBottom] = middle(b);
+      return a.left < b.right - 1 && b.left < a.right - 1 && aTop < bBottom && bTop < aBottom;
+    };
     texts.forEach((a, i) => {
       for (const b of texts.slice(i + 1)) {
         // The action stays over the end of a long page, which scrolls under it.
         if (a.isSticky !== b.isSticky) continue;
-        const [aTop, aBottom] = middle(a.box);
-        const [bTop, bBottom] = middle(b.box);
-        const isOver = a.box.left < b.box.right - 1 && b.box.left < a.box.right - 1 && aTop < bBottom && bTop < aBottom;
+        const isOver = a.lines.some((one) => b.lines.some((other) => areOver(one, other)));
         if (isOver) problems.push(`${a.name} is over ${b.name}`);
       }
     });

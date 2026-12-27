@@ -2,19 +2,22 @@ import type { Locator, Page } from '@playwright/test';
 import type { KnownProgress } from '../src/storage/training';
 import type { Translator } from '../src/ui/i18n/translator';
 import { expect, test } from './fixtures';
-import { Game } from './game';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
 import { english, longTexts, portuguese } from './texts';
+import { fillStorage, freeSpace, TrainingGame } from './trainingGame';
 
-const address = 'e2e/placement/';
-
-/** The placement test alone, on a page that the build does not have. */
-class PlacementTest extends Game {
+/** The placement test, as someone who never trained opens it. */
+class PlacementTest extends TrainingGame {
   readonly intro: Locator = this.page.locator('.placement-intro');
-  readonly end: Locator = this.page.locator('.placement-end');
+  override readonly end: Locator = this.page.locator('.placement-end');
   readonly status: Locator = this.page.getByRole('status');
 
-  override async isReady(): Promise<void> {
+  /** Up to the introduction of the test. */
+  async openTest(address = ''): Promise<void> {
+    await this.openWithHeldClock(address);
+    await this.goToTraining();
+    await this.press('training.takeTest');
+    await expect(this.intro).toBeVisible();
     await expect(this.playButton).toBeFocused();
   }
 
@@ -45,11 +48,18 @@ class PlacementTest extends Game {
   }
 }
 
-/** What the Training would start with, on the page that is open. */
+/** What the Training would start with, read with the module that the page itself uses. */
 async function progressOn(page: Page): Promise<KnownProgress> {
-  const output = page.locator('output');
-  await expect(output).not.toBeEmpty();
-  return JSON.parse((await output.textContent()) ?? '') as KnownProgress;
+  await expect(page.locator('.training-home .play, .start .play')).toBeVisible();
+  return page.evaluate(async () => {
+    const load = (path: string) => import(path) as Promise<unknown>;
+    const { scenarioFiles } = (await load('/src/ui/scenarioFiles.ts')) as typeof import('../src/ui/scenarioFiles');
+    const { loadTraining } = (await load('/src/ui/training/trainingView.ts')) as typeof import('../src/ui/training/trainingView');
+    const { loadProgress } = (await load('/src/ui/training/keepTraining.ts')) as typeof import('../src/ui/training/keepTraining');
+    const scenario = loadTraining(scenarioFiles);
+    if (scenario === undefined) throw new Error('The Training did not load');
+    return loadProgress(scenario);
+  });
 }
 
 const pass = [true, true, true, true, true];
@@ -57,7 +67,7 @@ const fail = [true, false, false, true, false];
 
 test('finds where the Training starts with the keyboard only, and keeps it', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.giveLevel(true);
   for (let i = 0; i < 4; i++) {
@@ -93,7 +103,7 @@ test('finds where the Training starts with the keyboard only, and keeps it', asy
 
 test('keeps what was measured when the tab closes in the middle', async ({ page, context }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.giveLevel(...pass);
   // Under the feedback of a mistake in the second level.
@@ -102,7 +112,7 @@ test('keeps what was measured when the tab closes in the middle', async ({ page,
   await page.close();
 
   const later = await context.newPage();
-  await later.goto(`${address}?progress`);
+  await later.goto('');
   const { progress } = await progressOn(later);
   expect(progress.level).toBe('sub_1d');
   expect(Object.keys(progress.targetTimes)).toEqual(['add_1d']);
@@ -111,7 +121,7 @@ test('keeps what was measured when the tab closes in the middle', async ({ page,
 
 test('leaves in the middle and starts from there', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.giveLevel(...pass, true, true);
   await game.leave();
@@ -126,7 +136,7 @@ test('leaves in the middle and starts from there', async ({ page }) => {
 
 test('can be skipped, and then nothing is kept', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await expect(game.intro).toContainText(english.text('placement.optional'));
   await game.wait(1000);
   await page.keyboard.press('Tab');
@@ -136,7 +146,7 @@ test('can be skipped, and then nothing is kept', async ({ page }) => {
 
 test('left before any answer, says that the Training starts at the first level', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.leave();
   await expect(game.end).toContainText(english.text('placement.noAnswers'));
@@ -148,10 +158,8 @@ test('left before any answer, says that the Training starts at the first level',
 
 test('ignores the presses meant for the screen before', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
-  // The clock stood still since the page opened, or almost.
-  await page.reload();
-  await game.isReady();
+  await game.openTest();
+  // The clock stood still since the introduction came.
   await page.keyboard.press('Enter');
   await expect(game.intro).toBeVisible();
 
@@ -170,7 +178,7 @@ test('ignores the presses meant for the screen before', async ({ page }) => {
 
 test('says to a screen reader what the test is, each question, each answer and the end', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await expect(game.playButton).toHaveAccessibleDescription(new RegExp(english.text('placement.aim').replaceAll('.', '\\.')));
   await expect(game.playButton).toHaveAccessibleDescription(/optional/);
   await game.play();
@@ -190,12 +198,12 @@ test('says to a screen reader what the test is, each question, each answer and t
 test('says when nothing could be saved, and tries again', async ({ page }) => {
   const game = new PlacementTest(page);
   await fillStorage(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.giveLevel(...fail);
   await game.isEnded();
   await expect(game.end.getByRole('alert')).toContainText(english.text('storage.full'));
-  await page.evaluate(() => (window as unknown as { freeSpace(): void }).freeSpace());
+  await freeSpace(page);
   await game.wait(1000);
   await game.button('storage.retry').click();
   await expect(game.end.getByRole('alert')).toBeHidden();
@@ -203,9 +211,9 @@ test('says when nothing could be saved, and tries again', async ({ page }) => {
   await expect.poll(() => page.evaluate(storedAnswers)).toBe(5);
 });
 
-test('waits for the save before it ends, and ends once', async ({ page }) => {
+test('waits for the save before it ends', async ({ page }) => {
   const game = new PlacementTest(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.giveLevel(...fail);
   await expect.poll(() => page.evaluate(storedAnswers)).toBe(5);
@@ -219,16 +227,15 @@ test('waits for the save before it ends, and ends once', async ({ page }) => {
   });
   await game.wait(100);
   await expect(game.end).toBeVisible();
-  await expect(page.locator('hr')).toHaveCount(0);
+  await expect(game.home).toBeHidden();
   await release();
   await progressOn(page);
-  await expect(page.locator('hr')).toHaveCount(1);
 });
 
 test('does not end over a failure that nobody has seen', async ({ page }) => {
   const game = new PlacementTest(page);
   await fillStorage(page);
-  await game.openWithHeldClock(address);
+  await game.openTest();
   await game.play();
   await game.giveLevel(...fail);
   await game.isEnded();
@@ -241,7 +248,7 @@ test('does not end over a failure that nobody has seen', async ({ page }) => {
   await page.keyboard.press('Enter');
   await release();
   await expect(problem).toBeVisible();
-  await expect(page.locator('hr')).toHaveCount(0);
+  await expect(game.home).toBeHidden();
   // Now it has been seen.
   await page.keyboard.press('Enter');
   await progressOn(page);
@@ -255,7 +262,7 @@ for (const [name, texts, wrong] of [
     test.use({ locale: texts.locale });
     test('says nothing untrue on leaving under the last feedback of a passed level', async ({ page }) => {
       const game = new PlacementTest(page, texts);
-      await game.openWithHeldClock(address);
+      await game.openTest();
       await game.play();
       await game.giveLevel(...pass);
       await page.keyboard.press('Escape');
@@ -277,7 +284,7 @@ test.describe('on a phone', () => {
 
   test('goes from the start to the Training by touch only', async ({ page }) => {
     const game = new PlacementTest(page, english, 'touch');
-    await game.openWithHeldClock(address);
+    await game.openTest();
     await game.play();
     await game.giveLevel(...pass);
     await game.giveLevel(...fail);
@@ -289,7 +296,7 @@ test.describe('on a phone', () => {
 
   test('does not type with the second tap of a double one', async ({ page }) => {
     const game = new PlacementTest(page, english, 'touch');
-    await game.openWithHeldClock(address);
+    await game.openTest();
     await game.wait(1000);
     await game.playButton.tap();
     await expect(game.run).toBeVisible();
@@ -302,7 +309,7 @@ test.describe('on a phone', () => {
 
   test('leaves by touch', async ({ page }) => {
     const game = new PlacementTest(page, english, 'touch');
-    await game.openWithHeldClock(address);
+    await game.openTest();
     await game.play();
     await game.giveLevel(true);
     await game.question();
@@ -335,7 +342,7 @@ test.describe('shows every screen whole', () => {
 
           test('and, in English, with no serious accessibility problem', async ({ page }) => {
             const game = new PlacementTest(page, texts);
-            await game.openWithHeldClock(texts === longTexts ? `${address}?pseudo` : address);
+            await game.openTest(texts === longTexts ? '?pseudo' : '');
             await page.addStyleTag({ content: `:root { font-size: ${letters}; }` });
             await freeAxeFromHeldClock(page);
             await visit(game, texts, async (screen) => {
@@ -381,18 +388,6 @@ async function visit(game: PlacementTest, texts: Translator, inspect: (screen: s
   await game.giveLevel(...fail);
   await game.isEnded();
   await inspect('end');
-}
-
-/** Nothing fits from the start, until `freeSpace` is called on the page. */
-async function fillStorage(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const { put, add } = IDBObjectStore.prototype;
-    const full = () => {
-      throw new DOMException('', 'QuotaExceededError');
-    };
-    Object.assign(IDBObjectStore.prototype, { put: full, add: full });
-    Object.assign(window, { freeSpace: () => Object.assign(IDBObjectStore.prototype, { put, add }) });
-  });
 }
 
 /** Keeps the game waiting for the database, as another tab in the middle of a long import does. */

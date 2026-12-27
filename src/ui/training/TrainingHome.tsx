@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import type { TrainingProgress } from '../../core/engine/trainingProgress';
+import type { TrainingScenario } from '../../core/scenario/loadScenario';
+import type { StorageFailure } from '../../storage/database';
+import type { KnownProgress } from '../../storage/training';
+import { useI18n } from '../i18n/useI18n';
+import { PlayButton } from '../PlayButton';
+import '../screens.css';
+import { failureOf } from '../screenText';
+import { StorageProblem } from '../StorageProblem';
+import { Texts } from '../Texts';
+import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { DamagedEntries } from './DamagedEntries';
+import { loadProgress } from './keepTraining';
+import './training.css';
+import { aimOf, levelNumber } from './trainingView';
+import { skillName } from '../result/resultView';
+
+interface Props {
+  scenario: TrainingScenario;
+  /** Whether the person has just said no to the placement test, or done it. */
+  hasDecided: boolean;
+  onTrain(progress: TrainingProgress): void;
+  onTest(known: KnownProgress): void;
+  onStart(): void;
+}
+
+type Read = { known: KnownProgress } | { failure: StorageFailure };
+
+/** Before a run: the level where the person is, and the placement test, first for who never trained. */
+export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }: Props) {
+  const { text, pick } = useI18n();
+  const [read, setRead] = useState<Read | null>(null);
+  /** Another number reads the progress again. */
+  const [reading, setReading] = useState(0);
+  const ignoreEarlyPress = useEarlyPressGuard(true);
+  const mainButton = useRef<HTMLButtonElement>(null);
+  const known = read !== null && 'known' in read ? read.known : null;
+  const isNew = known !== null && !known.hasStarted;
+  const offersTest = isNew && !hasDecided;
+
+  useEffect(() => {
+    let isCurrent = true;
+    loadProgress(scenario).then(
+      (progress) => isCurrent && setRead({ known: progress }),
+      (error: unknown) => isCurrent && setRead({ failure: failureOf(error) }),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [scenario, reading]);
+
+  const retry = () => {
+    setRead(null);
+    setReading((count) => count + 1);
+  };
+
+  return (
+    <main className="screen training-home" onClickCapture={ignoreEarlyPress}>
+      <div className="screen-body">
+        {known === null ? (
+          <>
+            <h1 className="training-name">{pick(scenario.name)}</h1>
+            {read !== null && 'failure' in read ? (
+              <StorageProblem what="training.readFailed" failure={read.failure} onRetry={retry} />
+            ) : (
+              <p role="status">{text('training.reading')}</p>
+            )}
+          </>
+        ) : (
+          <>
+            <h1 className="training-level">
+              {text(isNew ? 'training.startsAt' : 'training.youAreAt', { level: levelNumber(scenario, known.progress.level) })}{' '}
+              <strong>{text(skillName(known.progress.level))}</strong>
+            </h1>
+            {/* The focus goes to the button, which brings this to a screen reader. */}
+            <div id="training-about" className="training-about">
+              <p>{pick(scenario.description)}</p>
+              {offersTest ? <p className="prose">{text('training.testFirst')}</p> : null}
+              <p className="prose">
+                <Texts texts={[aimOf(scenario, known.progress)]} />
+              </p>
+              <p className="prose">{text('training.how')}</p>
+              <DamagedEntries count={known.unreadable} />
+            </div>
+          </>
+        )}
+      </div>
+      <div className="screen-actions">
+        {known === null ? null : offersTest ? (
+          <>
+            <PlayButton ref={mainButton} describedBy="training-about" onPlay={() => onTest(known)}>
+              {text('training.takeTest')}
+            </PlayButton>
+            <button type="button" className="to-start" onClick={() => onTrain(known.progress)}>
+              {text('training.withoutTest')}
+            </button>
+          </>
+        ) : (
+          <>
+            <PlayButton ref={mainButton} describedBy="training-about" onPlay={() => onTrain(known.progress)}>
+              {text('training.start')}
+            </PlayButton>
+            <button type="button" className="to-start" onClick={() => onTest(known)}>
+              {text(known.hasTested ? 'training.redoTest' : 'training.takeTest')}
+            </button>
+          </>
+        )}
+        <button type="button" className="to-start" onClick={onStart}>
+          {text('result.toStart')}
+        </button>
+      </div>
+    </main>
+  );
+}

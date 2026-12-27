@@ -1,0 +1,237 @@
+/* Before the Training and its end, with the shapes of screens.css. */
+.training-home .screen-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  container-type: inline-size;
+}
+
+.screen .training-name {
+  font-size: 1.75rem;
+}
+
+.screen .training-level {
+  color: var(--quiet);
+  font-size: 1em;
+  line-height: 1.1;
+}
+
+.training-level strong {
+  display: block;
+  margin-top: 0.1em;
+  color: var(--front);
+  font-size: min(12cqw, 6rem);
+  line-height: 1;
+}
+
+.training-about p {
+  text-wrap: pretty;
+}
+
+.training-about > * + * {
+  margin-top: 0.75rem;
+}
+
+.screen :is(.training-notice, .training-facts) {
+  color: var(--quiet);
+}
+
+
+.training-home .to-start {
+  min-height: 48px;
+}
+
+.training-home .to-start + .to-start {
+  border-inline-start: 1px solid var(--rule);
+}
+
+/* The end */
+.training-end .screen-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.training-now {
+  container-type: inline-size;
+}
+
+.training-now .training-level strong {
+  font-size: min(12cqw, 4.5rem);
+}
+
+.training-facts {
+  margin-top: 0.75rem;
+}
+
+/* The levels of the run as steps, from side to side on a phone. */
+.stairs {
+  --step: 1.5rem;
+  display: flex;
+  align-items: flex-end;
+  margin: 1rem calc(-1 * var(--side)) 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 4px solid var(--rule);
+}
+
+.stairs li {
+  --tone: var(--rule);
+  flex: 1;
+  min-width: 0;
+  height: calc(3.1rem + var(--height) * var(--step));
+  padding: 0.1em min(0.4em, 16cqw / var(--steps));
+  background: var(--color-surface);
+  border-top: 6px solid var(--tone);
+  /* Two digits fit in the narrowest step, however many there are. */
+  font-size: min(2.25rem, 80cqw / var(--steps));
+  line-height: 1.1;
+}
+
+.stairs [data-way='up'] {
+  --tone: var(--color-rung, currentColor);
+  color: var(--color-rung);
+}
+
+.stairs [data-way='down'] {
+  --tone: var(--color-miss, currentColor);
+  color: var(--color-miss);
+}
+
+.training-news {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+
+.training-news h2 {
+  font-size: 1.75rem;
+}
+
+.training-news [data-way='up'] h2 {
+  color: var(--color-rung);
+}
+
+.training-news [data-way='down'] h2 {
+  color: var(--color-miss);
+}
+
+.training-news ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-news li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.training-news li:last-child {
+  border: 0;
+}
+
+.training-news li .prose {
+  color: var(--quiet);
+}
+
+/* The day beside the level. */
+.reviews li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+}
+
+.reviews em {
+  font-style: normal;
+}
+
+.reviews .prose {
+  grid-column: 1 / -1;
+}
+
+.reviews .digits {
+  white-space: nowrap;
+}
+
+.offer {
+  margin-inline: calc(-1 * var(--side));
+  padding: 1rem var(--side);
+  background: var(--color-surface);
+}
+
+.offer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.offer button {
+  min-height: 52px;
+  padding: 0 1.25rem;
+  background: none;
+  border: 2px solid var(--rule);
+  border-radius: 0;
+}
+
+.offer .offer-take {
+  background: var(--color-hit);
+  color: var(--color-ink, Canvas);
+  border-color: var(--color-hit);
+}
+
+/* The path on one side and what moved on the other: a phone on its side, a tablet or a computer. */
+@media (min-width: 900px) {
+  .training-end .screen-body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-content: center;
+    gap: 5vw;
+  }
+
+  .stairs {
+    --step: 3rem;
+    margin-inline: 0;
+  }
+
+  .stairs li {
+    font-size: min(4rem, 80cqw / var(--steps));
+    height: calc(5.5rem + var(--height) * var(--step));
+  }
+
+  .training-news {
+    font-size: 1.625rem;
+  }
+
+  .training-news h2 {
+    font-size: 2rem;
+  }
+
+  .offer {
+    margin-inline: 0;
+  }
+}
+
+/* Where three actions would be cramped, the first takes a line and the others share the next one. */
+@media (max-width: 899px) and (min-height: 421px) {
+  .training-home .play {
+    flex-basis: 100%;
+  }
+
+  .training-home .to-start {
+    flex-grow: 1;
+  }
+}
+
+@media (max-height: 420px) {
+  .training-level strong,
+  .training-now .training-level strong {
+    font-size: min(12cqw, 17vh);
+  }
+
+  .training-home .screen-body {
+    gap: 0.75rem;
+  }
+}

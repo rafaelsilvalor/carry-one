@@ -23,7 +23,7 @@ export class Game {
   constructor(
     readonly page: Page,
     readonly texts: Translator = english,
-    private readonly input: Input = 'keyboard',
+    protected readonly input: Input = 'keyboard',
   ) {
     this.run = page.locator('.run');
     this.result = page.locator('.result');

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { answerPlacement, leavePlacement, startPlacement, type Placement } from '../src/core/engine/placement';
+import { answerPlacement, leavePlacement, startPlacement, type EndedPlacement, type Placement } from '../src/core/engine/placement';
 import { minutesOfWholeTest, openPlacement, placeIn, summaryOf } from '../src/ui/training/placementView';
 import { updateView } from '../src/ui/run/runView';
-import { scenario, track } from './trainings';
+import { at, scenario, track } from './trainings';
 
 function give(run: Placement, isHit: boolean, latencyMs = 2000): Placement {
   if (run.state === 'ended') throw new Error('The test has ended');
@@ -25,7 +25,7 @@ describe('the corner', () => {
       if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver' });
       if (view.phase !== 'question') throw new Error('No question');
       for (const digit of String(view.run.question.answerSpec.value)) view = updateView(view, { type: 'digit', digit, at: 0 });
-      view = updateView(view, { type: 'confirm', at: 1000, source: 'physical_keyboard' });
+      view = updateView(view, { type: 'confirm', at: 1000, elapsedMs: 1000, source: 'physical_keyboard' });
     }
     if (view.phase === 'ended') throw new Error('The test has ended');
     return view;
@@ -45,9 +45,13 @@ describe('the corner', () => {
   });
 });
 
+/** Of someone who had no progress before. */
+const firstTest = (run: EndedPlacement) => summaryOf(run, at(run.level, { targetTimes: run.targetTimes }));
+
 describe('the end', () => {
   it('says where the Training starts, why, and the time of each tested level', () => {
-    expect(summaryOf(leavePlacement(giveMany(giveMany(start(), 5), 5, false)))).toEqual({
+    expect(firstTest(leavePlacement(giveMany(giveMany(start(), 5), 5, false)))).toEqual({
+      title: 'placement.startsAt',
       level: 'skill.sub_1d',
       why: { key: 'placement.stopped', values: { hitsToPass: 4, questions: 5 } },
       times: [
@@ -59,13 +63,13 @@ describe('the end', () => {
   });
 
   it('does not speak of levels passed when there was none', () => {
-    const { times, timesHelp } = summaryOf(leavePlacement(giveMany(start(), 5, false)));
+    const { times, timesHelp } = firstTest(leavePlacement(giveMany(start(), 5, false)));
     expect(times).toEqual([{ name: 'skill.add_1d', seconds: 3 }]);
     expect(timesHelp.map(({ key }) => key)).toEqual(['placement.times', 'placement.referenceTime']);
   });
 
   it('at the top, has a measured time in every level', () => {
-    const { level, why, times, timesHelp } = summaryOf(leavePlacement(giveMany(start(), 5 * track.length)));
+    const { level, why, times, timesHelp } = firstTest(leavePlacement(giveMany(start(), 5 * track.length)));
     expect(level).toBe('skill.mul_2d_2d');
     expect(why.key).toBe('placement.top');
     expect(times).toHaveLength(27);
@@ -73,15 +77,46 @@ describe('the end', () => {
   });
 
   it('after leaving, starts where the person was', () => {
-    const { level, why, times } = summaryOf(leavePlacement(giveMany(start(), 7)));
+    const { level, why, times } = firstTest(leavePlacement(giveMany(start(), 7)));
     expect({ level, why: why.key, times: times.length }).toEqual({ level: 'skill.sub_1d', why: 'placement.left', times: 2 });
   });
 
   it('without answers, has no time to show', () => {
-    expect(summaryOf(leavePlacement(start()))).toMatchObject({
+    expect(firstTest(leavePlacement(start()))).toMatchObject({
       level: 'skill.add_1d',
       why: { key: 'placement.noAnswers' },
       times: [],
+    });
+  });
+
+  describe('of someone who was already further', () => {
+    const test = leavePlacement(giveMany(giveMany(start(), 5), 5, false));
+    const held = at('add_carry_2d', { targetTimes: { add_1d: 2500 } });
+
+    it('says the level and the times that hold, and not those of the test', () => {
+      const summary = summaryOf(test, held);
+      expect(summary).toMatchObject({ title: 'placement.continuesAt', level: 'skill.add_carry_2d', why: { key: 'placement.keepsLevel' } });
+      expect(summary.times).toEqual([
+        { name: 'skill.add_1d', seconds: 2.5 },
+        { name: 'skill.sub_1d', seconds: 3 },
+      ]);
+      expect(summary.timesHelp.map(({ key }) => key)).toEqual(['placement.times', 'placement.shortestTimes']);
+    });
+
+    it('does not say that the Training starts again when nothing was answered', () => {
+      expect(summaryOf(leavePlacement(start()), held)).toMatchObject({
+        title: 'placement.continuesAt',
+        why: { key: 'placement.nothingNew' },
+        times: [],
+      });
+    });
+
+    it('starts at the level of the test when it is the higher one', () => {
+      expect(summaryOf(test, at('sub_1d', { targetTimes: { add_1d: 2500 } }))).toMatchObject({
+        title: 'placement.startsAt',
+        why: { key: 'placement.stopped' },
+        times: [{ seconds: 2.5 }, { seconds: 3 }],
+      });
     });
   });
 });

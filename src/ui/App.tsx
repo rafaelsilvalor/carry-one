@@ -13,13 +13,17 @@ import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
 import { chooseClimb, loadClimbs } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
+import { TrainingFlow } from './training/TrainingFlow';
+import { loadTraining } from './training/trainingView';
 
 type Screen =
   | { name: 'start'; isReturning: boolean }
   | { name: 'run'; seed: string; day: number }
-  | { name: 'result'; run: EndedClimb; keeping: Keeping | null };
+  | { name: 'result'; run: EndedClimb; keeping: Keeping | null }
+  | { name: 'training' };
 
 const { climbs, errors } = loadClimbs(scenarioFiles);
+const training = loadTraining(scenarioFiles);
 if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
@@ -31,6 +35,7 @@ export function App() {
     saveClimbId(id);
     setClimbId(id);
   };
+  const toStart = () => setScreen({ name: 'start', isReturning: true });
   const play = () => setScreen({ name: 'run', seed: randomId(2), day: calendarDay(new Date()) });
 
   if (climb === undefined) {
@@ -50,6 +55,8 @@ export function App() {
           onChoose={choose}
           isReturning={screen.isReturning}
           onPlay={play}
+          training={training}
+          onTraining={() => setScreen({ name: 'training' })}
         >
           <LanguagePicker />
           <SoundToggle />
@@ -71,8 +78,10 @@ export function App() {
           run={screen.run}
           keeping={screen.keeping}
           onPlay={play}
-          onStart={() => setScreen({ name: 'start', isReturning: true })}
+          onStart={toStart}
         />
       );
+    case 'training':
+      return training && <TrainingFlow scenario={training} onStart={toStart} />;
   }
 }

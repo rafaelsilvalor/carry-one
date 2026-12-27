@@ -1,0 +1,438 @@
+import type { Page } from '@playwright/test';
+import { pickText } from '../src/ui/i18n/translator';
+import { expect, test } from './fixtures';
+import { english, portuguese } from './texts';
+import { fillStorage, freeSpace, numberOf, runAt, scenario, storedTraining, TrainingGame } from './trainingGame';
+
+const { text } = english;
+const last = scenario.track.at(-1)?.skill ?? 'add_1d';
+
+/** The start screen with a history where the person is at this level. */
+async function openAt(game: TrainingGame, ...run: Parameters<typeof runAt>): Promise<void> {
+  await game.openWithHeldClock();
+  await game.importRun(runAt(...run));
+  await game.goToTraining();
+}
+
+test('offers the placement test first to who never trained, and can be started without it', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  await game.goToTraining();
+  await expect(game.heading).toHaveText(`${text('training.startsAt', { level: 1 })} ${text('skill.add_1d')}`);
+  await expect(game.playButton).toHaveText(text('training.takeTest'));
+  await expect(game.home).toContainText(text('training.testFirst'));
+  await game.train('training.withoutTest');
+  await game.leave();
+  expect(await storedTraining(page)).toEqual([]);
+});
+
+test('goes from the skipped test to a run, and back to the start', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  await game.goToTraining();
+  await game.press('training.takeTest');
+  await expect(page.locator('.placement-intro')).toContainText(text('placement.optional'));
+  await game.press('placement.skip');
+  await expect(game.playButton).toHaveText(text('training.start'));
+  await expect(game.playButton).toBeFocused();
+  await game.press('result.toStart');
+  await game.isReady();
+});
+
+test('shows the level that holds and lets the person redo the test, which never lowers it', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d', 3);
+  const held = text('skill.add_carry_2d');
+  await expect(game.heading).toHaveText(`${text('training.youAreAt', { level: 9 })} ${held}`);
+  await expect(game.playButton).toHaveText(text('training.start'));
+  await expect(game.home).not.toContainText(text('training.testFirst'));
+
+  // A test that ends at the first level.
+  await game.press('training.takeTest');
+  await expect(page.locator('.placement-intro')).toContainText(text('placement.again'));
+  await game.press('placement.start');
+  for (let i = 0; i < 5; i++) await game.answer('wrong');
+  const end = page.locator('.placement-end');
+  await expect(async () => {
+    await game.wait(100);
+    await expect(end.getByRole('heading', { level: 1 })).toHaveText(`${text('placement.continuesAt')} ${held}`, { timeout: 100 });
+  }).toPass();
+  await expect(end).toContainText(text('placement.keepsLevel'));
+
+  await game.press('placement.continue');
+  await expect(game.heading).toHaveText(`${text('training.youAreAt', { level: 9 })} ${held}`);
+  await expect(game.button('training.redoTest')).toBeVisible();
+});
+
+test('starts the next run where the last one stopped, with the keyboard only', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'sub_1d', 15);
+  await game.train();
+  await game.giveUntilLevel(3, 'right');
+  await game.leave();
+  await expect(game.heading).toHaveText(`${text('training.stoppedAt', { level: 3 })} ${text('skill.mul_table_2_5')}`);
+  const steps = game.end.locator('.stairs li .sr-only');
+  await expect(steps).toHaveText([text('training.startsAt', { level: 2 }), text('training.steppedUp', { level: 3 })]);
+  await game.train('training.again');
+  await expect(game.run.locator('.run-level .sr-only')).toHaveText(text('training.level', { level: 3 }));
+  await expect(game.run.locator('.run-points .sr-only')).toHaveText('0');
+});
+
+test('ends after ten minutes, without a clock, and lets the open question be finished', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.give('right');
+  await game.question();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  await game.wait(580_000);
+  await game.give('right');
+  await game.question();
+  await game.wait(60_000);
+  await expect(game.run).toBeVisible();
+  await game.answer('right');
+  await game.isEnded();
+  await expect(game.end).toContainText(text('training.timeOver', { minutes: 10 }));
+  await expect(game.end).toContainText(text('training.counts', { answers: 3, hits: 3 }));
+  expect((await storedTraining(page)).map(({ result }) => result?.outcome)).toContain('time');
+});
+
+test('does not count a hidden tab in the ten minutes, but counts the reading after a mistake', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.question();
+  await setHidden(page, true);
+  await game.wait(700_000);
+  await setHidden(page, false);
+  await game.give('right');
+  await game.question();
+  await expect(game.end).toBeHidden();
+
+  await game.answer('wrong');
+  await game.wait(610_000);
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await game.goOn();
+  // The question after the reading is the one that ends it.
+  await game.answer('right');
+  await game.isEnded();
+  await expect(game.end).toContainText(text('training.timeOver', { minutes: 10 }));
+});
+
+test('leaves the reading after a mistake and the dialog over it out of the next answer', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.answer('wrong');
+  await game.wait(30_000);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await game.wait(20_000);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await page.keyboard.press('Enter');
+  await game.question();
+  await game.wait(1000);
+  await game.answer('right');
+
+  // Over the feedback of a hit too, the next question waits for the dialog.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await game.wait(20_000);
+  await page.keyboard.press('Enter');
+  await game.question();
+  await game.answer('right');
+  const latencies = async () => (await runNow(page))?.answers?.map(({ attempt }) => attempt.latencyMs) ?? [];
+  await expect.poll(async () => (await latencies()).length).toBe(3);
+  for (const latency of (await latencies()).slice(1)) expect(latency).toBeLessThan(3000);
+});
+
+test('keeps each answer as it happens, without asking the browser over a question', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await page.addInitScript(() => {
+    const asked: string[] = [];
+    Object.assign(window, { asked });
+    navigator.storage.persist = () => {
+      asked.push(document.querySelector('main')?.className ?? '');
+      return Promise.resolve(false);
+    };
+  });
+  const asked = () => page.evaluate(() => (window as unknown as { asked: string[] }).asked);
+  await game.openWithHeldClock();
+  await game.goToTraining();
+  await game.train('training.withoutTest');
+  await game.giveMany(2);
+  await game.answer('right');
+  await expect.poll(async () => (await runNow(page))?.answers?.length).toBe(3);
+  expect(await asked()).toEqual([]);
+
+  // The page closes in the middle.
+  await game.reload();
+  await game.goToTraining();
+  await expect(game.heading).toContainText(text('training.youAreAt', { level: 1 }));
+  await game.train();
+  await game.give('right');
+  await game.question();
+  await game.leave();
+  await expect(game.end).toContainText(text('storage.mayLose'));
+  expect(await asked()).toEqual(['screen training-end']);
+});
+
+test('tells what comes back for review, with a question of the run', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  const missed = await game.question();
+  await game.give('wrong');
+  await game.leave();
+  const review = game.end.locator('.reviews li');
+  await expect(review).toContainText(text('skill.add_1d'));
+  await expect(review).toContainText(text('training.tomorrow'));
+  await expect(review.locator('.sr-only')).toHaveText(missed);
+  await expect(review).toContainText(text('training.missed'));
+  await expect(game.end).toContainText(text('training.noChange'));
+  await expect(game.end).toContainText(text('training.leftEarly', { minutes: 10 }));
+});
+
+test('is clear about a run without answers, which changes nothing', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'sub_1d', 3);
+  await game.train();
+  await game.leave();
+  await expect(game.end).toContainText(text('training.noAnswers'));
+  await expect(game.end).toContainText(text('training.noChange'));
+  await expect(game.heading).toContainText(text('skill.sub_1d'));
+  await expect(game.end.locator('.stairs')).toHaveCount(0);
+  expect(await storedTraining(page)).toHaveLength(1);
+});
+
+for (const [choice, key, seconds] of [
+  ['takes', 'training.offerTake', 22.5],
+  ['refuses', 'training.offerStay', 25],
+] as const) {
+  test(`${choice} the shorter time once, and only the taken one is kept`, async ({ page }) => {
+    const game = new TrainingGame(page);
+    await openAt(game, last, 30);
+    await game.train();
+    await masterLastLevel(game);
+    await game.leave();
+    const offer = game.end.locator('.offer');
+    await expect(offer).toContainText(text('training.offerTitle', { seconds: 22.5 }));
+    await expect(offer).toContainText(text('training.offerPermanent'));
+    await game.press(key, { seconds });
+    const said = text(choice === 'takes' ? 'training.offerAccepted' : 'training.offerRefused', { seconds });
+    await expect(offer).toHaveText(said);
+    await expect(game.end.getByRole('status')).toHaveText(said);
+    await expect(offer.getByRole('button')).toHaveCount(0);
+    await expect(game.playButton).toBeFocused();
+    const offers = async () => (await storedTraining(page)).filter(({ targetTime }) => targetTime !== undefined);
+    await expect.poll(async () => (await offers()).length).toBe(choice === 'takes' ? 1 : 0);
+
+    await game.press('result.toStart');
+    await game.isReady();
+    await game.wait(1000);
+    await game.goToTraining();
+    await expect(game.home).toContainText(text('training.toMasterLast', { hits: 18, window: 20, seconds }));
+  });
+}
+
+test('offers nothing below the last level', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'chain_3step', 15);
+  await game.train();
+  await game.giveUntilLevel(scenario.track.length, 'right');
+  await game.leave();
+  await expect(game.end.getByRole('heading', { name: text('training.up') })).toBeVisible();
+  await expect(game.end.locator('.offer')).toHaveCount(0);
+});
+
+test('loses nothing with the storage full: it says so, tries again and trains again', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await fillStorage(page);
+  await game.openWithHeldClock();
+  await game.goToTraining();
+  await game.train('training.withoutTest');
+  await game.giveUntilLevel(2, 'right');
+  await game.leave();
+  const problem = game.end.getByRole('alert');
+  await expect(problem).toContainText(text('storage.full'));
+  await expect(game.heading).toContainText(text('training.stoppedAt', { level: 2 }));
+  // The progress of what is not saved holds while the page is open.
+  await game.train('training.again');
+  await expect(game.run.locator('.run-level .sr-only')).toHaveText(text('training.level', { level: 2 }));
+  await game.giveMany(2);
+  await game.leave();
+  await expect(problem).toBeVisible();
+
+  await freeSpace(page);
+  await game.press('storage.retry');
+  await expect(problem).toBeHidden();
+  await expect(game.playButton).toBeFocused();
+  await expect.poll(async () => (await storedTraining(page)).length).toBe(2);
+  await game.reload();
+  await game.goToTraining();
+  await expect(game.heading).toContainText(text('training.youAreAt', { level: 2 }));
+});
+
+test('says when the level cannot be read, and reads it again', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  await page.evaluate(() => {
+    const { transaction } = IDBDatabase.prototype;
+    IDBDatabase.prototype.transaction = () => {
+      throw new DOMException('', 'UnknownError');
+    };
+    Object.assign(window, { mend: () => (IDBDatabase.prototype.transaction = transaction) });
+  });
+  await game.entry.press('Enter');
+  await expect(game.home.getByRole('alert')).toContainText(text('training.readFailed'));
+  await expect(game.playButton).toHaveCount(0);
+  await page.evaluate(() => void (window as unknown as { mend(): void }).mend());
+  await game.press('storage.retry');
+  await expect(game.playButton).toBeFocused();
+});
+
+test('says that an entry is damaged, before a run and at its end', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  await game.importRun(runAt('sub_1d', 3));
+  await page.evaluate(damageCopy);
+  await game.goToTraining();
+  const notice = text('training.damaged', { count: 1 });
+  await expect(game.home).toContainText(notice);
+  await expect(game.heading).toContainText(text('skill.sub_1d'));
+  await game.train();
+  await game.give('right');
+  await game.leave();
+  await expect(game.end).toContainText(notice);
+});
+
+test('says to a screen reader the level, each answer, the level that changed and the end', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'sub_1d', 15);
+  await expect(game.playButton).toHaveAccessibleDescription(/18 of the last 20/);
+  await game.train();
+  const status = game.run.getByRole('status');
+  let moment = '';
+  while (moment !== 'rung') moment = await game.answer('right');
+  await expect(status).toContainText(text('training.level', { level: 3 }));
+  await game.answer('wrong');
+  await expect(status).toContainText(/\d/);
+  await expect(game.button('placement.continue')).toBeFocused();
+  await game.goOn();
+  await game.question();
+  await game.leave();
+  const said = game.end.getByRole('status');
+  await expect(said).toContainText(`${text('training.stoppedAt', { level: 3 })}: ${text('skill.mul_table_2_5')}.`);
+  await expect(said).toContainText(`${text('training.up')}: ${text('skill.sub_1d')}.`);
+});
+
+test('speaks Portuguese', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'pt-BR' });
+  const page = await context.newPage();
+  const game = new TrainingGame(page, portuguese);
+  await openAt(game, 'sub_1d', 3);
+  await expect(game.heading).toHaveText('Você está no nível 2 Subtração com resultado de um algarismo');
+  await context.close();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  test('goes from the start to the end by touch only', async ({ page }) => {
+    const game = new TrainingGame(page, english, 'touch');
+    await game.openWithHeldClock();
+    await game.goToTraining();
+    await game.train('training.withoutTest');
+    await game.give('right');
+    // The second tap of a double one on OK does not take the right answer away.
+    await game.answer('wrong');
+    await game.button('placement.continue').tap();
+    await expect(game.run).toHaveAttribute('data-moment', 'miss');
+    await game.goOn();
+    await game.question();
+    await game.button('training.leave').tap();
+    await page.getByRole('dialog').getByRole('button', { name: text('training.leave') }).tap();
+    await game.isEnded();
+    await expect(game.end).toContainText(text('training.counts', { answers: 2, hits: 1 }));
+    await game.press('result.toStart');
+    await game.isReady();
+  });
+});
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 568, height: 320 },
+  { width: 820, height: 1180 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`the start at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+    test('has the Training without moving anything of the Climbs', async ({ page }) => {
+      const game = new TrainingGame(page);
+      await game.openWithHeldClock();
+      await expect(game.entry).toBeInViewport({ ratio: 1 });
+      const boxes = () =>
+        page.locator('.start h1, .climb, .start .play, .start-options > *:visible').evaluateAll((all) =>
+          all.map((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            // Only the button to play gives the entry some of its width.
+            return element.matches('.play') ? [x, y, height] : [x, y, width, height];
+          }),
+        );
+      const withEntry = await boxes();
+      await page.addStyleTag({ content: '.start .to-start { display: none; }' });
+      expect(withEntry.length).toBeGreaterThan(5);
+      expect(withEntry).toEqual(await boxes());
+    });
+  });
+}
+
+test('goes on without the entry when nothing of the Training was touched', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  expect(pickText(scenario.name, 'en')).toBe('Training');
+  await expect(page.locator('.screen-actions button')).toHaveCount(2);
+  await game.play();
+  await expect(game.run.locator('.run-level')).toHaveCount(0);
+});
+
+/** Right answers until the last level is mastered again in this run. */
+async function masterLastLevel(game: TrainingGame): Promise<void> {
+  expect(numberOf(last)).toBe(scenario.track.length);
+  await game.giveMany(40);
+}
+
+/** The run that is being played, as it is stored. */
+async function runNow(page: Page) {
+  return (await storedTraining(page)).toSorted((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0)).at(-1);
+}
+
+async function setHidden(page: Page, isHidden: boolean): Promise<void> {
+  await page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, isHidden);
+}
+
+/** Runs in the page. Stores the first entry once more, without its answers. */
+function damageCopy(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open('carry-one');
+    opening.onerror = () => reject(new Error('The database did not open'));
+    opening.onsuccess = () => {
+      const store = opening.result.transaction('training', 'readwrite').objectStore('training');
+      const reading = store.getAll();
+      reading.onsuccess = () => {
+        const [entry] = reading.result as Record<string, unknown>[];
+        const writing = store.put({ ...entry, answers: null }, 'training:damaged');
+        writing.onsuccess = () => {
+          opening.result.close();
+          resolve();
+        };
+      };
+    };
+  });
+}
