@@ -148,6 +148,11 @@ html:has(.screen) {
   border: 0;
 }
 
+.climbs legend {
+  padding: 0 var(--side) 0.25rem;
+  color: var(--quiet);
+}
+
 .climb {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -298,7 +303,8 @@ html:has(.screen) {
 
 .facts div {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
 }
 
 .facts .weak-point {
@@ -306,6 +312,7 @@ html:has(.screen) {
   margin-top: 0.5rem;
 }
 
+.climb-played,
 .weak-example {
   color: var(--quiet);
 }
@@ -446,6 +453,12 @@ html:has(.screen) {
 
   .climb {
     padding-block: 4px;
+  }
+
+  /* Read, but not seen: there is only room for the climbs. */
+  .climbs legend {
+    position: absolute;
+    clip-path: inset(50%);
   }
 
   /* Every climb above the action, and not only the first. */

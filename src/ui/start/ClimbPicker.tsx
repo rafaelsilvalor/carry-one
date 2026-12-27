@@ -27,7 +27,7 @@ export function ClimbPicker({ climbs, chosen, records, onChoose, onEnter }: Prop
         if (event.key === 'Enter' && !event.repeat) onEnter();
       }}
     >
-      <legend className="sr-only">{text('start.climbs')}</legend>
+      <legend>{text('start.climbs')}</legend>
       {climbs.map((climb) => {
         const part = (name: string) => `${id}-${climb.id}-${name}`;
         return (

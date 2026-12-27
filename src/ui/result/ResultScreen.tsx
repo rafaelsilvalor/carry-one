@@ -154,14 +154,13 @@ function RecordLine({ standing }: { standing: Standing | null }) {
 }
 
 function Details({ run, performed }: { run: EndedClimb; performed: Performance }) {
-  const { text, number, message } = useI18n();
+  const { text, number, message, pick } = useI18n();
   const { result, scenario } = run;
   const { percent, seconds, weakPoint } = performed;
   const facts = [
     [text('result.accuracy'), text('result.percent', { percent })],
     [text('result.typicalTime'), text('result.seconds', { seconds })],
     [text('result.bestStreak'), number(result.bestStreak)],
-    [text('result.rung'), text('result.rungOf', { rung: result.rung, rungs: scenario.rungs.length })],
   ] as const;
   return (
     <dl className="facts">
@@ -173,6 +172,14 @@ function Details({ run, performed }: { run: EndedClimb; performed: Performance }
           </dd>
         </div>
       ))}
+      {/* The climb goes in the line of its rung: one more line would push the weak point behind the action on a phone. */}
+      <div>
+        <dt>{text('result.rung')}</dt>
+        <dd>
+          <Digits>{text('result.rungOf', { rung: result.rung, rungs: scenario.rungs.length })}</Digits>
+        </dd>
+        <dd className="climb-played">{pick(scenario.name)}</dd>
+      </div>
       <div className="weak-point">
         <dt>{text('result.weakPoint')}</dt>
         <dd>{text(weakPoint.name)}</dd>
