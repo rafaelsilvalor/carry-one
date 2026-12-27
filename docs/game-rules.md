@@ -65,6 +65,12 @@ Na tabuada, os dois números vão de 2 a 12, e a ordem varia: saem 4 × 7 e 7 ×
 2. O menor número vai até 5? É `mul_table_2_5`, como 4 × 7 e 5 × 9. São 48 contas.
 3. Senão, os dois vão de 6 a 9, e é `mul_table_6_9`, como 7 × 8 e 6 × 6. São 16 contas.
 
+Na multiplicação, a ordem dos números também varia, e toda conta do nível tem a mesma chance de sair:
+
+- `mul_2d_1d` multiplica um número de 10 a 99 por um de 2 a 9, como 34 × 6 e 6 × 34. O 1 fica de fora, como na tabuada. São 1.440 contas, e 48 delas também são de `mul_table_10_12`, como 12 × 7.
+- `mul_near_base_2d` multiplica dois números de 10 a 99, com pelo menos um a 1 de distância de uma dezena, ou seja, terminado em 1 ou 9, como 49 × 21 e 49 × 27 (docs/adr/0014). São 2.916 contas.
+- `mul_2d_2d` multiplica quaisquer dois números de 10 a 99, como 43 × 27. São 8.100 contas, e todas as de `mul_near_base_2d` estão entre elas.
+
 | Área | Níveis | Etapa |
 | --- | --- | --- |
 | Soma | `add_1d` 7 + 5, `add_2d_1d` 47 + 8, `add_no_carry_2d` 42 + 35, `add_carry_2d` 47 + 38, `add_3d_1d` 478 + 6, `add_3d_2d` 478 + 56, `add_no_carry_3d` 421 + 356, `add_carry_3d` 478 + 256 | 2 |
