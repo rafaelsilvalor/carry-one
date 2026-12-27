@@ -1,6 +1,8 @@
-import { describePrompt, type Message, type Question } from '../engine/question';
+import { describePrompt, type Message, type OperationPrompt, type Question } from '../engine/question';
 import { explain, type Term } from '../engine/shortcut';
 import { findErrorType } from './errorType';
+
+type Operator = OperationPrompt['operator'];
 
 /**
  * What a wrong answer says about how it came. `null` when it says nothing sure enough. What the numbers
@@ -17,17 +19,29 @@ function halfway(question: Question, typed: number): Message | null {
   const explanation = explain(question);
   if (explanation.kind !== 'shortcut') return null;
   const { steps } = explanation;
-  const { value } = question.answerSpec;
   const at = steps.findIndex(({ result }) => result === typed);
-  const next = steps.slice(at + 1).find(({ calculation: [first] }) => numberOf(first) === typed);
-  const sign = next?.calculation[1];
   const done = at < 0 ? undefined : asMessage(steps[at]?.calculation ?? []);
-  if (next === undefined || done === undefined || sign?.kind !== 'operator') return null;
-  const isSum = sign.operator === 'add' || sign.operator === 'subtract';
-  const missing = isSum ? Math.abs(value - typed) : numberOf(next.calculation[2]);
-  if (missing === undefined) return null;
-  const operator = isSum ? (value > typed ? 'add' : 'subtract') : sign.operator;
-  return say(`halfway.${operator}`, { typed, done, missing });
+  if (done === undefined) return null;
+  for (const { calculation } of steps.slice(at + 1)) {
+    const [first, sign, second] = calculation;
+    if (numberOf(first) !== typed || sign?.kind !== 'operator') continue;
+    const missing = missingFrom(typed, question.answerSpec.value, sign.operator, numberOf(second));
+    if (missing) return say(`halfway.${missing.operator}`, { typed, done, missing: missing.value });
+  }
+  return null;
+}
+
+/** What leads from the typed number to the answer. A later step can start with the same number by chance. */
+function missingFrom(typed: number, answer: number, operator: Operator, by = 0): { operator: Operator; value: number } | null {
+  switch (operator) {
+    case 'add':
+    case 'subtract':
+      return { operator: answer > typed ? 'add' : 'subtract', value: Math.abs(answer - typed) };
+    case 'multiply':
+      return typed * by === answer ? { operator, value: by } : null;
+    case 'divide':
+      return answer * by === typed ? { operator, value: by } : null;
+  }
 }
 
 const numberOf = (term: Term | undefined) => (term?.kind === 'number' ? term.value : undefined);

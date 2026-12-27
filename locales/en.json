@@ -151,7 +151,7 @@
   "shortcut.subtractRound": "{number} is {round} − {gap}. Take away {round} and give {gap} back.",
   "shortcut.subtractToTen": "{digit} is {units} + {rest}. Taking away {units} gets you to {tens}.",
   "shortcut.subtractUnits": "Take only from the ones: {calculation}. The {tens} stays as it is.",
-  "shortcut.table": "The {number} times table, to know by heart. It goes up by {number}.",
+  "shortcut.table": "The {number} times table, to know by heart. It climbs {number} by {number}.",
   "shortcut.thinkOfSum": "Think of the sum: how far is it from {from} to {to}?",
   "shortcut.timesFive": "Times 5 is half of times 10. Find half of {number}, then do times 10.",
   "shortcut.timesTen": "Times 10, each one becomes a ten: {number} becomes {answer}.",
