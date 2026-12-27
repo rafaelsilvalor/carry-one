@@ -1,6 +1,6 @@
 # A Escalada com todas as áreas tem doze degraus
 
-**Situação:** proposta. Aguarda o sim de Rafael aos degraus, pontos e tempos de referência. Até lá, a impressão digital de `climb-all-areas@1` pode mudar sem subir a versão, porque ninguém jogou com ela.
+**Situação:** Rafael aprovou os degraus, pontos e tempos de referência em 27/12/2026.
 
 **Problema:** a Escalada só tem soma e subtração. Faltam tabuada, multiplicação, divisão e sequência, sem mexer no `climb-add-sub@1`, para os recordes dele continuarem valendo. A run sobe com 5 acertos por degrau e acaba no terceiro erro: cada degrau a mais alonga a run e afasta o topo.
 
@@ -60,5 +60,7 @@ As três conferências passam em todas as opções. Na opção 1, a do topo pass
 A simulação não vê o nível nem o tempo de referência em segundos: a chance de acerto depende só da posição do degrau, e o tempo é uma parte da referência. Ela compara a duração da run e os pontos, mas não confirma que um degrau é mais difícil que o anterior, nem que 15 s é um bom tempo.
 
 **Exemplo:** quem sobe sem errar, sempre no tempo de referência, leva 5 × 112,5 s = 9 min 23 s de contas, e cerca de 10 minutos com as pausas da tela. Os três últimos degraus são 4 min 35 s disso. O preço é que a sequência só aparece no degrau 11: na simulação, cerca de 1 em cada 6 pessoas que vão devagar e acertam 90% chega lá. Na opção 3, ela aparece no degrau 7, e chega cerca de metade.
+
+**Arquivo exportado:** as áreas novas mudam o formato do histórico, que sobe para `schema` 2. O jogo novo lê o 1 e o 2. Um jogo desatualizado recusa o 2 dizendo que o arquivo é de outra versão, em vez de dizer que é inválido. O custo é recusar também um arquivo novo que só tenha soma e subtração, até a pessoa recarregar a página.
 
 **Quando rever:** com runs de verdade. Se a mediana dos acertos em um nível ficar abaixo de metade da referência, ou bem acima dela, o tempo está errado, e muda em uma versão nova. Também se quase ninguém chegar à sequência. E, se o `climb-add-sub` subir de versão, este cenário deixa de carregar até apontar para a nova: o teste avisa.
