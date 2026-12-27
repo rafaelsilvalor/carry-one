@@ -11,6 +11,7 @@ import { load, loadAny, withValue, type Path } from './scenarios';
  */
 const published = [
   { id: 'climb-add-sub', version: 1, fingerprint: 'eb40a292f62ddf5c' },
+  { id: 'climb-all-areas', version: 1, fingerprint: 'c0af9fff68fd8848' },
   { id: 'training', version: 1, fingerprint: '78e1e7f20cd4dfe0' },
 ];
 
@@ -56,7 +57,7 @@ describe('the files in scenarios/', () => {
   });
 
   it('finds the files', () => {
-    expect(files.map(({ id }) => id)).toEqual(expect.arrayContaining(['climb-add-sub', 'training']));
+    expect(files.map(({ id }) => id)).toEqual(expect.arrayContaining(['climb-add-sub', 'climb-all-areas', 'training']));
   });
 });
 

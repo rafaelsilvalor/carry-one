@@ -94,9 +94,14 @@ const runFormat = z
     path: ['result', 'mistakes'],
   });
 
-/** Raise it when this format changes: files already exported keep the old number. */
-const schema = 1;
-const fileFormat = z.strictObject({ schema: z.literal(schema), runs: z.array(runFormat) });
+/**
+ * Raise it when this format changes: files already exported keep the old number, and a game from
+ * before the change says that the file is from another version. 2 has the areas after subtraction.
+ */
+const schema = 2;
+/** The format of now reads all of these. */
+const readable = [1, schema];
+const fileFormat = z.strictObject({ schema: z.literal(readable), runs: z.array(runFormat) });
 
 /** A finished run as it is stored and exported. */
 export type StoredRun = z.infer<typeof runFormat>;
@@ -138,7 +143,7 @@ export function readFile(text: string): StoredRun[] | { errors: ImportError[] } 
   if (file === null) return { errors: [{ path: '', reason: 'invalid' }] };
   if (file.success) return file.data.runs;
   const other = z.object({ schema: z.number() }).safeParse(data);
-  if (other.success && other.data.schema !== schema) return { errors: [{ path: 'schema', reason: 'other_schema' }] };
+  if (other.success && !readable.includes(other.data.schema)) return { errors: [{ path: 'schema', reason: 'other_schema' }] };
   // One value can break two limits.
   const paths = new Set(file.error.issues.map((issue) => z.core.toDotPath(issue.path)));
   return { errors: [...paths].map((path) => ({ path, reason: 'invalid' })) };
