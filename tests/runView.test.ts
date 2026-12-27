@@ -15,6 +15,7 @@ import {
 const loaded = loadScenario([scenarioFile], 'climb-add-sub');
 if (!loaded.ok) throw new Error(JSON.stringify(loaded.errors));
 const { scenario } = loaded;
+if (scenario.run !== 'climb') throw new Error(`Not a Climb: ${scenario.run}`);
 
 const opened = () => startView({ scenario, seed: 'seed-1' });
 const after = (view: RunView, ...events: RunEvent[]) => events.reduce(updateView, view);

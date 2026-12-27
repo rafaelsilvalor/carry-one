@@ -116,6 +116,10 @@ describe('npm run simulate', () => {
     expect(run('climb-add-sub', '--runs', '20')).toBe(table);
   });
 
+  it('says that it plays only the Climb', () => {
+    expect(() => run('training')).toThrow(/Only the Climb/);
+  });
+
   it('refuses a scenario that does not exist and a number of runs that is not one', () => {
     expect(() => run('climb-nothing')).toThrow(/scenario_not_found/);
     expect(() => run('--runs', 'many')).toThrow(/--runs/);

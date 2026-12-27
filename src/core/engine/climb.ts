@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario/loadScenario';
+import type { ClimbScenario } from '../scenario/loadScenario';
 import type { Attempt } from '../telemetry/attempt';
 import { gradeAnswer } from '../validators/gradeAnswer';
 import { climbResult, type ClimbResult, type Outcome } from './climbResult';
@@ -19,7 +19,7 @@ export interface AnsweredInClimb {
 }
 
 interface Progress {
-  scenario: Scenario;
+  scenario: ClimbScenario;
   seed: string;
   /** Where the person is, or where the run ended. 1 is the first rung. */
   rung: number;
@@ -36,7 +36,7 @@ export type EndedClimb = Progress & { state: 'ended'; result: ClimbResult };
 /** A run of the Climb, as plain data. Every function here returns a new one and changes nothing. */
 export type Climb = ClimbInProgress | EndedClimb;
 
-export function startClimb(scenario: Scenario, seed: string): Climb {
+export function startClimb(scenario: ClimbScenario, seed: string): Climb {
   return ask({ scenario, seed, rung: 1, points: 0, streak: 0, answers: [] });
 }
 

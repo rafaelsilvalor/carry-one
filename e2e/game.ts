@@ -158,7 +158,7 @@ export class Game {
 
   /** The record on the start. */
   async recordTotal(): Promise<number> {
-    return numberIn(this.record.locator('.sr-only'));
+    return numberIn(this.record.locator('.sr-only').first());
   }
 
   /** The numbers of the sum on the result. */

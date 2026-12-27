@@ -30,7 +30,7 @@ describe('an impossible value is refused with the field, the value and the limit
     [['name', 'not a language'], 'x', 'name.not a language', { reason: 'wrong_format', limit: expect.any(String) }],
     [['description', 'fr'], '', 'description.fr', { reason: 'wrong_format', limit: expect.any(String) }],
     [['difficulty'], 0, 'difficulty', { reason: 'below_min', limit: 1 }],
-    [['run'], 'marathon', 'run', { reason: 'not_allowed', limit: ['climb'] }],
+    [['run'], 'marathon', 'run', { reason: 'not_allowed', limit: ['climb', 'training'] }],
     [['rungs'], [], 'rungs', { reason: 'below_min', limit: 1 }],
     [['rungs', 2, 'skills'], [], 'rungs[2].skills', { reason: 'below_min', limit: 1 }],
     [['rungs', 2, 'skills', 1], 'add_9d', 'rungs[2].skills[1]', { reason: 'not_allowed', limit: skillTags }],

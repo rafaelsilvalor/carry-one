@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -9,7 +10,6 @@ import { failureOf, storageProblem, type ScreenText } from '../screenText';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { ClimbPicker, type Records } from './ClimbPicker';
-import type { ClimbScenario } from './climbs';
 import { downloadFile } from './downloadFile';
 import { exportHistory, importHistory } from './history';
 
@@ -56,10 +56,10 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
   };
 
   const onFile = async (input: HTMLInputElement) => {
-    const [chosen] = input.files ?? [];
-    if (chosen === undefined) return;
+    const [picked] = input.files ?? [];
+    if (picked === undefined) return;
     await showWaiting('history.importing');
-    const { report: outcome, mayLose } = await importHistory(chosen);
+    const { report: outcome, mayLose } = await importHistory(picked);
     setReport(outcome);
     // The same file, once corrected, can be chosen again.
     input.value = '';
@@ -82,7 +82,7 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
   };
 
   return (
-    <main className="screen start" onClickCapture={ignoreEarlyPress}>
+    <main className="screen start" onClickCapture={(event) => isChoiceByKey(event) || ignoreEarlyPress(event)}>
       <div className="screen-body">
         <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
           {text('app.name')}
@@ -132,6 +132,11 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
       </div>
     </main>
   );
+}
+
+/** An arrow has already moved the focus when its click comes. Stopping it would leave the mark on another choice. */
+function isChoiceByKey({ target, detail }: MouseEvent): boolean {
+  return detail === 0 && target instanceof HTMLInputElement && target.type === 'radio';
 }
 
 async function readRecords(climbs: readonly ClimbScenario[]): Promise<Records> {

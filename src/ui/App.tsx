@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
+import type { ClimbScenario } from '../core/scenario/loadScenario';
 import { readClimbId, saveClimbId } from '../storage/settings';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
@@ -9,7 +10,7 @@ import { ResultScreen } from './result/ResultScreen';
 import { RunScreen } from './run/RunScreen';
 import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
-import { chooseClimb, loadClimbs, type ClimbScenario } from './start/climbs';
+import { chooseClimb, loadClimbs } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
 
 type Screen =

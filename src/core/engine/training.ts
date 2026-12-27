@@ -1,0 +1,144 @@
+import type { RulesVersion } from '../scenario/fingerprint';
+import type { TrainingScenario } from '../scenario/loadScenario';
+import type { Attempt } from '../telemetry/attempt';
+import { gradeAnswer } from '../validators/gradeAnswer';
+import type { Answer } from './climb';
+import type { Question } from './question';
+import { engineVersion } from './questionList';
+import { runStats, type RunStats } from './runStats';
+import { hitPoints } from './scoring';
+import {
+  levelOf,
+  recordInTraining,
+  type LevelMove,
+  type TargetTimeOffer,
+  type TrainingProgress,
+} from './trainingProgress';
+import { nextQuestion, type AskedInTraining, type MixPart } from './trainingQuestion';
+
+export interface TrainingAnswer extends Answer {
+  /**
+   * How long the run has lasted when the answer is given, finite and never negative. The caller
+   * decides what to leave out, such as the time the page was hidden.
+   */
+  elapsedMs: number;
+}
+
+export interface AnsweredInTraining extends AskedInTraining {
+  /** Zero in a mistake. */
+  points: number;
+  attempt: Attempt;
+}
+
+export interface TrainingStart {
+  /** Each run needs another one. */
+  seed: string;
+  /** Counted as in `Reviews`. The whole run belongs to the day it started. */
+  today: number;
+  progress: TrainingProgress;
+}
+
+interface Common extends TrainingStart {
+  scenario: TrainingScenario;
+  /** Already with every answer of this run, so it is what to store, even in the middle. */
+  progress: TrainingProgress;
+  /** Without the bonus, which only exists at the end. */
+  points: number;
+  /** Hits in a row up to now. */
+  streak: number;
+  answers: readonly AnsweredInTraining[];
+  /** In the order they happened. */
+  moves: readonly LevelMove[];
+}
+
+/** `time` is the whole duration, `left` is leaving in the middle. */
+export type TrainingOutcome = 'time' | 'left';
+
+export interface TrainingResult extends RunStats {
+  scenario: RulesVersion;
+  engineVersion: number;
+  seed: string;
+  outcome: TrainingOutcome;
+  /** The questions depend on the person, so no two runs compare. */
+  countsForRecord: false;
+  /** At most one for each level: those measured in this run and still mastered. For `acceptOffer`. */
+  offers: readonly TargetTimeOffer[];
+}
+
+export type TrainingInProgress = Common & {
+  state: 'playing';
+  /** Why this question was chosen. */
+  part: MixPart;
+  question: Question;
+  /** The offers so far, to show only at the end. */
+  offers: readonly TargetTimeOffer[];
+};
+export type EndedTraining = Common & { state: 'ended'; result: TrainingResult };
+
+/** A run of the Training, as plain data. Every function here returns a new one and changes nothing. */
+export type Training = TrainingInProgress | EndedTraining;
+
+/** Throws when the track does not have the level of the person, as after a change of track. */
+export function startTraining(scenario: TrainingScenario, { seed, today, progress }: TrainingStart): TrainingInProgress {
+  levelOf(scenario, progress.level);
+  return ask({ scenario, seed, today, progress, points: 0, streak: 0, answers: [], moves: [] }, []);
+}
+
+/**
+ * Returns the same run when nothing was typed or when it has already ended. The first answer at or
+ * after the duration still counts, and is the last one: docs/adr/0019.
+ */
+export function answerTraining(run: Training, given: TrainingAnswer): Training {
+  if (run.state === 'ended') return run;
+  const { scenario, seed, today, part, question } = run;
+  const { typed, latencyMs, firstKeyMs, inputSource, elapsedMs } = given;
+  const grade = gradeAnswer(question, typed);
+  if (grade === null) return run;
+
+  const { points: levelPoints, refMs } = levelOf(scenario, question.skillTag);
+  const streak = grade.isCorrect ? run.streak + 1 : 0;
+  const points = grade.isCorrect ? hitPoints(scenario.scoring, { points: levelPoints, refMs, latencyMs, streak }) : 0;
+  const attempt = { skillTag: question.skillTag, typed, latencyMs, firstKeyMs, inputSource, ...grade };
+  const { progress, move, measured } = recordInTraining(scenario, run.progress, attempt, today);
+  const next: Common = {
+    scenario,
+    seed,
+    today,
+    progress,
+    points: run.points + points,
+    streak,
+    answers: [...run.answers, { part, question, points, attempt }],
+    moves: move === null ? run.moves : [...run.moves, move],
+  };
+  // The last measure of a level replaces what an earlier one offered.
+  const others = run.offers.filter(({ level }) => level !== measured?.level);
+  const offers = measured === null ? run.offers : measured.offer === null ? others : [...others, measured.offer];
+  return elapsedMs >= scenario.durationMs ? end(next, offers, 'time') : ask(next, offers);
+}
+
+/** Leaving in the middle keeps the progress of what was answered. */
+export function leaveTraining(run: Training): EndedTraining {
+  if (run.state === 'ended') return run;
+  const { scenario, seed, today, progress, points, streak, answers, moves, offers } = run;
+  return end({ scenario, seed, today, progress, points, streak, answers, moves }, offers, 'left');
+}
+
+function ask(common: Common, offers: readonly TargetTimeOffer[]): TrainingInProgress {
+  const { scenario: rules, seed, today, progress, answers } = common;
+  return { ...common, state: 'playing', offers, ...nextQuestion({ rules, seed, today, progress, answers }) };
+}
+
+function end(common: Common, offers: readonly TargetTimeOffer[], outcome: TrainingOutcome): EndedTraining {
+  const { scenario, seed, points, answers } = common;
+  const { id, version, fingerprint, scoring } = scenario;
+  const result: TrainingResult = {
+    scenario: { id, version, fingerprint },
+    engineVersion,
+    seed,
+    outcome,
+    countsForRecord: false,
+    ...runStats(scoring, points, answers),
+    offers,
+  };
+  return { ...common, state: 'ended', result };
+}

@@ -1,7 +1,5 @@
 import type { ScenarioError } from '../../core/scenario/errors';
-import { loadScenario, type Scenario } from '../../core/scenario/loadScenario';
-
-export type ClimbScenario = Extract<Scenario, { run: 'climb' }>;
+import { loadScenario, type ClimbScenario, type Scenario } from '../../core/scenario/loadScenario';
 
 /**
  * The climbs among the scenario files, from the easiest to the hardest. A bad file only takes

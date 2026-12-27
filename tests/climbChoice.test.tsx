@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import addSub from '../scenarios/climb-add-sub.json';
 import allAreas from '../scenarios/climb-all-areas.json';
+import training from '../scenarios/training.json';
 import { readClimbId, saveClimbId } from '../src/storage/settings';
 import { App } from '../src/ui/App';
 import { I18nProvider } from '../src/ui/i18n/I18nProvider';
@@ -24,8 +25,9 @@ describe('the climbs of the start', () => {
   });
 
   it('leave out another kind of run', () => {
-    const training = { ...addSub, id: 'training', difficulty: 1, run: 'training' };
-    expect(idsOf([training, allAreas, addSub])).toEqual([addSub.id, allAreas.id]);
+    const { climbs, errors } = loadClimbs([training, allAreas, addSub]);
+    expect(errors).toEqual([]);
+    expect(climbs.map(({ id }) => id)).toEqual([addSub.id, allAreas.id]);
   });
 
   it.each([

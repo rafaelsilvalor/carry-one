@@ -49,6 +49,12 @@ test('ignores on a choice the Enter meant for the screen before, and one held do
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   await expect(game.climb(addSub)).toBeFocused();
+  // An arrow is a choice, and the mark goes with the focus.
+  await page.keyboard.press('ArrowDown');
+  await expect(game.climb(allAreas)).toBeFocused();
+  await expect(game.climb(allAreas)).toBeChecked();
+  await page.keyboard.press('ArrowUp');
+  await expect(game.climb(addSub)).toBeChecked();
 
   await game.wait(1000);
   await game.climb(addSub).dispatchEvent('keydown', { key: 'Enter', repeat: true });
@@ -99,6 +105,60 @@ test('keeps a record for each climb', async ({ page }) => {
   await game.reload();
   await expect(game.climb(addSub)).toHaveAccessibleDescription(`${addSub.description.en} ${written(adding.total)}`);
   await expect(game.climb(allAreas)).toHaveAccessibleDescription(`${allAreas.description.en} ${written(all.total)}`);
+});
+
+test('says the record to a screen reader with the word and the number apart', async ({ page }) => {
+  const game = new Game(page);
+  const { text, number } = game.texts;
+  await game.openWithHeldClock();
+  await game.play();
+  await game.playUntilThirdMistake(2);
+  const { total } = await game.sum();
+  await game.goToStart();
+  await expect(game.climb(addSub)).toBeChecked();
+  // What the browser itself computes: Playwright has its own way, which adds the space.
+  const browser = await page.context().newCDPSession(page);
+  const described = async () => {
+    const { nodes } = await browser.send('Accessibility.getFullAXTree');
+    return nodes.filter(({ role }) => role?.value === 'radio').map(({ description }) => String(description?.value));
+  };
+  const written = `${addSub.description.en} ${text('start.record')} ${number(total)}`;
+  await expect.poll(async () => (await described())[0]).toBe(written);
+});
+
+for (const [width, height] of [[640, 700], [800, 600], [820, 1180]] as const) {
+  test(`does not move the choices when the records come, at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      // A read that never ends. The test writes the records in its place.
+      IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
+    });
+    const game = new Game(page);
+    await page.goto('');
+    const places = () => game.climbs.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect));
+    await expect(game.climbs).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.start-record').first()).toBeEmpty();
+    const waiting = await places();
+    await page.locator('.start-record').evaluateAll((records, written) => {
+      for (const record of records) record.textContent = written;
+    }, game.texts.text('start.noRecord'));
+    expect(await places()).toEqual(waiting);
+  });
+}
+
+test.describe('on a phone on its side', () => {
+  test.use({ viewport: { width: 568, height: 320 } });
+
+  test('shows every climb above the action', async ({ page }) => {
+    const game = new Game(page);
+    await game.open();
+    const action = await game.playButton.boundingBox();
+    for (const row of await game.climbs.all()) {
+      const box = await row.boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(action?.y ?? 0);
+    }
+  });
 });
 
 test('climbs every area to the top', async ({ page }) => {

@@ -38,6 +38,7 @@ const loaded = loadScenario(files, id);
 if (!loaded.ok) fail(loaded.errors.map((error) => JSON.stringify(error)).join('\n'));
 
 const { scenario } = loaded;
+if (scenario.run !== 'climb') fail(`Only the Climb can be simulated, and ${id} is of the kind "${scenario.run}"`);
 const { players, checks } = simulate(scenario, { runs, seed: values.seed });
 
 const whole = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });

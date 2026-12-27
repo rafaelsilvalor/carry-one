@@ -1,7 +1,7 @@
 import { useId } from 'react';
+import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
-import type { ClimbScenario } from './climbs';
 
 /** By the id of the climb. `null` is a climb without a record. */
 export type Records = ReadonlyMap<string, number | null>;
@@ -63,10 +63,14 @@ function RecordOf({ total }: { total: number | null }) {
   if (total === null) return text('start.noRecord');
   return (
     <>
-      {text('start.record')}{' '}
-      <strong>
-        <Digits>{number(total)}</Digits>
-      </strong>
+      {/* In one piece, or the browser joins the word and the number in the description of the choice. */}
+      <span className="sr-only">{`${text('start.record')} ${number(total)}`}</span>
+      <span aria-hidden="true">
+        {text('start.record')}{' '}
+        <strong>
+          <Digits>{number(total)}</Digits>
+        </strong>
+      </span>
     </>
   );
 }
