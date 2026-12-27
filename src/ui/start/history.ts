@@ -1,5 +1,5 @@
 import { askToKeepData } from '../../storage/persistence';
-import type { ImportError } from '../../storage/runFormat';
+import type { ImportError } from '../../storage/historyFile';
 import { exportRuns, hasRuns, importRuns, type Imported } from '../../storage/runs';
 import type { MessageKey } from '../i18n/translator';
 import { failureOf, storageProblem, type ScreenText } from '../screenText';

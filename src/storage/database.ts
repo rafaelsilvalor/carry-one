@@ -1,6 +1,7 @@
 // Named after the game because GitHub Pages serves other projects from the same origin.
 const databaseName = 'carry-one';
-const storeName = 'runs';
+const runsName = 'runs';
+const trainingName = 'training';
 const indexName = 'by_rules_and_total';
 
 /** What the screen can explain. `blocked` is a browser that denies storage, `full` is no space left. */
@@ -17,21 +18,24 @@ export class StorageError extends Error {
   }
 }
 
-/** The runs, and the same runs in order of scenario id, version, fingerprint, engine version and total. */
-export interface Runs {
-  store: IDBObjectStore;
+export interface Stores {
+  /** The Climbs, by id. */
+  runs: IDBObjectStore;
+  /** The same runs in order of scenario id, version, fingerprint, engine version and total. */
   byRulesAndTotal: IDBIndex;
+  /** What changes the progress of the Training, by the key from `keyOf`. */
+  training: IDBObjectStore;
 }
 
 /**
  * Everything `work` does is kept, or nothing is. It resolves only once the data is on the disk, and
  * rejects with a `StorageError`. `work` may only wait for requests: the transaction closes otherwise.
  */
-export async function transact<T>(mode: 'readonly' | 'readwrite', work: (runs: Runs) => Promise<T>): Promise<T> {
+export async function transact<T>(mode: 'readonly' | 'readwrite', work: (stores: Stores) => Promise<T>): Promise<T> {
   try {
     const database = await open();
     try {
-      return await within(database.transaction(storeName, mode, { durability: 'strict' }), work);
+      return await within(database.transaction([runsName, trainingName], mode, { durability: 'strict' }), work);
     } finally {
       // An open connection would stop another tab from upgrading the database.
       database.close();
@@ -50,17 +54,21 @@ export function resultOf<T>(request: IDBRequest<T>): Promise<T> {
 
 function open(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') throw new DOMException('No IndexedDB', 'SecurityError');
-  const request = indexedDB.open(databaseName, 1);
-  request.onupgradeneeded = () => {
-    const rules = ['scenario.id', 'scenario.version', 'scenario.fingerprint', 'engineVersion', 'total'];
-    request.result
-      .createObjectStore(storeName, { keyPath: 'id' })
-      .createIndex(indexName, rules.map((field) => `result.${field}`));
+  const request = indexedDB.open(databaseName, 2);
+  // It all happens or none of it, and the stores that already exist stay as they are.
+  request.onupgradeneeded = ({ oldVersion }) => {
+    if (oldVersion < 1) {
+      const rules = ['scenario.id', 'scenario.version', 'scenario.fingerprint', 'engineVersion', 'total'];
+      request.result
+        .createObjectStore(runsName, { keyPath: 'id' })
+        .createIndex(indexName, rules.map((field) => `result.${field}`));
+    }
+    if (oldVersion < 2) request.result.createObjectStore(trainingName);
   };
   return resultOf(request);
 }
 
-async function within<T>(transaction: IDBTransaction, work: (runs: Runs) => Promise<T>): Promise<T> {
+async function within<T>(transaction: IDBTransaction, work: (stores: Stores) => Promise<T>): Promise<T> {
   const finished = new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error);
@@ -68,8 +76,9 @@ async function within<T>(transaction: IDBTransaction, work: (runs: Runs) => Prom
   // It is awaited below only when the work succeeds.
   finished.catch(() => undefined);
   try {
-    const store = transaction.objectStore(storeName);
-    const value = await work({ store, byRulesAndTotal: store.index(indexName) });
+    const runs = transaction.objectStore(runsName);
+    const training = transaction.objectStore(trainingName);
+    const value = await work({ runs, byRulesAndTotal: runs.index(indexName), training });
     await finished;
     return value;
   } catch (error) {
