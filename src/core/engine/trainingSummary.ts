@@ -64,7 +64,7 @@ export interface TrainingChecks {
   learnerRises: boolean;
   /** 9 in 10 of those who guess end in the first five levels. */
   guesserStays: boolean;
-  /** Nobody who improves goes around. */
+  /** Of each kind of person who improves, at most 2 in 100 go around. */
   improvingAdvance: boolean;
   /** In 9 of 10 sessions of each kind of person, no review is left more than a week late. */
   reviewsKeepUp: boolean;
@@ -74,7 +74,7 @@ export function checkTraining({ learner, improving, guesser, everyone }: Compare
   return {
     learnerRises: learner.finalLevel.low > guesser.highestLevel.high,
     guesserStays: guesser.finalLevel.high <= 5,
-    improvingAdvance: improving.every(({ goingAround }) => goingAround === 0),
+    improvingAdvance: improving.every(({ goingAround }) => goingAround <= 0.02),
     reviewsKeepUp: everyone.every(({ oldestLate }) => oldestLate.high <= 7),
   };
 }

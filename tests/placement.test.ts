@@ -45,11 +45,11 @@ describe('the placement test', () => {
   it('places Ana, who stops at the third level', () => {
     let run: Placement = start();
     expect(run.level).toBe('add_1d');
-    run = give(run, 1500, 2000, 9000, 1800, 2100);
+    run = give(run, 3500, 4000, 9000, 3800, 4100);
     expect(run).toMatchObject({ state: 'playing', level: 'sub_1d' });
-    run = give(run, 2000, 3000, null, 2900, 3100);
-    // The median of 2000, 2900, 3000 and 3100 is 2950, and 90% of it is 2655.
-    expect(run.targetTimes).toEqual({ add_1d: 1800, sub_1d: 2655 });
+    run = give(run, 3000, 4000, null, 3900, 4100);
+    // The median of 3000, 3900, 4000 and 4100 is 3950, and 90% of it is 3555.
+    expect(run.targetTimes).toEqual({ add_1d: 3600, sub_1d: 3555 });
     run = give(run, 1000, null, null, null, 1000);
     const { outcome, result, answers } = ended(run);
     expect(outcome).toBe('stopped');
@@ -58,7 +58,7 @@ describe('the placement test', () => {
       engineVersion: 1,
       seed: 'seed-1',
       level: 'mul_table_2_5',
-      targetTimes: { add_1d: 1800, sub_1d: 2655 },
+      targetTimes: { add_1d: 3600, sub_1d: 3555 },
     });
     expect(answers).toHaveLength(15);
     expect(answers.filter(({ attempt }) => !attempt.isCorrect).map(({ attempt }) => attempt.skillTag)).toEqual([
@@ -91,7 +91,7 @@ describe('the placement test', () => {
 
   it('left in the middle, keeps the whole levels and starts where the person was', () => {
     const run = leavePlacement(give(pass(start(), 1), 500, 500, 500, 500));
-    expect(run).toMatchObject({ outcome: 'left', result: { level: 'sub_1d', targetTimes: { add_1d: 900 } } });
+    expect(run).toMatchObject({ outcome: 'left', result: { level: 'sub_1d', targetTimes: { add_1d: 3000 } } });
     expect(run.answers).toHaveLength(9);
   });
 
@@ -110,14 +110,23 @@ describe('the placement test', () => {
     expect(run).toEqual(before);
   });
 
-  it('never gives a target time that nobody could reach', () => {
-    expect(give(start(), 20, 20, 20, 20, 20).targetTimes).toEqual({ add_1d: 100 });
+  it('never gives a target time under the reference of the level', () => {
+    // 90% of 3334 is 3000.6, and of 3332 is 2998.8. The reference is 3000.
+    const targetFor = (time: number) => give(start(), time, time, time, time, time).targetTimes;
+    expect(targetFor(20)).toEqual({ add_1d: 3000 });
+    expect(targetFor(3332)).toEqual({ add_1d: 3000 });
+    expect(targetFor(3334)).toEqual({ add_1d: 3001 });
+  });
+
+  it('never gives a target time that could not be stored', () => {
+    const tiny = loadTraining(withValue(trainingFile, ['track', 0, 'refMs'], 50));
+    expect(give(startPlacement(tiny, 'seed-1'), 20, 20, 20, 20, 20).targetTimes).toEqual({ add_1d: 100 });
   });
 
   it('takes its numbers from the scenario', () => {
     const placement = { questions: 3, hitsToPass: 1, targetTimeShare: 0.5 };
     const run = startPlacement(loadTraining(withValue(trainingFile, ['placement'], placement)), 'seed-1');
-    expect(give(run, null, 3001, null)).toMatchObject({ level: 'sub_1d', targetTimes: { add_1d: 1501 } });
+    expect(give(run, null, 7001, null)).toMatchObject({ level: 'sub_1d', targetTimes: { add_1d: 3501 } });
   });
 
   it('gives the same questions to the same seed, never one twice in a row', () => {

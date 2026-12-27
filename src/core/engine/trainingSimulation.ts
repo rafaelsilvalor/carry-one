@@ -82,11 +82,10 @@ export interface TrainingSimulationOptions {
 }
 
 /**
- * The target time that a level passed in the placement test gets. `spec` is the approved part of the
- * median time of the hits, `atLeastReference` is the same but never under the reference time, and
- * `reference` gives none of its own.
+ * The target time that a level passed in the placement test gets. `spec` is what the engine
+ * gives, and `reference` gives none of its own.
  */
-export type TestTimes = 'spec' | 'atLeastReference' | 'reference';
+export type TestTimes = 'spec' | 'reference';
 
 export interface SimulatedSession {
   /** 0 is the first day. */
@@ -167,12 +166,7 @@ function takePlacement(scenario: TrainingScenario, trainee: Trainee, { seed, pra
     const typed = String(answerSpec.value + (isHit ? 0 : 1));
     run = answerPlacement(run, { typed, latencyMs, firstKeyMs: latencyMs, inputSource: 'physical_keyboard' });
   }
-  const targetTimes: Partial<Record<SkillTag, number>> = {};
-  for (const { skill, refMs } of scenario.track) {
-    const own = run.targetTimes[skill];
-    if (own === undefined || testTimes === 'reference') continue;
-    targetTimes[skill] = testTimes === 'spec' ? own : Math.max(refMs, own);
-  }
+  const targetTimes = testTimes === 'spec' ? run.targetTimes : {};
   return { ...startOfTrack(scenario), level: run.level, targetTimes, reviews };
 }
 

@@ -163,22 +163,11 @@ describe('a placement test before the first Training', () => {
     expect(placed(trainee(0, 1, { startsAt: 'mul_2d_2d' }), 'spec').sessions[0]?.level).toBe(1);
   });
 
-  it('gives 90% of the median time, or at least the reference, or nothing', () => {
-    const quick = trainee(1, 0.5);
-    expect(placed(quick, 'spec').targetShare).toBeGreaterThan(0.3);
-    expect(placed(quick, 'spec').targetShare).toBeLessThan(0.6);
-    expect(placed(quick, 'atLeastReference').targetShare).toBe(1);
+  it('gives what the engine gives, or nothing', () => {
+    expect(placed(trainee(1, 0.5), 'spec').targetShare).toBe(1);
     const slow = trainee(1, 2);
-    expect(placed(slow, 'atLeastReference').targetShare).toBeGreaterThan(1.3);
-    expect(placed(slow, 'atLeastReference')).toEqual(placed(slow, 'spec'));
+    expect(placed(slow, 'spec').targetShare).toBeGreaterThan(1.3);
     expect(placed(slow, 'reference').targetShare).toBe(1);
-  });
-
-  it('plays the test of the engine', () => {
-    // Only the engine knows that no target time is under 100 ms: 1% of these answers would be 5 ms.
-    const tiny = loadTraining(withValue(trainingFile, ['placement', 'targetTimeShare'], 0.01));
-    const { targetShare } = trainPerson(tiny, trainee(1, 0), { ...short, weeks: 0, testTimes: 'spec' });
-    expect(targetShare).toBe(100 / 25_000);
   });
 
   it('sends its mistakes to the reviews of the next day', () => {
@@ -320,6 +309,13 @@ describe('scenarios/training.json', () => {
     expect(dueAfter.median).toBeGreaterThan(0);
     expect(dueAfter.median).toBeLessThanOrEqual(13);
     expect(oldestLate.high).toBeLessThanOrEqual(7);
+  });
+
+  it('accepts that 2 in 100 of those who improve go around, and no more', () => {
+    const advancesWith = (goingAround: number) =>
+      checkTraining({ learner, improving: [learner, { ...skipper, goingAround }], guesser, everyone: [learner] }).improvingAdvance;
+    expect(advancesWith(2 / 100)).toBe(true);
+    expect(advancesWith(3 / 100)).toBe(false);
   });
 
   it('fails the checks of rules that break them', () => {

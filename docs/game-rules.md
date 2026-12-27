@@ -42,7 +42,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - Encontra o nível em que o Treino começa. É opcional: sem ele, o Treino começa no primeiro nível.
 - Segue a trilha do Treino desde o começo, com 5 contas por nível, e para no primeiro nível com menos de 4 certas. As 5 contas aparecem sempre, mesmo quando já não dá para passar.
 - O Treino começa no nível em que o teste parou. Quem passa por todos começa no último.
-- Um nível com 4 ou 5 certas ganha tempo-alvo: 90% da mediana do tempo das certas. O nível em que o teste parou fica com o tempo de referência.
+- Um nível com 4 ou 5 certas ganha tempo-alvo: 90% da mediana do tempo das certas, e nunca menos que o tempo de referência (docs/adr/0021). O nível em que o teste parou fica com o tempo de referência.
 - Sair no meio guarda os níveis completos, e o Treino começa no nível em que a pessoa saiu. Fechar a aba vale o mesmo.
 - Não dá pontos nem recorde, e não conta para a maestria. Os erros entram na fila de revisão, inclusive os do nível que ficou pela metade.
 
