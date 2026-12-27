@@ -4,7 +4,7 @@ import { createRandom, type Random } from './random';
 import { rungAt } from './rungList';
 
 /** A value in the first rung and in the last one. In between, it follows a straight line. */
-type FirstToLast = readonly [first: number, last: number];
+export type FirstToLast = readonly [first: number, last: number];
 
 /**
  * A made-up person. Both values get worse as the rungs go up, and depend only on the rung: this
@@ -19,13 +19,13 @@ export interface Player {
   pace: FirstToLast;
 }
 
-const guesser: Player = { name: 'guesser', accuracy: [0.75, 0.45], pace: [0.3, 0.5] };
-const rusher: Player = { name: 'rusher', accuracy: [0.9, 0.7], pace: [0.4, 0.6] };
-const balanced: Player = { name: 'balanced', accuracy: [0.93, 0.83], pace: [0.6, 0.9] };
-const careful: Player = { name: 'careful', accuracy: [0.95, 0.85], pace: [0.9, 1.3] };
+export const guesser: Player = { name: 'guesser', accuracy: [0.75, 0.45], pace: [0.3, 0.5] };
+export const rusher: Player = { name: 'rusher', accuracy: [0.9, 0.7], pace: [0.4, 0.6] };
+export const balanced: Player = { name: 'balanced', accuracy: [0.93, 0.83], pace: [0.6, 0.9] };
+export const careful: Player = { name: 'careful', accuracy: [0.95, 0.85], pace: [0.9, 1.3] };
 const nearPerfect: Player = { name: 'near-perfect', accuracy: [0.99, 0.95], pace: [0.6, 0.8] };
 /** Types any number at once: right by luck in 1 of 17 answers of `add_1d`, and in 1 of 100 or less at the top. */
-const instant: Player = { name: 'instant', accuracy: [0.06, 0.01], pace: [0.05, 0.05] };
+export const instant: Player = { name: 'instant', accuracy: [0.06, 0.01], pace: [0.05, 0.05] };
 
 const players = [instant, guesser, rusher, balanced, careful, nearPerfect];
 
@@ -111,13 +111,13 @@ function completedLastRung({ scenario, answers }: EndedClimb): boolean {
   return answers.filter(({ rung, attempt }) => rung === last && attempt.isCorrect).length >= scenario.levelUp.hits;
 }
 
-function valueAt([first, last]: FirstToLast, rung: number, rungs: number): number {
+export function valueAt([first, last]: FirstToLast, rung: number, rungs: number): number {
   const share = rungs === 1 ? 0.5 : (rung - 1) / (rungs - 1);
   return first + (last - first) * share;
 }
 
 /** From 0 up to, but not, 1. */
-function chance(random: Random): number {
+export function chance(random: Random): number {
   return random.int(0, 999_999) / 1_000_000;
 }
 
