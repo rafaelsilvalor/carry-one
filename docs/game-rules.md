@@ -41,7 +41,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 
 - **Mistura:** cerca de 70% do ponto fraco, 20% de erros recentes e 10% de aquecimento.
 - **Trilha:** no Treino, o ponto fraco é o nível da trilha em que a pessoa está. Subir vai para o próximo, descer volta para o anterior. A ordem dos 27 níveis está em `scenarios/training.json`.
-- **De onde sai cada parte:** os erros recentes são primeiro o tipo errado no próprio Treino, depois as revisões vencidas, da mais atrasada para a menos. O aquecimento é de um nível já passado na trilha. Se faltar uma dessas partes, a vaga vai para o nível atual.
+- **De onde sai cada parte:** os erros recentes são primeiro o tipo errado no próprio Treino, depois as revisões vencidas, da mais atrasada para a menos. O aquecimento é de um nível já passado na trilha. Se faltar uma dessas partes, a vaga vai para o nível atual. O tipo errado no Treino volta, do erro mais antigo para o mais novo, até a pessoa acertar em uma dessas voltas.
 - **Sobe de nível:** 18 das últimas 20 contas do nível certas e dentro do tempo-alvo.
 - **Desce de nível:** menos de 14 certas nas últimas 20.
 - Depois de subir ou descer, a contagem recomeça.

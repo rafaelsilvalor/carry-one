@@ -73,6 +73,18 @@ describe('the mix', () => {
     expect(new Set(warmUps.map(({ question }) => question.skillTag))).toEqual(new Set(track.slice(0, 5)));
   });
 
+  it('warms up with different levels in the same run', () => {
+    // 8 right in every 10 of the level neither rises nor falls.
+    const { answers, progress } = giveMany(start(at(middle)), 100, ({ answers: given }) => {
+      const ofLevel = given.filter(({ question }) => question.skillTag === middle).length;
+      return ofLevel % 5 !== 0;
+    });
+    expect(progress.level).toBe(middle);
+    const warmUps = answers.filter(({ part }) => part === 'warmUp').map(({ question }) => question.skillTag);
+    expect(warmUps).toHaveLength(10);
+    expect(new Set(warmUps).size).toBeGreaterThan(3);
+  });
+
   it('gives the place to the level of the person when there is nothing to warm up or to return', () => {
     const { answers } = giveMany(start(startOfTrack(scenario)), 19);
     expect(answers.map(({ part, question }) => [part, question.skillTag])).toEqual(
@@ -127,6 +139,21 @@ describe('recent mistakes', () => {
       expect(reviews).toEqual(reviews.toSorted((a, b) => ['add_2d_1d', 'sub_1d'].indexOf(a) - ['add_2d_1d', 'sub_1d'].indexOf(b)));
       expect(reviews[0]).toBe('add_2d_1d');
     }
+  });
+
+  it('bring back the oldest mistake first, even if that level was missed again meanwhile', () => {
+    let reached = 0;
+    for (const seed of seeds) {
+      const { answers } = giveMany(start(at(middle), { seed }), 18, () => false);
+      const until = answers.findIndex(({ part }) => part === 'recentMistakes');
+      const missed = answers.slice(0, until).map(({ question }) => question.skillTag);
+      const [oldest] = missed;
+      const another = missed.findIndex((skill) => skill !== oldest);
+      if (another < 0 || !missed.slice(another).includes(oldest as SkillTag)) continue;
+      reached += 1;
+      expect(answers[until]?.question.skillTag, seed).toBe(oldest);
+    }
+    expect(reached).toBeGreaterThan(20);
   });
 
   it('keep a level that was missed again on its return', () => {
