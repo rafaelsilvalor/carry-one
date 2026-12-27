@@ -116,8 +116,19 @@ describe('npm run simulate', () => {
     expect(run('climb-add-sub', '--runs', '20')).toBe(table);
   });
 
-  it('says that it plays only the Climb', () => {
-    expect(() => run('training')).toThrow(/Only the Climb/);
+  it('plays the Training, always the same for the same command', () => {
+    const small = ['training', '--people', '1', '--weeks', '1'];
+    const report = run(...small);
+    expect(report).toContain('1 people of each kind, 1 weeks');
+    expect(report).toContain('skipper');
+    expect(run(...small)).toBe(report);
+  });
+
+  it('refuses in one kind of run the options of the other', () => {
+    expect(() => run('training', '--runs', '20')).toThrow(/--runs is not for the Training/);
+    expect(() => run('--people', '20')).toThrow(/--people is not for the Climb/);
+    expect(() => run('climb-add-sub', '--weeks', '2')).toThrow(/--weeks is not for the Climb/);
+    expect(() => run('training', '--people', '0')).toThrow(/--people must be a whole number/);
   });
 
   it('refuses a scenario that does not exist and a number of runs that is not one', () => {
