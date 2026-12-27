@@ -51,7 +51,7 @@ export function recordAnswer(
   }
 
   const review = reviews.queue.find((queued) => queued.skillTag === skillTag);
-  if (!inTraining || review === undefined || review.dueOn > today) return reviews;
+  if (!inTraining || review === undefined || !isDue(review, today, rules)) return reviews;
   const hits = review.hits + 1;
   if (hits < rules.hits) return { queue: [...queue, { ...review, hits }], firm };
   const passed = review.passed + 1;
@@ -60,10 +60,26 @@ export function recordAnswer(
   return { queue: [...queue, { skillTag, passed, hits: 0, dueOn: today + interval }], firm };
 }
 
-/** The levels to review today: the longest overdue first and, on a tie, the one whose review changed longest ago. */
-export function dueReviews({ queue }: Reviews, today: number): SkillTag[] {
+/** Crossing the date line can take the calendar of a person this many days back. */
+const travelDays = 2;
+
+/** Further away than any review can be: it was marked while the clock of the device was ahead. */
+function isMisdated({ dueOn }: QueuedReview, today: number, { intervals }: ReviewRules): boolean {
+  return dueOn > today + Math.max(...intervals) + travelDays;
+}
+
+function isDue(review: QueuedReview, today: number, rules: ReviewRules): boolean {
+  return review.dueOn <= today || isMisdated(review, today, rules);
+}
+
+/**
+ * The levels to review today: the longest overdue first and, on a tie, the one whose review changed
+ * longest ago. One with an impossible date comes before all, or a long queue would go on hiding it.
+ */
+export function dueReviews({ queue }: Reviews, today: number, rules: ReviewRules): SkillTag[] {
+  const misdated = (review: QueuedReview) => Number(isMisdated(review, today, rules));
   return queue
-    .filter(({ dueOn }) => dueOn <= today)
-    .toSorted((a, b) => a.dueOn - b.dueOn)
+    .filter((review) => isDue(review, today, rules))
+    .toSorted((a, b) => misdated(b) - misdated(a) || a.dueOn - b.dueOn)
     .map(({ skillTag }) => skillTag);
 }

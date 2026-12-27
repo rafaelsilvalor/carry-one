@@ -88,7 +88,10 @@ export function acceptOffer(progress: TrainingProgress, { level, targetTime }: T
   return { ...progress, targetTimes: { ...progress.targetTimes, [level]: targetTime } };
 }
 
-/** A few milliseconds can round back to the same time, or to none. */
+/** In milliseconds. Nobody reads a question and types the answer in less, so nothing shorter is ever a target. */
+export const shortestTargetTime = 100;
+
+/** A few milliseconds can round back to the same time. */
 function offerOf(level: SkillTag, current: number, suggested: number | null): TargetTimeOffer | null {
-  return suggested === null || suggested < 1 || suggested >= current ? null : { level, targetTime: suggested };
+  return suggested === null || suggested < shortestTargetTime || suggested >= current ? null : { level, targetTime: suggested };
 }

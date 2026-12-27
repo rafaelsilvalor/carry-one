@@ -188,29 +188,29 @@ describe('exporting and importing', () => {
     const runs = before.map((errorType, i) =>
       withValue({ id: `run-${i}`, endedAt: i, result, answers }, ['answers', 0, 'attempt', 'errorType'], errorType));
     expect(await importRuns(fileWith(...runs))).toEqual({ ok: true, added: 6, unchanged: 0, conflicting: [] });
-    expect(JSON.parse(await exported())).toEqual({ schema: 2, runs });
+    expect(JSON.parse(await exported())).toEqual({ schema: 3, runs });
   });
 
   it('reads a file from before the new areas, and exports it in the format of now', async () => {
     const runs = [runOf('a', 2)];
     expect(await importRuns(JSON.stringify({ schema: 1, runs }))).toMatchObject({ ok: true, added: 1 });
-    expect(JSON.parse(await exported())).toEqual({ schema: 2, runs });
+    expect(JSON.parse(await exported())).toEqual({ schema: 3, runs });
   });
 
   it('joins two devices', async () => {
-    await save(runOf('a', 2), runOf('b', 9));
+    await save(runOf('a', 2), runOf('b', 9, 2000));
     const file = await exported();
     vi.stubGlobal('indexedDB', new IDBFactory());
-    await save(runOf('b', 9), runOf('c', 4));
+    await save(runOf('b', 9, 2000), runOf('c', 4, 3000));
     expect(await importRuns(file)).toEqual({ ok: true, added: 1, unchanged: 1, conflicting: [] });
-    expect(JSON.parse(await exported())).toEqual({ schema: 2, runs: [runOf('a', 2), runOf('b', 9), runOf('c', 4)] });
+    expect(JSON.parse(await exported())).toEqual({ schema: 3, runs: [runOf('a', 2), runOf('b', 9, 2000), runOf('c', 4, 3000)] });
   });
 
   it('keeps what is stored when the same id has another content, and says so', async () => {
     await save(runOf('a', 2));
     const file = fileWith(runOf('a', 9), runOf('b', 1), runOf('b', 3));
     expect(await importRuns(file)).toEqual({ ok: true, added: 1, unchanged: 0, conflicting: ['a', 'b'] });
-    expect(JSON.parse(await exported())).toEqual({ schema: 2, runs: [runOf('a', 2), runOf('b', 1)] });
+    expect(JSON.parse(await exported())).toEqual({ schema: 3, runs: [runOf('a', 2), runOf('b', 1)] });
   });
 
   it('does not care about the order of the keys', async () => {
@@ -223,7 +223,7 @@ describe('exporting and importing', () => {
     ['text that is not JSON', '{"schema": 1', { path: '', reason: 'not_json' }],
     ['a list', '[]', { path: '', reason: 'invalid' }],
     ['a scenario', JSON.stringify(climbAddSub), { path: 'runs', reason: 'invalid' }],
-    ['a later format', '{"schema": 3, "history": []}', { path: 'schema', reason: 'other_schema' }],
+    ['a later format', '{"schema": 4, "history": []}', { path: 'schema', reason: 'other_schema' }],
   ])('refuses %s', async (_name, file, error) => {
     const imported = await importRuns(file);
     expect(imported.ok ? [] : imported.errors).toContainEqual(error);

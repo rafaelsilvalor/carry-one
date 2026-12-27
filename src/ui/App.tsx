@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
 import type { ClimbScenario } from '../core/scenario/loadScenario';
+import { calendarDay } from '../storage/calendarDay';
 import { readClimbId, saveClimbId } from '../storage/settings';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
@@ -15,7 +16,7 @@ import { StartScreen } from './start/StartScreen';
 
 type Screen =
   | { name: 'start'; isReturning: boolean }
-  | { name: 'run'; seed: string }
+  | { name: 'run'; seed: string; day: number }
   | { name: 'result'; run: EndedClimb; keeping: Keeping | null };
 
 const { climbs, errors } = loadClimbs(scenarioFiles);
@@ -30,7 +31,7 @@ export function App() {
     saveClimbId(id);
     setClimbId(id);
   };
-  const play = () => setScreen({ name: 'run', seed: randomId(2) });
+  const play = () => setScreen({ name: 'run', seed: randomId(2), day: calendarDay(new Date()) });
 
   if (climb === undefined) {
     return (
@@ -60,8 +61,8 @@ export function App() {
           key={screen.seed}
           scenario={climb}
           seed={screen.seed}
-          onFinish={keepRun}
-          onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run) })}
+          onFinish={(run) => keepRun(run, screen.day)}
+          onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run, screen.day) })}
         />
       );
     case 'result':

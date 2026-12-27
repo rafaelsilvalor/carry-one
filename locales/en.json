@@ -11,6 +11,7 @@
   "history.importFailed": "Nothing was imported.",
   "history.importing": "Importing the history…",
   "history.invalid": "The file has data that is wrong or that the game does not recognize. Export it again on the other device.",
+  "history.leftOut": "Damaged, so left out of the file: {count}. This device still has them.",
   "history.notJson": "The file could not be read. Choose one that ends in .carryone.json, exported by the game.",
   "history.nothingToExport": "There are no runs to export yet.",
   "history.otherSchema": "The file is from another version of the game. Reload the game on both devices and export again.",
@@ -92,7 +93,7 @@
   "skill.sub_no_borrow_2d": "Two-digit subtraction without borrowing",
   "skill.sub_no_borrow_3d": "Three-digit subtraction without borrowing",
   "sound.label": "Sound",
-  "start.climbs": "Climb to play",
+  "start.climbs": "Climb",
   "start.noRecord": "No record yet",
   "start.play": "Play",
   "start.record": "Record",
@@ -102,5 +103,6 @@
   "storage.failed": "The browser could not use the data of the game. Close other tabs of the game and try again.",
   "storage.full": "The device is out of space. Free some and try again.",
   "storage.mayLose": "The browser may delete your runs if space runs out. On the start screen, export your history to have a copy.",
+  "storage.outdated": "The game was updated, and this page is from the older version. Reload the page.",
   "storage.retry": "Try again"
 }

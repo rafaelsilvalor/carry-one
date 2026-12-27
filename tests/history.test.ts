@@ -150,7 +150,7 @@ describe('the report of an import', () => {
 
   it.each([
     ['not a file of the game', 'hello', 'history.notJson'],
-    ['another version', '{"schema":3,"runs":[]}', 'history.otherSchema'],
+    ['another version', '{"schema":4,"runs":[]}', 'history.otherSchema'],
     ['a broken run', '{"schema":1,"runs":[{}]}', 'history.invalid'],
   ])('refuses %s in plain words', async (_name, text, reason) => {
     expect(keys((await importHistory(file(text))).report)).toEqual(['history.importFailed', reason]);
@@ -190,6 +190,23 @@ describe('exporting', () => {
     expect(await importRuns(text ?? '')).toMatchObject({ ok: true, added: 1 });
   });
 
+  it('says how many damaged runs stayed out of the file', async () => {
+    await keep(runWith(5)).kept;
+    const [good] = await stored();
+    const opening = indexedDB.open('carry-one');
+    await new Promise((resolve) => (opening.onsuccess = resolve));
+    const writing = opening.result.transaction('runs', 'readwrite');
+    writing.objectStore('runs').put({ id: 'broken' });
+    await new Promise((resolve) => (writing.oncomplete = resolve));
+    opening.result.close();
+    const download = vi.fn<(name: string, text: string) => void>();
+    expect(await exportHistory(download)).toEqual([
+      { key: 'history.exported' },
+      { key: 'history.leftOut', values: { count: 1 } },
+    ]);
+    expect((JSON.parse(download.mock.calls[0]?.[1] ?? '') as { runs: unknown[] }).runs).toEqual([good]);
+  });
+
   it('has nothing to download before the first run', async () => {
     const download = vi.fn();
     expect(keys(await exportHistory(download))).toEqual(['history.nothingToExport']);
@@ -198,7 +215,7 @@ describe('exporting', () => {
 });
 
 it('explains each way the storage can fail', () => {
-  for (const reason of ['blocked', 'full', 'failed'] as const) {
+  for (const reason of ['blocked', 'full', 'outdated', 'failed'] as const) {
     expect(storageProblem('result.saveFailed', failureOf(new StorageError(reason, null)))).toEqual([
       { key: 'result.saveFailed' },
       { key: `storage.${reason}` },

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { SkillTag } from '../src/core/engine/question';
 import { createRandom } from '../src/core/engine/random';
-import { dueReviews, noReviews, recordAnswer, type ReviewRules, type Reviews } from '../src/core/engine/reviews';
+import { dueReviews as dueWith, noReviews, recordAnswer, type ReviewRules, type Reviews } from '../src/core/engine/reviews';
 import { seeds } from './samples';
 
 const rules: ReviewRules = { intervals: [1, 3, 7, 14], hits: 3 };
 const skill: SkillTag = 'add_carry_2d';
+
+const dueReviews = (reviews: Reviews, today: number) => dueWith(reviews, today, rules);
 
 interface Moment {
   today: number;
@@ -133,6 +135,70 @@ describe('the last review', () => {
     expect(nextDay(reviews, 40)).toBe(41);
     expect(passOn(reviews, [41, 44, 51, 65]).firm).toEqual([skill]);
   });
+});
+
+describe('a review marked while the clock was a year ahead', () => {
+  const misdated = miss(noReviews, { today: 10 + 365 });
+
+  it('is due at once, and three hits give it a normal date', () => {
+    expect(dueReviews(misdated, 11)).toEqual([skill]);
+    expect(hit(misdated, { today: 11 }, 3).queue).toEqual([{ skillTag: skill, passed: 1, hits: 0, dueOn: 14 }]);
+    expect(dueReviews(hit(misdated, { today: 11 }, 3), 11)).toEqual([]);
+  });
+
+  it('comes before the others, however overdue, so a long queue does not hide it', () => {
+    const reviews = miss(miss(misdated, { today: 1, skillTag: 'sub_1d' }), { today: 400, skillTag: 'add_1d' });
+    expect(dueReviews(reviews, 11)).toEqual([skill, 'add_1d', 'sub_1d']);
+  });
+
+  it('is told from a far but possible one by the longest interval of the rules, and two days for travel', () => {
+    const at = (dueOn: number): Reviews => ({ queue: [{ skillTag: skill, passed: 3, hits: 0, dueOn }], firm: [] });
+    expect(dueReviews(at(100 + 16), 100)).toEqual([]);
+    expect(dueReviews(at(100 + 17), 100)).toEqual([skill]);
+    const long: ReviewRules = { intervals: [1, 60, 30], hits: 3 };
+    expect(dueWith(at(100 + 62), 100, long)).toEqual([]);
+    expect(dueWith(at(100 + 63), 100, long)).toEqual([skill]);
+  });
+});
+
+/** The rules as they were before impossible dates were looked at. */
+const plain = {
+  record(reviews: Reviews, { skillTag, isCorrect }: { skillTag: SkillTag; isCorrect: boolean }, today: number, inTraining: boolean): Reviews {
+    const queue = reviews.queue.filter((review) => review.skillTag !== skillTag);
+    const firm = reviews.firm.filter((tag) => tag !== skillTag);
+    if (!isCorrect) return { queue: [...queue, { skillTag, passed: 0, hits: 0, dueOn: today + 1 }], firm };
+    const review = reviews.queue.find((queued) => queued.skillTag === skillTag);
+    if (!inTraining || review === undefined || review.dueOn > today) return reviews;
+    if (review.hits < 2) return { queue: [...queue, { ...review, hits: review.hits + 1 }], firm };
+    const interval = [3, 7, 14][review.passed];
+    if (interval === undefined) return { queue, firm: [...firm, skillTag] };
+    return { queue: [...queue, { skillTag, passed: review.passed + 1, hits: 0, dueOn: today + interval }], firm };
+  },
+  due: ({ queue }: Reviews, today: number) =>
+    queue.filter(({ dueOn }) => dueOn <= today).toSorted((a, b) => a.dueOn - b.dueOn).map(({ skillTag }) => skillTag),
+};
+
+it('never changes a normal review, not even for who travels across the date line', () => {
+  const levels: SkillTag[] = [skill, 'sub_1d', 'add_1d', 'mul_2d_1d'];
+  let longest = 0;
+  for (const seed of seeds) {
+    const random = createRandom(`steady:${seed}`);
+    let [now, before] = [noReviews, noReviews];
+    let home = 100;
+    for (let i = 0; i < 300; i += 1) {
+      home += random.pick([0, 0, 0, 0, 0, 1, 1, 7, 40]);
+      const today = home - random.pick([0, 0, 0, 1, 2]);
+      const answer = { skillTag: random.pick(levels), isCorrect: random.int(1, 30) > 1 };
+      const inTraining = random.int(1, 6) > 1;
+      now = recordAnswer(now, answer, { today, inTraining, rules });
+      before = plain.record(before, answer, today, inTraining);
+      expect(now, seed).toEqual(before);
+      expect(dueReviews(now, today), seed).toEqual(plain.due(before, today));
+      longest = Math.max(longest, ...now.queue.map(({ dueOn }) => dueOn - today));
+    }
+  }
+  // Or the histories would never come near the limit.
+  expect(longest).toBeGreaterThanOrEqual(14);
 });
 
 describe('any history', () => {

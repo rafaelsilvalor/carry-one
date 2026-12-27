@@ -1,22 +1,25 @@
 import { engineVersion } from '../core/engine/questionList';
 import type { RulesVersion } from '../core/scenario/fingerprint';
 import { resultOf, transact } from './database';
-import { checkRun, readFile, writeFile, type ImportError, type StoredRun } from './runFormat';
+import { readFile, writeFile, type ImportError } from './historyFile';
+import { join, type Joined } from './join';
+import { readHistory } from './readHistory';
+import type { StoredRun } from './runFormat';
+import { saveEntry } from './saveEntry';
+import type { Entry } from './trainingFormat';
 
-export type Imported =
-  /** `conflicting` has the ids already stored with another content. The stored run stays. */
-  { ok: true; added: number; unchanged: number; conflicting: string[] } | { ok: false; errors: ImportError[] };
+/** The counts are of runs of any kind. */
+export type Imported = ({ ok: true } & Joined) | { ok: false; errors: ImportError[] };
 
 // Every function here rejects with a `StorageError` when the browser blocks the storage, has no
 // space left or fails: the screen has to tell the person.
 
 /**
- * Keeps a finished run. Saving it again changes nothing. A whole `EndedClimb` fits, plus an id
+ * Keeps a finished run. Saving it again changes nothing, and `order` is given here. A whole `EndedClimb` fits, plus an id
  * and a date: `saveRun({ id, endedAt, ...climb })`.
  */
-export async function saveRun(run: StoredRun): Promise<void> {
-  const { conflicting } = await merge([checkRun(run)]);
-  if (conflicting.length > 0) throw new Error(`Another run already has the id ${run.id}`);
+export function saveRun(run: StoredRun): Promise<void> {
+  return saveEntry(run);
 }
 
 /**
@@ -39,48 +42,41 @@ export function readRecord({ id, version, fingerprint }: RulesVersion): Promise<
   });
 }
 
-/** False on a device that never kept a run. */
+/** False on a device that never kept a run of any kind. */
 export function hasRuns(): Promise<boolean> {
-  return transact('readonly', async ({ store }) => (await resultOf(store.count())) > 0);
+  return transact('readonly', async ({ runs, training }) => {
+    return (await resultOf(runs.count())) + (await resultOf(training.count())) > 0;
+  });
 }
 
-/** Every run in one file. `today` only names it. */
-export async function exportRuns(today: Date): Promise<{ name: string; text: string }> {
-  const runs = await transact('readonly', ({ store }) => resultOf<StoredRun[]>(store.getAll()));
+export interface Exported {
+  name: string;
+  text: string;
+  /**
+   * How many entries are stored but damaged. They stay on the device and out of the file, because
+   * importing refuses a file with any error.
+   */
+  unreadable: number;
+}
+
+/**
+ * Every run and the progress of the Training in one file. `today` only names it. `held` is what could
+ * not be saved yet, the oldest first.
+ */
+export async function exportRuns(today: Date, held: readonly Entry[] = []): Promise<Exported> {
+  const { entries, unreadable } = await readHistory(held);
+  const runs = entries.filter((entry): entry is StoredRun => !('kind' in entry));
+  const training = entries.filter((entry) => 'kind' in entry);
   const day = [today.getFullYear(), today.getMonth() + 1, today.getDate()];
   // .gitignore and the settings of the agents know this suffix: it holds training data.
   const name = `carry-one-${day.map((part) => String(part).padStart(2, '0')).join('-')}.carryone.json`;
-  return { name, text: writeFile(runs) };
+  return { name, text: writeFile({ runs, training }), unreadable };
 }
 
 /** Joins the runs of a file to the stored ones. A file with any error changes nothing. */
 export async function importRuns(text: string): Promise<Imported> {
-  const runs = readFile(text);
-  return 'errors' in runs ? { ok: false, ...runs } : { ok: true, ...(await merge(runs)) };
-}
-
-function merge(runs: readonly StoredRun[]) {
-  return transact('readwrite', async ({ store }) => {
-    let added = 0;
-    let unchanged = 0;
-    const conflicting: string[] = [];
-    // One at a time, so a file with the same id twice meets its own first run.
-    for (const run of runs) {
-      const stored: unknown = await resultOf(store.get(run.id));
-      if (stored === undefined) {
-        await resultOf(store.add(run));
-        added += 1;
-      } else if (isSame(stored, run)) unchanged += 1;
-      else conflicting.push(run.id);
-    }
-    return { added, unchanged, conflicting };
-  });
-}
-
-/** Compares plain data. The order of the keys does not count. */
-function isSame(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a === b;
-  const other = new Map(Object.entries(b));
-  const entries = Object.entries(a);
-  return entries.length === other.size && entries.every(([key, value]) => other.has(key) && isSame(value, other.get(key)));
+  const file = readFile(text);
+  if ('errors' in file) return { ok: false, ...file };
+  // In one transaction, so an import that fails halfway leaves nothing.
+  return { ok: true, ...(await transact('readwrite', (stores) => join(stores, [...file.runs, ...file.training]))) };
 }

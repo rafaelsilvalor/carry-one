@@ -6,6 +6,7 @@ import { hasRuns, saveRun } from '../../storage/runs';
 import { randomId } from '../randomId';
 import { readRecordTotal } from '../recordTotal';
 import { failureOf } from '../screenText';
+import { hold, release, saveEarlier } from './unsaved';
 
 export interface Kept {
   /** The record before this run. `undefined` when it could not be read. */
@@ -24,20 +25,17 @@ export interface Keeping {
 
 const keepings = new WeakMap<EndedClimb, Keeping>();
 
-/** Runs that failed to save. Each later save tries them again, until the page closes. */
-const unsaved = new Map<string, StoredRun>();
-
 /**
  * Saves the run, once however many times it is called: the run screen calls it at the last answer
  * and the app again for the result, and React can repeat an effect. `null` when there is no answer
- * to keep.
+ * to keep. `day` is the one when the run started, from `calendarDay`.
  */
-export function keepRun(run: EndedClimb): Keeping | null {
+export function keepRun(run: EndedClimb, day?: number): Keeping | null {
   if (run.answers.length === 0) return null;
   const earlier = keepings.get(run);
   if (earlier !== undefined) return earlier;
   const { result, answers } = run;
-  const keeping = keep({ id: randomId(4), endedAt: Date.now(), result, answers: [...answers] });
+  const keeping = keep({ id: randomId(4), endedAt: Date.now(), day, result, answers: [...answers] });
   keepings.set(run, keeping);
   return keeping;
 }
@@ -60,27 +58,15 @@ async function save(run: StoredRun, known?: Promise<Kept>): Promise<Kept & { isF
   let isFirst = false;
   try {
     isFirst = !(await hasRuns());
-    await saveEarlier(run.id);
+    await saveEarlier(run);
     // Before saving, or this run could be its own record. Read only once, so that trying again
     // never celebrates twice.
     if (record === undefined) record = await readRecordTotal(run.result.scenario);
     await saveRun(run);
-    unsaved.delete(run.id);
+    release(run);
     return { record, failure: null, isFirst };
   } catch (error) {
-    unsaved.set(run.id, run);
+    hold(run);
     return { record, failure: failureOf(error), isFirst };
-  }
-}
-
-async function saveEarlier(exceptId: string): Promise<void> {
-  for (const [id, run] of unsaved) {
-    if (id === exceptId) continue;
-    try {
-      await saveRun(run);
-      unsaved.delete(id);
-    } catch {
-      // It stays for the next time, and does not stop the run that just ended.
-    }
   }
 }

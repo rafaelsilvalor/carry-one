@@ -35,6 +35,7 @@ test('chooses with the keyboard only, plays with Enter, and plays the same climb
   await game.play();
   await game.playUntilThirdMistake(0);
   await expect(game.result).toContainText(rungs);
+  await expect(game.result.getByRole('definition').filter({ hasText: allAreas.name.en })).toBeVisible();
   await game.goToStart();
   await expect(game.climb(allAreas)).toBeChecked();
 });
