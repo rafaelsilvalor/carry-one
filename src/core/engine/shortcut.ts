@@ -70,6 +70,9 @@ const say = (key: string, values: Message['values'] = {}): Message => ({ key: `s
 const said = (left: number, operator: Operator, right: number): Message =>
   describePrompt({ kind: 'operation', operator, left, right });
 
+/** − 13, as a chain writes it. */
+export const signed = (operator: Operator, value: number): Message => say(`signed.${operator}`, { value });
+
 function shortcut(idea: Message, rewritten: Calculation, ...steps: Step[]): Explanation {
   return { kind: 'shortcut', idea, rewritten, steps };
 }
@@ -146,7 +149,7 @@ function addDigit(big: number, digit: number): Explanation {
   const sum = big + digit;
   if (units + digit <= 10) {
     return shortcut(
-      say('addUnits', { calculation: said(units, 'add', digit), tens }),
+      say(units + digit === 10 ? 'makeTen' : 'addUnits', { calculation: said(units, 'add', digit), tens }),
       write(tens, 'add', fresh(units, 'add', digit)),
       solved(units + digit, units, 'add', digit),
       solved(sum, tens, 'add', units + digit),
@@ -461,12 +464,8 @@ function chain({ left, right }: OperationPrompt, first: number, second: number):
   const product = left * right;
   const start = solved(product, left, 'multiply', right);
   const change = (value: number): [Operator, number] => [value < 0 ? 'subtract' : 'add', Math.abs(value)];
-  const signed = (value: number) => {
-    const [operator, size] = change(value);
-    return say(`signed.${operator}`, { value: size });
-  };
   const net = first + second;
-  const both = { first: signed(first), second: signed(second) };
+  const both = { first: signed(...change(first)), second: signed(...change(second)) };
   if (net === 0) return shortcut(say('cancel', both), start.calculation, start);
 
   const middle = product + first;
@@ -475,7 +474,7 @@ function chain({ left, right }: OperationPrompt, first: number, second: number):
     net % 10 === 0 ? middle % 10 !== 0 || first * second > 0 : first * second < 0 && middle % 10 !== 0 && Math.abs(net) <= 20;
   if (isWorthJoining) {
     return shortcut(
-      say('join', { ...both, net: signed(net) }),
+      say('join', { ...both, net: signed(...change(net)) }),
       write(start.calculation, fresh(...change(net))),
       start,
       solved(product + net, product, ...change(net)),

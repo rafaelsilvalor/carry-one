@@ -1,5 +1,5 @@
 import { describePrompt, type Message, type OperationPrompt, type Question } from '../engine/question';
-import { explain, type Term } from '../engine/shortcut';
+import { explain, signed, type Term } from '../engine/shortcut';
 import { findErrorType } from './errorType';
 
 type Operator = OperationPrompt['operator'];
@@ -22,7 +22,13 @@ function halfway(question: Question, typed: number): Message | null {
   const at = steps.findIndex(({ result }) => result === typed);
   const done = at < 0 ? undefined : asMessage(steps[at]?.calculation ?? []);
   if (done === undefined) return null;
-  for (const { calculation } of steps.slice(at + 1)) {
+  const next = steps.slice(at + 1);
+  // What two signs add up to is not on the screen, unless the shortcut joined them, and then only one step is left.
+  if (question.prompt.kind === 'chain' && next.length === 2) {
+    const [first, second] = question.prompt.steps.map(({ operator, right }) => signed(operator, right));
+    if (first && second) return say('halfway.both', { typed, done, first, second });
+  }
+  for (const { calculation } of next) {
     const [first, sign, second] = calculation;
     if (numberOf(first) !== typed || sign?.kind !== 'operator') continue;
     const missing = missingFrom(typed, question.answerSpec.value, sign.operator, numberOf(second));
