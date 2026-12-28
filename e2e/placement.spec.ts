@@ -354,7 +354,10 @@ test.describe('shows every screen whole', () => {
               // With letters this large the dialog scrolls, and only up and down.
               const dialog = page.getByRole('dialog');
               expect.soft(await dialog.evaluate((box) => box.scrollWidth - box.clientWidth), screen).toBe(0);
+              const edge = await dialog.evaluate((box) => box.getBoundingClientRect().right);
               for (const button of await dialog.getByRole('button').all()) {
+                // Not over the margin: with letters a little wider, it would leave the dialog.
+                expect.soft(await button.evaluate((box) => box.getBoundingClientRect().right), screen).toBeLessThan(edge - 16);
                 await button.scrollIntoViewIfNeeded();
                 await expect.soft(button, screen).toBeInViewport({ ratio: 0.99 });
               }

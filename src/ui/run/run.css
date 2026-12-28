@@ -226,7 +226,8 @@
 /* Leaving */
 .run-leaving {
   width: min(26rem, 100vw - 2rem);
-  padding: 1.25rem;
+  /* With large letters on a narrow phone, the longest button needs the room. */
+  padding: min(1.25rem, 6.25vw);
   background: var(--color-bg);
   color: var(--color-text);
   border: 2px solid var(--color-line);
