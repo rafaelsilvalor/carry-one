@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import type { Scenario } from '../../core/scenario/loadScenario';
+import type { ClimbScenario, Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { readRecordTotal } from '../recordTotal';
+import { saveEarlier } from '../result/unsaved';
 import '../screens.css';
 import { failureOf, type ScreenText } from '../screenText';
 import { StorageProblem } from '../StorageProblem';
@@ -48,7 +49,17 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
 
   useEffect(() => {
     let isCurrent = true;
-    void readStandings(choices).then((all) => isCurrent && setRead(all));
+    const readAll = async () => {
+      // First, or a run that could not be saved would be missing from the record.
+      await saveEarlier();
+      const { standings, failure } = await readRecords(choices);
+      if (!isCurrent) return;
+      setRead((before) => ({ standings: new Map([...(before?.standings ?? []), ...standings]), failure }));
+      // After the records are on the screen: it goes through every run, and takes longer with the years.
+      const levels = await readLevels(choices);
+      if (isCurrent) setRead((now) => now && { ...now, standings: new Map([...now.standings, ...levels]) });
+    };
+    void readAll();
     return () => {
       isCurrent = false;
     };
@@ -135,23 +146,34 @@ function isChoiceByKey({ target, detail }: MouseEvent): boolean {
 }
 
 /** It never rejects: what can be read shows, also when the rest cannot. */
-async function readStandings(choices: readonly Scenario[]): Promise<StandingsRead> {
+async function readRecords(choices: readonly Scenario[]): Promise<StandingsRead> {
   const standings = new Map<string, Standing>();
   let failure: StorageFailure | null = null;
   await Promise.all(
-    choices.map(async (choice) => {
+    choices.filter(isClimb).map(async (climb) => {
       try {
-        standings.set(choice.id, await readStanding(choice));
+        standings.set(climb.id, { kind: 'record', value: await readRecordTotal(climb) });
       } catch (error) {
-        if (choice.run === 'climb') failure = failureOf(error);
+        failure = failureOf(error);
       }
     }),
   );
   return { standings, failure };
 }
 
-async function readStanding(choice: Scenario): Promise<Standing> {
-  if (choice.run === 'climb') return { kind: 'record', value: await readRecordTotal(choice) };
-  const { hasStarted, progress } = await loadProgress(choice);
-  return { kind: 'level', value: hasStarted ? levelNumber(choice, progress.level) : null };
+/** Never rejects: without it, the row goes without a level, and the Training says why. */
+async function readLevels(choices: readonly Scenario[]): Promise<Standings> {
+  const standings = new Map<string, Standing>();
+  for (const training of choices.filter(isTraining)) {
+    try {
+      const { hasStarted, progress } = await loadProgress(training);
+      standings.set(training.id, { kind: 'level', value: hasStarted ? levelNumber(training, progress.level) : null });
+    } catch {
+      // Left out.
+    }
+  }
+  return standings;
 }
+
+const isClimb = (scenario: Scenario): scenario is ClimbScenario => scenario.run === 'climb';
+const isTraining = (scenario: Scenario): scenario is TrainingScenario => scenario.run === 'training';

@@ -587,31 +587,50 @@ test.describe('on a phone', () => {
   });
 });
 
-for (const viewport of [
+for (const { width, height, hasOptions = true } of [
   { width: 375, height: 667 },
-  { width: 568, height: 320 },
+  // On its side, a phone only has room for the choices, and so do the lowest windows.
+  { width: 568, height: 320, hasOptions: false },
   { width: 820, height: 1180 },
+  { width: 1024, height: 600, hasOptions: false },
+  { width: 1280, height: 650, hasOptions: false },
+  { width: 1366, height: 641, hasOptions: false },
   { width: 1280, height: 800 },
 ]) {
-  test.describe(`the start at ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport, locale: 'pt-BR' });
+  for (const texts of [english, portuguese]) {
+    test.describe(`the start at ${width}x${height} in ${texts.text('language.name')}`, () => {
+      test.use({ viewport: { width, height }, locale: texts.locale });
 
-    test('has every choice whole above the action, the Training last', async ({ page }) => {
-      const game = new TrainingGame(page, portuguese);
-      await game.openWithHeldClock();
-      await page.evaluate(() => document.fonts.ready);
-      await expect(game.choices).toHaveCount(3);
-      await expect(game.choices.last()).toContainText(pickText(scenario.description, 'pt-BR'));
-      const action = (await game.playButton.boundingBox())?.y ?? 0;
-      for (const row of await game.choices.all()) {
-        const box = await row.boundingBox();
-        expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(action);
-      }
-      // On its side, a phone only has room for the choices.
-      if (viewport.height > 420) await expect(game.button('history.import')).toBeInViewport({ ratio: 1 });
+      test('has every choice whole above the action, the Training last', async ({ page }) => {
+        const game = new TrainingGame(page, texts);
+        await game.openWithHeldClock();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(game.choices).toHaveCount(3);
+        await expect(game.choices.last()).toContainText(pickText(scenario.description, texts.locale));
+        await expect(game.choices.last()).toContainText(texts.text('start.noLevel'));
+        const action = (await game.playButton.boundingBox())?.y ?? 0;
+        for (const row of await game.choices.all()) {
+          const box = await row.boundingBox();
+          expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(action);
+        }
+        if (hasOptions) await expect(game.button('history.import')).toBeInViewport({ ratio: 1 });
+      });
     });
-  });
+  }
 }
+
+test('shows on the start the record of a run that only now could be saved', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await fillStorage(page);
+  await game.openWithHeldClock();
+  await game.climbRun();
+  const { total } = await game.sum();
+  await expect(game.result.getByRole('alert')).toContainText(text('storage.full'));
+  await freeSpace(page);
+  await game.press('result.toStart');
+  await game.isReady();
+  expect(await game.recordTotal()).toBe(total);
+});
 
 test('shows the level on the start, and remembers the Training as the last choice', async ({ page }) => {
   const game = new TrainingGame(page);
