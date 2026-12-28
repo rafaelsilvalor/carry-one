@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
+import type { Question } from '../src/core/engine/question';
+import { explain } from '../src/core/engine/shortcut';
+import { readMistake } from '../src/core/validators/readMistake';
 import { pickText } from '../src/ui/i18n/translator';
+import { rewrittenPieces, solvedPieces, textOf } from '../src/ui/training/mistakeHelpView';
 import { expect, test } from './fixtures';
 import { english, portuguese } from './texts';
 import { fillStorage, freeSpace, holdStorage, numberOf, runAt, scenario, storedTraining, TrainingGame } from './trainingGame';
@@ -247,6 +251,7 @@ test('leaves every key but Escape to the help, and starts the next question clea
     await game.answer('wrong');
   }
   await game.press('help.steps');
+  await game.wait(1000);
   const steps = page.getByRole('group', { name: text('help.stepsTitle') });
   const typed = steps.locator('[data-state="now"] [role="img"]');
   await page.keyboard.type('12');
@@ -256,7 +261,8 @@ test('leaves every key but Escape to the help, and starts the next question clea
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.type('5');
   await page.keyboard.press('Enter');
-  // The dialog leaves the focus nowhere, and the help takes it back with what was typed.
+  // The browser gives the focus back before it says that the dialog closed. The voice only comes back after.
+  await expect(steps.locator('> [aria-live]').first()).not.toBeEmpty();
   await expect(steps).toBeFocused();
   await expect(typed).toHaveAccessibleName(`${text('run.answer')} 1`);
   await page.keyboard.press('Enter');
@@ -269,6 +275,36 @@ test('leaves every key but Escape to the help, and starts the next question clea
   await expect(game.run.locator('.run-answer')).toHaveAccessibleName(text('run.answer'));
   await expect(steps).toBeHidden();
   await expect(game.run.locator('.run-points')).toContainText('0');
+});
+
+test('explains the question that was missed, and the answer that was typed', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d', 3);
+  await game.train();
+  for (let i = 0; i < 3; i++) {
+    // Up to this level, there are no divisions.
+    const [first, sign, second] = (await game.question()).split(' ');
+    const [left, right] = [Number(first), Number(second)];
+    const operator = sign === '+' ? 'add' : sign === '−' ? 'subtract' : 'multiply';
+    const value = { add: left + right, subtract: left - right, multiply: left * right }[operator];
+    const missed: Question = {
+      skillTag: 'add_carry_2d',
+      prompt: { kind: 'operation', operator, left, right },
+      answerSpec: { kind: 'exact_number', value },
+    };
+    // One too many.
+    await game.answer('wrong');
+    const mistake = readMistake(missed, String(value + 1));
+    if (mistake === null) throw new Error('One too many always says something');
+    const explanation = explain(missed);
+    const isFact = explanation.kind === 'fact';
+    const line = textOf(isFact ? solvedPieces(english, explanation.fact) : rewrittenPieces(english, missed, explanation.rewritten));
+    // With nothing to open, the idea takes the place of the line.
+    const more = isFact && explanation.neighbors.length === 0 ? english.message(explanation.idea) : line;
+    await game.wait(1000);
+    await expect(game.run.locator('.mistake-help > [aria-live]')).toHaveText(`${english.message(mistake)} ${more}`);
+    await game.goOn();
+  }
 });
 
 test('leaves the reading after a mistake and the dialog over it out of the next answer', async ({ page }) => {
@@ -288,6 +324,7 @@ test('leaves the reading after a mistake and the dialog over it out of the next 
   await pass(20_000);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(game.run.locator('.mistake-help > [aria-live]')).not.toBeEmpty();
   await expect(game.run).toHaveAttribute('data-moment', 'miss');
   await page.keyboard.press('Enter');
   await game.question();

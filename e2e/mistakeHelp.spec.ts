@@ -24,7 +24,7 @@ const longOnes: Mistake[] = [
   timesTen,
   { skill: 'div_exact_3d_1d', question: '735 ÷ 3', right: 245, typed: '235' },
   { skill: 'sub_borrow_3d', question: '612 − 597', right: 15, typed: '185' },
-  { skill: 'chain_3step', question: '9 × 9 + 12 − 57', right: 36, typed: '150' },
+  { skill: 'chain_3step', question: '9 × 9 + 12 − 57', right: 36, typed: '81' },
   { skill: 'add_no_carry_3d', question: '421 + 356', right: 777, typed: '5' },
 ];
 
@@ -198,8 +198,47 @@ test('shows the neighbors of a fact, with no steps to type', async ({ page }) =>
   await help.button('help.neighbors').click();
   await expect(help.box.locator('.mistake-lines .sr-only')).toHaveText(['4 × 6 = 24', '4 × 7 = 28', '4 × 8 = 32']);
   await expect(help.goOn).toBeFocused();
+  await help.wait(1000);
   await page.keyboard.press('Enter');
   await help.continued(1);
+});
+
+test('keeps the neighbors on the screen after a double press on their button', async ({ page }) => {
+  const help = new Help(page);
+  const neighbors = help.box.locator('.mistake-lines p');
+  await help.miss(table);
+  await help.button('help.neighbors').press('Enter');
+  await expect(neighbors).toHaveCount(3);
+  await help.wait(120);
+  await page.keyboard.press('Enter');
+  await help.continued(0);
+  await help.wait(300);
+  await page.keyboard.press('Enter');
+  await help.continued(0);
+  await expect(neighbors).toHaveCount(3);
+  await help.wait(300);
+  await page.keyboard.press('Enter');
+  await help.continued(1);
+});
+
+test('takes a digit held down in a step as one press', async ({ page }) => {
+  const help = new Help(page);
+  await help.miss(near);
+  await help.openSteps();
+  // The second one down is a repeat of the first.
+  for (let i = 0; i < 3; i++) await page.keyboard.down('1');
+  await page.keyboard.up('1');
+  await page.keyboard.type('0');
+  await expect(help.rows.first().locator('.mistake-cells')).toHaveText('10');
+});
+
+test('loses no digit typed on the keyboard as soon as the steps open', async ({ page }) => {
+  const help = new Help(page);
+  await help.miss(near);
+  await help.button('help.steps').press('Enter');
+  await expect(help.steps).toBeFocused();
+  await help.give('1050');
+  await expect(help.rows.last()).toHaveAttribute('data-state', 'now');
 });
 
 test('gives the idea and only one button when there is nothing more to open', async ({ page }) => {
@@ -225,6 +264,8 @@ for (const place of ['hint', 'steps'] as const) {
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await help.continued(0);
+    // The browser gives the focus back before it says that the dialog closed. The voice only comes back after.
+    await expect(help.said).not.toBeEmpty();
     if (place === 'steps') {
       await expect(help.rows.first().locator('.mistake-cells')).toHaveText('');
       await expect(help.steps).toBeFocused();
@@ -282,6 +323,8 @@ test.describe('on a phone', () => {
     await help.continued(0);
     await help.wait(1000);
     await help.button('help.steps').tap();
+    await expect(help.steps).toBeFocused();
+    await help.wait(1000);
     for (const answer of ['1050', '1029']) {
       for (const digit of answer) await help.button(digit as never).tap();
       await help.button('run.confirm').tap();
@@ -292,6 +335,35 @@ test.describe('on a phone', () => {
     await help.wait(1000);
     await help.goOn.tap();
     await help.continued(1);
+  });
+
+  test('takes a double tap on the button of the steps, or of the neighbors, as one', async ({ page }) => {
+    const help = new Help(page);
+    const doubleTap = async (key: 'help.steps' | 'help.neighbors') => {
+      const place = await help.button(key).boundingBox();
+      if (place === null) throw new Error('The button is not on the screen');
+      const [x, y] = [place.x + place.width - 8, place.y + place.height / 2];
+      await page.touchscreen.tap(x, y);
+      await expect(help.button(key)).toHaveCount(0);
+      await help.wait(120);
+      // Something is under the finger now, or this would test nothing.
+      const under = await page.evaluate(([left = 0, top = 0]) => document.elementFromPoint(left, top)?.closest('button')?.textContent, [x, y]);
+      await page.touchscreen.tap(x, y);
+      return under;
+    };
+    await help.miss(near);
+    expect(await doubleTap('help.steps')).toMatch(/^\d$/);
+    const cells = help.rows.first().locator('.mistake-cells');
+    await help.wait(300);
+    await help.button('7' as never).tap();
+    await help.wait(300);
+    await help.button('1' as never).tap();
+    await expect(cells).toHaveText('1');
+
+    await help.miss(table);
+    await doubleTap('help.neighbors');
+    await help.continued(0);
+    await expect(help.box.locator('.mistake-lines p')).toHaveCount(3);
   });
 });
 

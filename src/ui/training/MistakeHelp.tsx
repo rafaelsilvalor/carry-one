@@ -61,9 +61,10 @@ interface HintProps extends Props {
 function Hint({ question, typed, explanation, isPaused, onSteps, onContinue }: HintProps) {
   const i18n = useI18n();
   const { text, message } = i18n;
-  const ignoreEarlyPress = useEarlyPressGuard(true);
-  const isSpeaking = useSpeaking();
   const [isShowingNeighbors, setIsShowingNeighbors] = useState(false);
+  // Again when the neighbors open: the button to go on takes the focus, and the second press would close them.
+  const ignoreEarlyPress = useEarlyPressGuard(true, isShowingNeighbors);
+  const isSpeaking = useSpeaking();
   const goOn = useFocus<HTMLButtonElement>(isPaused);
   useKeys(isPaused, (key) => {
     // As a click, so the guard holds it too.
@@ -136,6 +137,8 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
   const { idea, rewritten, steps } = explanation;
   const [view, dispatch] = useReducer(updateSteps, { steps, done: [], typed: '' });
   const isSpeaking = useSpeaking();
+  // The keys come under the button that opened the steps. Only taps wait: whoever types means every digit.
+  const ignoreEarlyTap = useEarlyPressGuard(true);
   const panel = useFocus<HTMLDivElement>(isPaused);
   const goOn = useRef<HTMLButtonElement>(null);
   const isDone = isOver(view);
@@ -206,7 +209,7 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
           })}
         </ol>
       </div>
-      <div className="mistake-keys">
+      <div className="mistake-keys" onPointerDownCapture={ignoreEarlyTap}>
         {isDone ? <GoOn ref={goOn} isPaused={isPaused} onContinue={onContinue} /> : <Keypad onPress={press} />}
       </div>
       <p className="sr-only" aria-live="polite">

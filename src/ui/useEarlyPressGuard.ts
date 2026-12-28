@@ -6,12 +6,15 @@ import { useLayoutEffect, useRef, type MouseEvent } from 'react';
  */
 export const ignorePressMs = 600;
 
-/** For `onClickCapture` on the whole screen: while it is new, no press reaches a button. */
-export function useEarlyPressGuard(isOn: boolean) {
+/**
+ * For `onClickCapture` on the whole screen: while it is new, no press reaches a button. Give `part` when
+ * something can open inside the screen: it is new again whenever `part` changes.
+ */
+export function useEarlyPressGuard(isOn: boolean, part?: unknown) {
   const shownAt = useRef(0);
   useLayoutEffect(() => {
     shownAt.current = performance.now();
-  }, []);
+  }, [part]);
   return (event: MouseEvent) => {
     if (!isOn || performance.now() - shownAt.current >= ignorePressMs) return;
     event.preventDefault();
