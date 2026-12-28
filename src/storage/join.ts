@@ -1,6 +1,6 @@
 import { resultOf, type Stores } from './database';
 import { runFormat } from './runFormat';
-import { keyOf, trainingFormat, type Entry } from './trainingFormat';
+import { isLaterPart, keyOf, trainingFormat, type Entry } from './trainingFormat';
 
 export interface Joined {
   added: number;
@@ -52,7 +52,7 @@ function placeOf({ runs, training }: Stores, entry: Entry): { store: IDBObjectSt
 
 /**
  * What `entry` is to the one stored in its place. A run of the Training can come twice, first stored
- * in the middle and then whole: the one with more answers is the news.
+ * in the middle and then whole: the later part is the news.
  */
 export function compare(stored: Entry | undefined, entry: Entry): keyof Joined {
   if (stored === undefined) return 'added';
@@ -65,6 +65,12 @@ export function compare(stored: Entry | undefined, entry: Entry): keyof Joined {
   if (longer.answers.length > shorter.answers.length) return longer === entry ? 'added' : 'unchanged';
   // Storing it again, as React does with effects, only brings another time of the end.
   const timeless = { endedAt: 0, order: 0 };
+  if (stored.kind === 'training' && entry.kind === 'training' && stored.result.outcome !== entry.result.outcome) {
+    // The person left with a question open after the time: the last answer was already stored.
+    const result = { ...entry.result, outcome: stored.result.outcome };
+    if (!isSame({ ...stored, ...timeless }, { ...entry, ...timeless, result })) return 'conflicting';
+    return isLaterPart(entry, stored) ? 'added' : 'unchanged';
+  }
   return isSame({ ...stored, ...timeless }, { ...entry, ...timeless }) ? 'unchanged' : 'conflicting';
 }
 

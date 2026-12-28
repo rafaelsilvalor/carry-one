@@ -9,11 +9,13 @@ import { minutesOfWholeTest } from './placementView';
 
 interface Props {
   scenario: TrainingScenario;
+  /** Whether the person already has a level to go back to. */
+  hasProgress: boolean;
   onStart(): void;
   onSkip(): void;
 }
 
-export function PlacementIntro({ scenario, onStart, onSkip }: Props) {
+export function PlacementIntro({ scenario, hasProgress, onStart, onSkip }: Props) {
   const { text } = useI18n();
   const ignoreEarlyPress = useEarlyPressGuard(true);
   const startButton = useRef<HTMLButtonElement>(null);
@@ -30,7 +32,7 @@ export function PlacementIntro({ scenario, onStart, onSkip }: Props) {
             {text('placement.how', { questions, hitsToPass, minutes: minutesOfWholeTest(scenario) })}
           </p>
           <p className="prose">{text('placement.pace')}</p>
-          <p className="prose">{text('placement.optional')}</p>
+          <p className="prose">{text(hasProgress ? 'placement.again' : 'placement.optional')}</p>
         </div>
       </div>
       <div className="screen-actions">
@@ -38,7 +40,7 @@ export function PlacementIntro({ scenario, onStart, onSkip }: Props) {
           {text('placement.start')}
         </PlayButton>
         <button type="button" className="to-start" onClick={onSkip}>
-          {text('placement.skip')}
+          {text(hasProgress ? 'placement.back' : 'placement.skip')}
         </button>
       </div>
     </main>

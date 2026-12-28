@@ -34,12 +34,16 @@ export type InProgress<Run extends AnyRun> = Extract<Run, { state: 'playing' }>;
 export type Ended<Run extends AnyRun> = Extract<Run, { state: 'ended' }>;
 export type Given<Run extends AnyRun> = Run['answers'][number];
 
+/** `elapsedMs` is how long the run has been on the screen. Only a run that ends with time uses it. */
+export type TimedAnswer = Answer & { elapsedMs: number };
+
 /** What changes from one kind of run to another. */
 export interface RunKind<Run extends AnyRun> {
   /** Returns the same run when nothing was typed. */
-  answer(run: Run, given: Answer): Run;
-  leave(run: Run): Ended<Run>;
-  momentOf(run: Run, given: Given<Run>): Moment;
+  answer(run: Run, given: TimedAnswer): Run;
+  leave(run: Run, elapsedMs: number): Ended<Run>;
+  /** `run` already has the answer, and `before` is without it. */
+  momentOf(run: Run, given: Given<Run>, before: Run): Moment;
 }
 
 export type RunView<Run extends AnyRun = Climb> = { kind: RunKind<Run> } & (
@@ -63,9 +67,9 @@ export type RunEvent =
   | { type: 'shown'; at: number }
   | { type: 'digit'; digit: string; at: number }
   | { type: 'erase' }
-  | { type: 'confirm'; at: number; source: Answer['inputSource'] }
+  | { type: 'confirm'; at: number; elapsedMs: number; source: Answer['inputSource'] }
   | { type: 'feedbackOver' }
-  | { type: 'leave' };
+  | { type: 'leave'; elapsedMs: number };
 
 export function viewOf<Run extends AnyRun>(kind: RunKind<Run>, run: Run): RunView<Run> {
   if (isEnded(run)) return { kind, phase: 'ended', run };
@@ -85,7 +89,7 @@ function isEnded<Run extends AnyRun>(run: Run): run is Ended<Run> {
 export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEvent): RunView<Run> {
   const { kind } = view;
   if (view.phase === 'ended') return view;
-  if (event.type === 'leave') return { kind, phase: 'ended', run: kind.leave(view.run) };
+  if (event.type === 'leave') return { kind, phase: 'ended', run: kind.leave(view.run, event.elapsedMs) };
   if (view.phase === 'question') return updateQuestion(view, event);
 
   // A digit here cannot answer a question that nobody has seen, so it neither skips nor is kept.
@@ -110,7 +114,7 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
     case 'erase':
       return view.typed === '' ? view : { ...view, typed: view.typed.slice(0, -1) };
     case 'confirm':
-      return confirm(view, event.at, event.source);
+      return confirm(view, event);
     default:
       return view;
   }
@@ -118,8 +122,7 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
 
 function confirm<Run extends AnyRun>(
   view: QuestionView<Run>,
-  at: number,
-  inputSource: Answer['inputSource'],
+  { at, elapsedMs, source }: RunEvent & { type: 'confirm' },
 ): RunView<Run> {
   const { kind } = view;
   const shownAt = view.shownAt ?? at;
@@ -127,11 +130,12 @@ function confirm<Run extends AnyRun>(
     typed: view.typed,
     latencyMs: Math.max(0, at - shownAt),
     firstKeyMs: Math.max(0, (view.firstKeyAt ?? at) - shownAt),
-    inputSource,
+    inputSource: source,
+    elapsedMs,
   });
   const given: Given<Run> | undefined = run.answers.at(-1);
   if (run === view.run || given === undefined) return view;
-  return { kind, phase: 'feedback', run, given, moment: kind.momentOf(run, given), since: at };
+  return { kind, phase: 'feedback', run, given, moment: kind.momentOf(run, given, view.run), since: at };
 }
 
 const climbKind: RunKind<Climb> = { answer, leave, momentOf };
@@ -146,8 +150,8 @@ function momentOf(run: Climb, given: AnsweredInClimb): Moment {
   return isPartyStreak(run) ? 'streak' : 'hit';
 }
 
-export function isPartyStreak(run: Climb): boolean {
-  return run.streak === partyStreak;
+export function isPartyStreak({ streak }: { streak: number }): boolean {
+  return streak === partyStreak;
 }
 
 export function mistakesLeft({ scenario, answers }: Climb): number {

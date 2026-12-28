@@ -53,7 +53,7 @@ interface Common extends TrainingStart {
   moves: readonly LevelMove[];
 }
 
-/** `time` is the whole duration, `left` is leaving in the middle. */
+/** `time` is the whole duration, `left` is leaving before it. */
 export type TrainingOutcome = 'time' | 'left';
 
 export interface TrainingResult extends RunStats {
@@ -119,11 +119,14 @@ export function answerTraining(run: Training, given: TrainingAnswer): Training {
   return elapsedMs >= scenario.durationMs ? end(next, offers, 'time') : ask(next, offers);
 }
 
-/** Leaving in the middle keeps the progress of what was answered. */
-export function leaveTraining(run: Training): EndedTraining {
+/**
+ * Leaving keeps the progress of what was answered. After the duration, the run was whole: only the
+ * question that was still open is left out. `elapsedMs` is as in `TrainingAnswer`.
+ */
+export function leaveTraining(run: Training, elapsedMs = 0): EndedTraining {
   if (run.state === 'ended') return run;
   const { scenario, seed, today, startedFrom, progress, points, streak, answers, moves, offers } = run;
-  return end({ scenario, seed, today, startedFrom, progress, points, streak, answers, moves }, offers, 'left');
+  return end({ scenario, seed, today, startedFrom, progress, points, streak, answers, moves }, offers, elapsedMs >= scenario.durationMs ? 'time' : 'left');
 }
 
 function ask(common: Common, offers: readonly TargetTimeOffer[]): TrainingInProgress {

@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import type { EndedTraining, TrainingStart } from '../../core/engine/training';
+import type { TrainingProgress } from '../../core/engine/trainingProgress';
+import type { TrainingScenario } from '../../core/scenario/loadScenario';
+import { calendarDay } from '../../storage/calendarDay';
+import { randomId } from '../randomId';
+import { keepTraining, loadProgress, type TrainingKept } from './keepTraining';
+import { PlacementTest } from './PlacementTest';
+import { TrainingEnd } from './TrainingEnd';
+import { TrainingHome } from './TrainingHome';
+import { TrainingRun } from './TrainingRun';
+
+interface Props {
+  scenario: TrainingScenario;
+  /** Back to the start of the game. */
+  onStart(): void;
+}
+
+type Screen =
+  | { name: 'home'; hasDecided: boolean }
+  | { name: 'test'; hasProgress: boolean }
+  | { name: 'run'; start: TrainingStart }
+  | { name: 'end'; run: EndedTraining; keeping: Promise<TrainingKept> };
+
+/** Everything of the Training. Each run starts from what `loadProgress` says, and never from the run before. */
+export function TrainingFlow({ scenario, onStart }: Props) {
+  const [screen, setScreen] = useState<Screen>({ name: 'home', hasDecided: false });
+  const train = (progress: TrainingProgress) =>
+    setScreen({ name: 'run', start: { seed: randomId(2), today: calendarDay(new Date()), progress } });
+
+  switch (screen.name) {
+    case 'home':
+      return (
+        <TrainingHome
+          scenario={scenario}
+          hasDecided={screen.hasDecided}
+          onTrain={train}
+          onTest={({ hasStarted }) => setScreen({ name: 'test', hasProgress: hasStarted })}
+          onStart={onStart}
+        />
+      );
+    case 'test':
+      return (
+        <PlacementTest
+          scenario={scenario}
+          hasProgress={screen.hasProgress}
+          onDone={() => setScreen({ name: 'home', hasDecided: true })}
+        />
+      );
+    case 'run':
+      return (
+        <TrainingRun
+          key={screen.start.seed}
+          scenario={scenario}
+          start={screen.start}
+          onAnswer={(run) => void keepTraining(run, { isOver: false })}
+          onEnd={(run) => setScreen({ name: 'end', run, keeping: keepTraining(run) })}
+        />
+      );
+    case 'end':
+      return (
+        <TrainingEnd
+          run={screen.run}
+          keeping={screen.keeping}
+          onAgain={() => {
+            loadProgress(scenario).then(
+              ({ progress }) => train(progress),
+              // The first screen reads it again, says what is wrong and lets the person retry.
+              () => setScreen({ name: 'home', hasDecided: true }),
+            );
+          }}
+          onStart={onStart}
+        />
+      );
+  }
+}

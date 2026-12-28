@@ -7,7 +7,7 @@ import { randomId } from '../randomId';
 import { Digits } from '../run/Digits';
 import type { LeaveTexts } from '../run/LeaveDialog';
 import { RunScreen } from '../run/RunScreen';
-import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { FreshKeys } from './FreshKeys';
 import { keepPlacement, type TrainingKept } from './keepTraining';
 import { PlacementEnd } from './PlacementEnd';
 import { PlacementIntro } from './PlacementIntro';
@@ -15,6 +15,8 @@ import { openPlacement, placeIn, type PlaceInTest } from './placementView';
 
 interface Props {
   scenario: TrainingScenario;
+  /** Whether the person already has a level, which the test can raise and never lower. */
+  hasProgress: boolean;
   /**
    * Once, when the person skips the test or closes its end. What was measured is already kept, so
    * `loadProgress` says where the Training starts.
@@ -28,7 +30,7 @@ type Screen =
   | { name: 'end'; run: EndedPlacement; keeping: Promise<TrainingKept> };
 
 /** The whole placement test: what it is, the questions, and where the Training starts. */
-export function PlacementTest({ scenario, onDone }: Props) {
+export function PlacementTest({ scenario, hasProgress, onDone }: Props) {
   const [screen, setScreen] = useState<Screen>({ name: 'intro' });
   const isDone = useRef(false);
   const finish = () => {
@@ -42,6 +44,7 @@ export function PlacementTest({ scenario, onDone }: Props) {
       return (
         <PlacementIntro
           scenario={scenario}
+          hasProgress={hasProgress}
           onStart={() => setScreen({ name: 'run', seed: randomId(2), day: calendarDay(new Date()) })}
           onSkip={finish}
         />
@@ -84,10 +87,8 @@ interface RunProps {
 }
 
 function PlacementRun({ scenario, seed, onAnswer, onEnd }: RunProps) {
-  // The keys come where the button to start was, so the second tap of a double one would type a digit.
-  const ignoreEarlyTap = useEarlyPressGuard(true);
   return (
-    <div onPointerDownCapture={ignoreEarlyTap}>
+    <FreshKeys>
       <RunScreen<Placement>
         start={() => openPlacement(scenario, seed)}
         leaveTexts={leaveTexts}
@@ -96,7 +97,7 @@ function PlacementRun({ scenario, seed, onAnswer, onEnd }: RunProps) {
         onAnswer={onAnswer}
         onEnd={onEnd}
       />
-    </div>
+    </FreshKeys>
   );
 }
 

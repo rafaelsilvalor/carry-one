@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import type { ClimbScenario } from '../../core/scenario/loadScenario';
+import type { ClimbScenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -26,12 +26,15 @@ interface Props {
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
+  /** `undefined` when its file is missing or refused. */
+  training: TrainingScenario | undefined;
+  onTraining(): void;
   /** The preferences: language, sound. */
   children: ReactNode;
 }
 
-export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, children }: Props) {
-  const { text } = useI18n();
+export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, training, onTraining, children }: Props) {
+  const { text, pick } = useI18n();
   const [read, setRead] = useState<RecordsRead | null>(null);
   /** Another number reads the records again. */
   const [reading, setReading] = useState(0);
@@ -106,6 +109,11 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, chi
       </div>
       <div className="screen-actions">
         <PlayButton ref={playButton} onPlay={onPlay}>{text('start.play')}</PlayButton>
+        {training ? (
+          <button type="button" className="to-start" onClick={onTraining}>
+            {pick(training.name)}
+          </button>
+        ) : null}
       </div>
       <div className="start-options">
         {children}

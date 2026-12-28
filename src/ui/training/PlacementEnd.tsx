@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { EndedPlacement } from '../../core/engine/placement';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
@@ -11,6 +11,7 @@ import { useSpeaking } from '../useSpeaking';
 import type { TrainingKept } from './keepTraining';
 import './placement.css';
 import { summaryOf, type PlacementSummary } from './placementView';
+import { useKept } from './useKept';
 
 interface Props {
   run: EndedPlacement;
@@ -19,72 +20,60 @@ interface Props {
   onContinue(): void;
 }
 
-export function PlacementEnd({ run, keeping: firstKeeping, onContinue }: Props) {
+export function PlacementEnd({ run, keeping, onContinue }: Props) {
   const { text } = useI18n();
-  const [keeping, setKeeping] = useState(firstKeeping);
-  const [kept, setKept] = useState<TrainingKept | null>(null);
-  const [mayLose, setMayLose] = useState(false);
+  const { held, mayLose, retry, isSettled } = useKept(run.scenario, keeping);
   const isSpeaking = useSpeaking();
   const ignoreEarlyPress = useEarlyPressGuard(true);
   const continueButton = useRef<HTMLButtonElement>(null);
-  const { level, why, times, timesHelp } = summaryOf(run);
-
-  useEffect(() => {
-    let isCurrent = true;
-    void keeping.then(async (next) => {
-      if (isCurrent) setKept(next);
-      const isAtRisk = await next.mayLose;
-      if (isCurrent) setMayLose(isAtRisk);
-    });
-    return () => {
-      isCurrent = false;
-    };
-  }, [keeping]);
-
-  const retry = (failed: TrainingKept) => {
-    setKept(null);
-    setKeeping(failed.retry());
-    // The button that was pressed goes away, and would leave the keyboard nowhere.
-    continueButton.current?.focus({ preventScroll: true });
-  };
-
-  /** A failure that comes after the press is shown first, and the next press goes on. */
-  const goOn = async () => {
-    const seen = kept;
-    const next = await keeping;
-    if (next.failure === null || next === seen) onContinue();
-  };
+  const summary = held?.known ? summaryOf(run, held.known.progress) : null;
 
   return (
     <main className="screen placement placement-end" onClickCapture={ignoreEarlyPress}>
       <div className="screen-body">
         <div>
-          <h1>
-            {text('placement.startsAt')} <strong>{text(level)}</strong>
-          </h1>
-          <p className="prose">
-            <Texts texts={[why]} />
-          </p>
+          {summary === null ? (
+            <h1>{text(held === null ? 'placement.saving' : 'placement.over')}</h1>
+          ) : (
+            <>
+              <h1>
+                {text(summary.title)} <strong>{text(summary.level)}</strong>
+              </h1>
+              <p className="prose">
+                <Texts texts={[summary.why]} />
+              </p>
+            </>
+          )}
         </div>
-        {kept !== null && kept.failure !== null ? (
-          <StorageProblem what="placement.saveFailed" failure={kept.failure} onRetry={() => retry(kept)} />
+        {held !== null && held.failure !== null ? (
+          <StorageProblem
+            what={held.failure.of === 'save' ? 'placement.saveFailed' : 'training.readFailed'}
+            failure={held.failure.reason}
+            onRetry={() => {
+              retry();
+              // The button that was pressed goes away, and would leave the keyboard nowhere.
+              continueButton.current?.focus({ preventScroll: true });
+            }}
+          />
         ) : null}
-        {times.length > 0 ? <Times times={times} help={timesHelp} /> : null}
+        {summary !== null && summary.times.length > 0 ? <Times times={summary.times} help={summary.timesHelp} /> : null}
         {/* Last, because it comes later and would push the rest. */}
         {mayLose ? <p className="prose placement-notice">{text('storage.mayLose')}</p> : null}
       </div>
       <div className="screen-actions">
-        <PlayButton ref={continueButton} onPlay={() => void goOn()}>
+        <PlayButton ref={continueButton} onPlay={() => void isSettled().then((isDone) => isDone && onContinue())}>
           {text('placement.continue')}
         </PlayButton>
       </div>
       {/* The focus goes to the button, so this says what the eyes get first. */}
       <p className="sr-only" role="status">
-        {isSpeaking ? (
+        {!isSpeaking ? null : summary === null ? (
+          text(held === null ? 'placement.saving' : 'placement.over')
+        ) : (
           <>
-            {text('placement.startsAt')} {text(level)}. <Texts texts={[why]} />
+            {text(summary.title)} {text(summary.level)}. <Texts texts={[summary.why]} />
           </>
-        ) : null}
+        )}
       </p>
     </main>
   );

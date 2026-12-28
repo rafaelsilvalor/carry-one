@@ -2,7 +2,7 @@ import type { EndedClimb } from '../../core/engine/climb';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
 import type { StoredRun } from '../../storage/runFormat';
-import { hasRunsBesidesTests, saveRun } from '../../storage/runs';
+import { hasCompleteRuns, saveRun } from '../../storage/runs';
 import { randomId } from '../randomId';
 import { readRecordTotal } from '../recordTotal';
 import { failureOf } from '../screenText';
@@ -57,7 +57,7 @@ async function save(run: StoredRun, known?: Promise<Kept>): Promise<Kept & { isF
   let record = (await known)?.record;
   let isFirst = false;
   try {
-    isFirst = !(await hasRunsBesidesTests());
+    isFirst = !(await hasCompleteRuns());
     await saveEarlier(run);
     // Before saving, or this run could be its own record. Read only once, so that trying again
     // never celebrates twice.

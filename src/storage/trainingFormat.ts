@@ -71,22 +71,42 @@ export type StoredPlacement = z.infer<typeof placement>;
 /** Anything of the history. Only the runs of the Climb have no `kind`. */
 export type Entry = StoredRun | StoredTraining;
 
+export function trainingKey(seed: string): string {
+  return `training:${seed}`;
+}
+
 /** The same one on every device. Each run has an id or a seed of its own. */
 export function keyOf(entry: Entry): string {
   if (!('kind' in entry)) return entry.id;
   switch (entry.kind) {
     case 'training':
-      return `training:${entry.result.seed}`;
+      return trainingKey(entry.result.seed);
     case 'placement':
-      return `${testPrefix}${entry.seed}`;
+      return `placement:${entry.seed}`;
     case 'offer':
       return `offer:${entry.level}:${entry.seed}`;
   }
 }
 
-const testPrefix = 'placement:';
+/**
+ * Whether `entry` is a later part of the run than `other`, both of the same run: it has more answers or,
+ * with the same ones, only it says that the time was over when the person left.
+ */
+export function isLaterPart(entry: Entry, other: Entry): boolean {
+  if (!('answers' in entry && 'answers' in other)) return false;
+  if (entry.answers.length !== other.answers.length) return entry.answers.length > other.answers.length;
+  return outcomeOf(entry) === 'time' && outcomeOf(other) === 'left';
+}
 
-/** Whether a key from `keyOf` is of a placement test. */
-export function isTestKey(key: IDBValidKey): boolean {
-  return typeof key === 'string' && key.startsWith(testPrefix);
+function outcomeOf(entry: Entry): string | undefined {
+  return 'result' in entry ? entry.result.outcome : undefined;
+}
+
+/**
+ * Whether the page may have closed in the middle of what is stored here. A Training left with the button
+ * looks the same. An offer is only taken at the end of a run.
+ */
+export function mayBeAbandoned(data: unknown): boolean {
+  const entry = trainingFormat.safeParse(data).data;
+  return entry?.kind === 'placement' || (entry?.kind === 'training' && entry.result.outcome === 'left');
 }

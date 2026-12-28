@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import type { EndedClimb } from '../src/core/engine/climb';
+import { leaveTraining } from '../src/core/engine/training';
 import { startOfTrack } from '../src/core/engine/trainingProgress';
 import { exportRuns } from '../src/storage/runs';
 import { saveEntry } from '../src/storage/saveEntry';
@@ -13,7 +14,7 @@ import { exportHistory } from '../src/ui/start/history';
 import { keepOffer, keepPlacement, keepTraining, loadProgress } from '../src/ui/training/keepTraining';
 import { play } from './climbs';
 import { load } from './scenarios';
-import { giveMany, scenario, start, track } from './trainings';
+import { ended, give, giveMany, scenario, start, track } from './trainings';
 
 const nobody = startOfTrack(scenario);
 const session = (seed: string, answers: number) => giveMany(start(nobody, { seed }), answers);
@@ -49,12 +50,36 @@ function entry(seed: string, answers: number) {
   return made;
 }
 
-it('asks the browser to keep the data only after the first run', async () => {
-  const first = await keepTraining(session('one', 3));
+/** Played to the end of its time. */
+const whole = (seed: string, answers: number) => ended(give(session(seed, answers - 1), true, { elapsedMs: scenario.durationMs }));
+
+it('asks the browser to keep the data at the end of the first whole run, and not again at the next one', async () => {
+  const first = await keepTraining(whole('one', 3));
   expect(first.failure).toBeNull();
   expect(await first.mayLose).toBe(true);
-  expect(await (await keepTraining(session('two', 3))).mayLose).toBe(false);
+  expect(await (await keepTraining(whole('two', 3))).mayLose).toBe(false);
   expect(persist).toHaveBeenCalledTimes(1);
+});
+
+it('asks at the end of a run that was saved after each answer, and never over a question', async () => {
+  await keepTraining(session('one', 1), { isOver: false });
+  await keepTraining(session('one', 2), { isOver: false });
+  // Under the last feedback, the run has already ended.
+  expect(await (await keepTraining(whole('one', 3), { isOver: false })).mayLose).toBe(false);
+  expect(persist).not.toHaveBeenCalled();
+  expect(await (await keepTraining(whole('one', 3))).mayLose).toBe(true);
+  expect(persist).toHaveBeenCalledTimes(1);
+});
+
+it('asks at the end of the next run when the page closed in the middle of the first Training', async () => {
+  await keepTraining(session('one', 3), { isOver: false });
+  expect(await (await keepTraining(whole('two', 3))).mayLose).toBe(true);
+});
+
+it('knows whether the placement test was ever done, and not only that the Training has started', async () => {
+  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: false, hasTested: false });
+  await keepTraining(session('one', 3));
+  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, hasTested: false });
 });
 
 it('says why it failed, and trying again saves it at the time when it ended', async () => {
@@ -83,6 +108,57 @@ it('takes what failed before into the next progress, with the offer', async () =
   expect(progress).toEqual({ ...run.progress, targetTimes: { [level]: 2700 } });
 });
 
+it('is still a failure while the run of an accepted offer is not saved, and trying again takes both', async () => {
+  const run = whole('one', 25);
+  const [level] = track;
+  if (level === undefined) throw new Error('No track');
+  const full = fillStorage();
+  await keepTraining(run);
+  full.mockRestore();
+  // The offer is small, and still fits.
+  const { add } = IDBObjectStore.prototype;
+  const large = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, value: object, key) {
+    if ('answers' in value) throw new DOMException('', 'QuotaExceededError');
+    return add.call(this, value, key);
+  });
+  const kept = await keepOffer(run, { level, targetTime: 2700 });
+  expect(kept.failure).toBe('full');
+  expect(await kept.mayLose).toBe(true);
+  expect(heldEntries()).toHaveLength(1);
+  large.mockRestore();
+  const again = await kept.retry();
+  expect(again.failure).toBeNull();
+  expect(persist).toHaveBeenCalledTimes(1);
+  expect(heldEntries()).toEqual([]);
+  const { training } = JSON.parse((await exportRuns(new Date())).text) as { training: { kind: string }[] };
+  expect(training.map(({ kind }) => kind).toSorted()).toEqual(['offer', 'training']);
+});
+
+it('counts as whole when the person leaves an open question after the time', async () => {
+  const answered = session('one', 3);
+  await keepTraining(answered, { isOver: false });
+  const left = leaveTraining(answered, scenario.durationMs);
+  const kept = await keepTraining(left);
+  expect(kept.failure).toBeNull();
+  expect(await kept.mayLose).toBe(true);
+  // The part from before the end changes nothing, even when it comes late.
+  expect((await keepTraining(answered, { isOver: false })).failure).toBeNull();
+  const { training } = JSON.parse((await exportRuns(new Date())).text) as { training: { result: object }[] };
+  expect(training).toMatchObject([{ result: { outcome: 'time' } }]);
+  expect(await (await keepTraining(whole('two', 3))).mayLose).toBe(false);
+});
+
+it('holds the end of a run over the same answers from before it', () => {
+  const [middle, end] = [session('one', 3), leaveTraining(session('one', 3), scenario.durationMs)].map((run) => trainingEntry(run, 1));
+  if (!middle || !end) throw new Error('No answers');
+  hold(end);
+  hold(middle);
+  release(middle);
+  expect(heldEntries()).toEqual([end]);
+  release(end);
+  expect(heldEntries()).toEqual([]);
+});
+
 it('is saved together with the next Climb', async () => {
   const working = indexedDB;
   vi.stubGlobal('indexedDB', undefined);
@@ -101,7 +177,7 @@ it('keeps a placement test, which can then be exported without any other run', a
   const origin = { scenario: { id: scenario.id, version, fingerprint }, engineVersion: 1 };
   const kept = await keepPlacement({ ...origin, seed: 'test', day: 100, level: 'sub_1d', targetTimes: {}, answers });
   expect(kept.failure).toBeNull();
-  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, progress: { level: 'sub_1d' } });
+  expect(await loadProgress(scenario)).toMatchObject({ hasStarted: true, hasTested: true, progress: { level: 'sub_1d' } });
   const download = vi.fn<(name: string, text: string) => void>();
   expect(await exportHistory(download)).toEqual([{ key: 'history.exported' }]);
 });

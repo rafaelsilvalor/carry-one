@@ -7,6 +7,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -14,6 +15,7 @@ import { describePrompt, type Question as QuestionData } from '../../core/engine
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
+import { ignorePressMs } from '../useEarlyPressGuard';
 import { Digits } from './Digits';
 import { Keypad, type Key } from './Keypad';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
@@ -21,6 +23,7 @@ import './run.css';
 import {
   answerCells,
   holdMs,
+  skipAfterMs,
   updateView,
   wrongColumns,
   type AnyRun,
@@ -29,6 +32,8 @@ import {
   type Moment,
   type RunView,
 } from './runView';
+import { useHeldEnter } from './useHeldEnter';
+import { useTimeInView } from './useTimeInView';
 
 /** What the feedback says about a right answer. */
 export interface Praise {
@@ -40,6 +45,14 @@ export interface Praise {
   headlines: readonly string[];
 }
 
+export interface MistakeHelpSlot<Run extends AnyRun> {
+  feedback: Feedback<Run>;
+  /** True under the dialog to leave, which leaves the focus nowhere when it closes. */
+  isPaused: boolean;
+  /** Ignored when it comes from the press that answered, or from an Enter that is still held down. */
+  onContinue(): void;
+}
+
 interface Props<Run extends AnyRun> {
   /** Only the first one counts. Give the screen a `key` with the seed: another seed is another run. */
   start(): RunView<Run>;
@@ -47,6 +60,13 @@ interface Props<Run extends AnyRun> {
   /** The quiet lines beside the buttons. They must not change while a question is on the screen. */
   corner(view: Exclude<RunView<Run>, { phase: 'ended' }>): ReactNode;
   praise(i18n: I18n, feedback: Feedback<Run>): Praise;
+  /**
+   * What comes in the place of the keys after a mistake. With it, the mistake waits for `onContinue`
+   * and not for a time, and any feedback waits while the person decides whether to leave: the next
+   * question never starts to count under something that is being read. While it is open, every key
+   * except Escape is its own, wherever the focus is.
+   */
+  mistakeHelp?: ComponentType<MistakeHelpSlot<Run>>;
   /**
    * After each answer, still under its feedback, and on leaving, so closing the page loses nothing.
    * React can repeat it with the same run.
@@ -57,13 +77,24 @@ interface Props<Run extends AnyRun> {
 }
 
 /** A run of any kind: the question, the keys and the feedback. Each kind brings the rest. */
-export function RunScreen<Run extends AnyRun>({ start, leaveTexts, corner, praise, onAnswer, onEnd }: Props<Run>) {
+export function RunScreen<Run extends AnyRun>({
+  start,
+  leaveTexts,
+  corner,
+  praise,
+  mistakeHelp: MistakeHelp,
+  onAnswer,
+  onEnd,
+}: Props<Run>) {
   const i18n = useI18n();
   const { text } = i18n;
   const { play } = useSound();
   const [view, dispatch] = useReducer(updateView<Run>, null, start);
   const leaving = useRef<HTMLDialogElement>(null);
   const [isLeaving, setIsLeaving] = useState(false);
+  const readElapsed = useTimeInView();
+  const isEnterHeld = useHeldEnter();
+  const helpedUntil = useRef(-Infinity);
 
   const askToLeave = useCallback(() => {
     leaving.current?.showModal();
@@ -91,9 +122,23 @@ export function RunScreen<Run extends AnyRun>({ start, leaveTexts, corner, prais
   useEffect(() => {
     if (feedback === null) return;
     playMoment(feedback.moment);
+  }, [feedback]);
+
+  const isHelping = MistakeHelp !== undefined && feedback?.moment === 'miss';
+  const isWaiting = isHelping || (MistakeHelp !== undefined && isLeaving);
+  useEffect(() => {
+    if (feedback === null || isWaiting) return;
     const timer = setTimeout(() => dispatch({ type: 'feedbackOver' }), holdMs[feedback.moment]);
     return () => clearTimeout(timer);
-  }, [feedback]);
+  }, [feedback, isWaiting]);
+
+  const goOn = () => {
+    const now = performance.now();
+    // Before this, the press was still the one that answered.
+    if (feedback === null || now - feedback.since < skipAfterMs || isEnterHeld()) return;
+    helpedUntil.current = now;
+    dispatch({ type: 'feedbackOver' });
+  };
 
   // Typing gives another view, but the run only changes with an answer or on leaving.
   const run: Run = view.run;
@@ -108,37 +153,41 @@ export function RunScreen<Run extends AnyRun>({ start, leaveTexts, corner, prais
     if (ended !== null) tellEnd(ended);
   }, [ended]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const isDigit = /^[0-9]$/.test(event.key);
-      if (!isDigit && !['Enter', 'Escape', 'Backspace'].includes(event.key)) return;
-      // A key held down is one press. Only erasing repeats.
-      if (event.repeat && event.key !== 'Backspace') return event.preventDefault();
-      if (leaving.current?.open) return;
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const isDigit = /^[0-9]$/.test(event.key);
+    if (!isDigit && !['Enter', 'Escape', 'Backspace'].includes(event.key)) return;
+    if (isHelping && event.key !== 'Escape' && !leaving.current?.open) return;
+    // A key held down is one press. Only erasing repeats.
+    if (event.repeat && event.key !== 'Backspace') return event.preventDefault();
+    if (leaving.current?.open) return;
 
-      const at = performance.now();
-      const focused = event.target instanceof HTMLButtonElement ? event.target : null;
-      if (event.key === 'Escape') askToLeave();
-      else if (event.key === 'Backspace') dispatch({ type: 'erase' });
-      else if (isDigit) {
-        // Whoever types on the keyboard will press Enter to answer, not to press a focused button.
-        focused?.blur();
-        dispatch({ type: 'digit', digit: event.key, at });
-      } else if (focused) return;
-      else dispatch({ type: 'confirm', at, source: 'physical_keyboard' });
-      event.preventDefault();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [askToLeave]);
+    const at = performance.now();
+    const focused = event.target instanceof HTMLButtonElement ? event.target : null;
+    if (event.key === 'Escape') askToLeave();
+    else if (event.key === 'Backspace') dispatch({ type: 'erase' });
+    else if (isDigit) {
+      // Whoever types on the keyboard will press Enter to answer, not to press a focused button.
+      focused?.blur();
+      dispatch({ type: 'digit', digit: event.key, at });
+    } else if (focused) return;
+    else dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'physical_keyboard' });
+    event.preventDefault();
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const onPress = useCallback((key: Key) => {
     const at = performance.now();
+    // The keys come where the help was, so this is the second tap of a double one.
+    if (at - helpedUntil.current < ignorePressMs) return;
     if (key === 'erase') dispatch({ type: 'erase' });
-    else if (key === 'confirm') dispatch({ type: 'confirm', at, source: 'on_screen_keypad' });
+    else if (key === 'confirm') dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'on_screen_keypad' });
     else dispatch({ type: 'digit', digit: key, at });
-  }, []);
+  }, [readElapsed]);
 
   if (view.phase === 'ended') return null;
   const question = view.phase === 'question' ? view.run.question : view.given.question;
@@ -150,7 +199,10 @@ export function RunScreen<Run extends AnyRun>({ start, leaveTexts, corner, prais
       className="run"
       data-moment={feedback?.moment}
       // Keeps the focus off a pressed key, or the next Enter would press it again.
-      onMouseDown={(event) => event.preventDefault()}
+      // In the help, a click gives the focus as anywhere else.
+      onMouseDown={(event) => {
+        if (!(event.target instanceof Element && event.target.closest('.run-help'))) event.preventDefault();
+      }}
     >
       <h1 className="sr-only">{text('app.name')}</h1>
       <div className="run-corner">{corner(view)}</div>
@@ -170,14 +222,20 @@ export function RunScreen<Run extends AnyRun>({ start, leaveTexts, corner, prais
         <AnswerLine typed={typed} right={question.answerSpec.value} isMiss={feedback?.moment === 'miss'} />
         <Note typed={feedback === null ? null : typed} praised={praised} />
       </div>
+      {/* It keeps its place under the help, so the question stays where it is while the help is not taller. */}
       <Keypad onPress={onPress} />
+      {isHelping ? (
+        <div className="run-help">
+          <MistakeHelp feedback={feedback} isPaused={isLeaving} onContinue={goOn} />
+        </div>
+      ) : null}
       {praised !== null && (feedback?.moment === 'rung' || feedback?.moment === 'streak') ? (
         <Shout praised={praised} onSkip={() => onPress('confirm')} />
       ) : null}
       <LeaveDialog
         ref={leaving}
         texts={leaveTexts}
-        onLeave={() => dispatch({ type: 'leave' })}
+        onLeave={() => dispatch({ type: 'leave', elapsedMs: readElapsed() })}
         onClose={() => setIsLeaving(false)}
       />
       <p className="sr-only" role="status">

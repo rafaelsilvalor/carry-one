@@ -66,7 +66,7 @@
   grid-area: 1 / 2;
 }
 
-.run-mistakes {
+:is(.run-mistakes, .run-level) {
   grid-column: 1 / -1;
 }
 
@@ -161,6 +161,32 @@
 
 .run-keys button:active {
   background: var(--color-surface);
+}
+
+/* Over the keys, in the same place. When it needs more room, the question gives it and shrinks. */
+.run:has(.run-help) > :is(.run-keys, .run-help) {
+  grid-area: 3 / 1 / 4 / -1;
+}
+
+.run:has(.run-help) > .run-keys {
+  visibility: hidden;
+  align-self: end;
+}
+
+.run-help {
+  display: grid;
+  min-height: 0;
+}
+
+/* On a phone on its side, the smallest letters of the note need more of what the help leaves. */
+@media (max-height: 480px) {
+  .run:has(.run-help) .run-stage {
+    --size: min(32cqh, 24cqw);
+  }
+
+  .run:has(.run-help) .run-question[data-kind='chain'] {
+    font-size: min(32cqh, 16cqw);
+  }
 }
 
 /* The whole screen, over everything. A tap anywhere skips it. */
@@ -266,7 +292,7 @@
     justify-self: end;
   }
 
-  .run-mistakes {
+  :is(.run-mistakes, .run-level) {
     grid-column: 2;
   }
 

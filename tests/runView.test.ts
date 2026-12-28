@@ -20,7 +20,7 @@ if (scenario.run !== 'climb') throw new Error(`Not a Climb: ${scenario.run}`);
 const opened = () => startView({ scenario, seed: 'seed-1' });
 const after = (view: RunView, ...events: RunEvent[]) => events.reduce(updateView, view);
 const digit = (value: string, at = 1500): RunEvent => ({ type: 'digit', digit: value, at });
-const confirm = (at = 3000): RunEvent => ({ type: 'confirm', at, source: 'physical_keyboard' });
+const confirm = (at = 3000): RunEvent => ({ type: 'confirm', at, elapsedMs: at, source: 'physical_keyboard' });
 const shown = (at = 1000): RunEvent => ({ type: 'shown', at });
 
 function typedIn(view: RunView): string {
@@ -89,7 +89,7 @@ describe('time', () => {
   });
 
   it('records what confirmed the answer', () => {
-    const view = after(opened(), shown(), digit('9'), { type: 'confirm', at: 2000, source: 'on_screen_keypad' });
+    const view = after(opened(), shown(), digit('9'), { type: 'confirm', at: 2000, elapsedMs: 0, source: 'on_screen_keypad' });
     expect(lastAttempt(view).inputSource).toBe('on_screen_keypad');
   });
 });
@@ -145,9 +145,9 @@ describe('the end', () => {
   });
 
   it('comes at once on leaving, and nothing changes it', () => {
-    const view = after(playing(true), { type: 'leave' });
+    const view = after(playing(true), { type: 'leave', elapsedMs: 0 });
     expect(view).toMatchObject({ phase: 'ended', run: { result: { outcome: 'left', countsForRecord: false } } });
-    expect(after(view, shown(), digit('1'), confirm(), { type: 'feedbackOver' }, { type: 'leave' })).toBe(view);
+    expect(after(view, shown(), digit('1'), confirm(), { type: 'feedbackOver' }, { type: 'leave', elapsedMs: 0 })).toBe(view);
   });
 });
 
