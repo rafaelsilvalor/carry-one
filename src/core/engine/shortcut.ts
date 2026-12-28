@@ -238,6 +238,9 @@ function subtract(from: number, taken: number): Explanation {
 
   const borrows = unitsOf(from) < unitsOf(taken);
   const nextTen = Math.ceil(taken / 10) * 10;
+  const nextHundred = Math.ceil(taken / 100) * 100;
+  // 300 − 290: the tens borrow, even though the units do not.
+  if (!borrows && nextHundred === from && result <= 20) return fact(say('countUp', { from: taken, to: from }), inverse);
   if (borrows && result <= 20) {
     if (nextTen === from) return fact(say('countUp', { from: taken, to: from }), inverse);
     const up = nextTen - taken;
@@ -250,7 +253,6 @@ function subtract(from: number, taken: number): Explanation {
       solved(result, up, 'add', rest),
     );
   }
-  const nextHundred = Math.ceil(taken / 100) * 100;
   const gap = nextHundred - taken;
   if (gap >= 1 && gap <= 20 && from % 100 < taken % 100 && from > nextHundred) return takeRound(from, taken, nextHundred);
   if (from % 100 === 0 && unitsOf(taken) !== 0) {

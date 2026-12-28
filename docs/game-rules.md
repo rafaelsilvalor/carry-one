@@ -69,7 +69,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 
 ## Atalhos no erro
 
-Depois de um erro no Treino, a tela diz o que a resposta mostra sobre o erro, quando mostra, e dá um atalho para aquela conta. Rafael aprovou esta tabela em 27/12/2026. "Ver os passos" pede cada passo no teclado. Um passo errado só mostra o valor certo e segue: não conta como erro nem dá pontos. O que é suposto começa com "Parece que" (docs/adr/0023).
+Depois de um erro no Treino, a tela diz o que a resposta mostra sobre o erro, quando mostra, e dá um atalho para aquela conta. Rafael aprovou esta tabela em 27/12/2026, e a contagem em 300 − 290 em 28/12/2026. "Ver os passos" pede cada passo no teclado. Um passo errado só mostra o valor certo e segue: não conta como erro nem dá pontos. O que é suposto começa com "Parece que" (docs/adr/0023).
 
 | Níveis | Atalho | Exemplo |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Depois de um erro no Treino, a tela diz o que a resposta mostra sobre o erro, qu
 | | menos 9 é menos 10, mais 1 | 52 − 9 = 52 − 10 + 1 |
 | `sub_no_borrow_2d`, `sub_no_borrow_3d` | da esquerda para a direita | 785 − 342 = 785 − 300 − 40 − 2 |
 | `sub_borrow_2d`, `sub_3d_2d`, `sub_borrow_3d` | arredondar e devolver | 523 − 187 = 523 − 200 + 13 |
-| | contar até chegar, com os dois perto | 71 − 65 = (70 − 65) + (71 − 70) |
+| | contar até chegar, com os dois perto | 71 − 65 = (70 − 65) + (71 − 70); 300 − 290 = 10, de 290 até 300 |
 | | da esquerda para a direita, nas outras | 523 − 241 = 523 − 200 − 40 − 1 |
 | `sub_borrow_round` | tirar 1 dos dois | 300 − 148 = 299 − 147 |
 | `mul_table_2_5`, `div_table` | sem truque: de cor, com os vizinhos | 4 × 6, 4 × 7, 4 × 8 |

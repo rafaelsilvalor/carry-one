@@ -177,6 +177,11 @@ html:has(.screen) {
   grid-column: 2;
 }
 
+/* In one line where there is room, so the list stays short. */
+.choice .choice-description {
+  max-width: none;
+}
+
 .choice-name {
   font-size: 1.75rem;
   line-height: 1.1;
@@ -445,6 +450,13 @@ html:has(.screen) {
 
   .start-options {
     font-size: 1rem;
+  }
+}
+
+/* A laptop with the bars of the browser. */
+@media (min-width: 800px) and (min-height: 600px) and (max-height: 700px) {
+  .start h1 {
+    font-size: min(216cqw / var(--length), 18vh, 17rem);
   }
 }
 

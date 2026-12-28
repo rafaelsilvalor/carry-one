@@ -39,6 +39,9 @@ const approved: [SkillTag, string, string, idea: string][] = [
   ['sub_borrow_2d', '72 − 38', '72 − 40 + 2', 'subtractRound'],
   ['sub_borrow_2d', '71 − 65', '(70 − 65) + (71 − 70)', 'countUpStopping'],
   ['sub_borrow_2d', '70 − 65', '65 + 5', 'countUp'],
+  ['sub_borrow_round', '300 − 290', '290 + 10', 'countUp'],
+  ['sub_borrow_round', '300 − 280', '280 + 20', 'countUp'],
+  ['sub_borrow_round', '300 − 270', '300 − 200 − 70', 'subtractPlaces'],
   // The last one that is close enough to count, and the first one that is not.
   ['sub_borrow_2d', '72 − 53', '(60 − 53) + (72 − 60)', 'countUpStopping'],
   ['sub_borrow_2d', '80 − 59', '80 − 60 + 1', 'subtractRound'],
