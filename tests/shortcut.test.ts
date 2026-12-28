@@ -48,6 +48,8 @@ const approved: [SkillTag, string, string, idea: string][] = [
   ['mul_table_10_12', '12 × 7', '10 × 7 + 2 × 7', 'splitTen.add'],
   ['mul_table_10_12', '3 × 10', '3 × 10', 'timesTen'],
   ['mul_2d_1d', '34 × 6', '30 × 6 + 4 × 6', 'splitTen.add'],
+  ['mul_2d_1d', '36 × 7', '30 × 7 + 6 × 7', 'splitTen.add'],
+  ['mul_2d_1d', '37 × 7', '40 × 7 − 3 × 7', 'splitTen.subtract'],
   ['mul_2d_1d', '34 × 5', '34 ÷ 2 × 10', 'timesFive'],
   ['mul_2d_1d', '40 × 7', '4 × 7 × 10', 'keepZero'],
   ['mul_near_base_2d', '49 × 21', '50 × 21 − 21', 'nextTen.subtract'],
