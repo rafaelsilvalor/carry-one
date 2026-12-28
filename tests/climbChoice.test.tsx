@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import addSub from '../scenarios/climb-add-sub.json';
 import allAreas from '../scenarios/climb-all-areas.json';
 import training from '../scenarios/training.json';
-import { readClimbId, saveClimbId } from '../src/storage/settings';
+import { readChoiceId, saveChoiceId } from '../src/storage/settings';
 import { App } from '../src/ui/App';
 import { I18nProvider } from '../src/ui/i18n/I18nProvider';
 import { SoundProvider } from '../src/ui/sound/SoundProvider';
 import { scenarioFiles } from '../src/ui/scenarioFiles';
-import { chooseClimb, loadClimbs } from '../src/ui/start/climbs';
+import { chooseScenario, loadClimbs } from '../src/ui/start/climbs';
 
 const idsOf = (files: readonly unknown[]) => loadClimbs(files).climbs.map(({ id }) => id);
 
@@ -50,11 +50,11 @@ describe('the chosen climb', () => {
     ['the easiest on the first visit', null, addSub.id],
     ['the easiest when the wanted one no longer exists', 'gone', addSub.id],
   ])('is %s', (_case, wanted, expected) => {
-    expect(chooseClimb(climbs, wanted)?.id).toBe(expected);
+    expect(chooseScenario(climbs, wanted)?.id).toBe(expected);
   });
 
   it('is none without climbs', () => {
-    expect(chooseClimb([], addSub.id)).toBeUndefined();
+    expect(chooseScenario([], addSub.id)).toBeUndefined();
   });
 });
 
@@ -84,8 +84,8 @@ describe('the saved climb', () => {
   it('is marked in the first paint of the next visit', () => {
     stubStorage();
     expect(checkedOnOpening()).toEqual([addSub.id]);
-    saveClimbId(allAreas.id);
-    expect(readClimbId()).toBe(allAreas.id);
+    saveChoiceId(allAreas.id);
+    expect(readChoiceId()).toBe(allAreas.id);
     expect(checkedOnOpening()).toEqual([allAreas.id]);
   });
 
@@ -99,7 +99,7 @@ describe('the saved climb', () => {
       throw new DOMException('The operation is insecure.', 'SecurityError');
     };
     vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse });
-    expect(() => saveClimbId(allAreas.id)).not.toThrow();
+    expect(() => saveChoiceId(allAreas.id)).not.toThrow();
     expect(checkedOnOpening()).toEqual([addSub.id]);
   });
 });

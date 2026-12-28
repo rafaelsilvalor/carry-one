@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import type { ClimbScenario, TrainingScenario } from '../../core/scenario/loadScenario';
+import type { Scenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -9,34 +9,37 @@ import '../screens.css';
 import { failureOf, type ScreenText } from '../screenText';
 import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
+import { loadProgress } from '../training/keepTraining';
+import { levelNumber } from '../training/trainingView';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
-import { ClimbPicker, type Records } from './ClimbPicker';
 import { downloadFile } from './downloadFile';
 import { exportHistory, importHistory } from './history';
+import { RunPicker, type Standing, type Standings } from './RunPicker';
 
-type RecordsRead = { records: Records } | { failure: StorageFailure };
+interface StandingsRead {
+  standings: Standings;
+  /** Of the records. The Training says its own when the person goes there. */
+  failure: StorageFailure | null;
+}
 
 /** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
 const waitingMs = 200;
 
 interface Props {
-  climbs: readonly ClimbScenario[];
-  chosen: ClimbScenario;
-  onChoose(climb: ClimbScenario): void;
+  choices: readonly Scenario[];
+  chosen: Scenario;
+  onChoose(choice: Scenario): void;
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
-  /** `undefined` when its file is missing or refused. */
-  training: TrainingScenario | undefined;
-  onTraining(): void;
   /** The preferences: language, sound. */
   children: ReactNode;
 }
 
-export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, training, onTraining, children }: Props) {
-  const { text, pick } = useI18n();
-  const [read, setRead] = useState<RecordsRead | null>(null);
-  /** Another number reads the records again. */
+export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, children }: Props) {
+  const { text } = useI18n();
+  const [read, setRead] = useState<StandingsRead | null>(null);
+  /** Another number reads them again. */
   const [reading, setReading] = useState(0);
   const [report, setReport] = useState<ScreenText[]>([]);
   const ignoreEarlyPress = useEarlyPressGuard(isReturning);
@@ -45,14 +48,11 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, tra
 
   useEffect(() => {
     let isCurrent = true;
-    readRecords(climbs).then(
-      (records) => isCurrent && setRead({ records }),
-      (error: unknown) => isCurrent && setRead({ failure: failureOf(error) }),
-    );
+    void readStandings(choices).then((all) => isCurrent && setRead(all));
     return () => {
       isCurrent = false;
     };
-  }, [climbs, reading]);
+  }, [choices, reading]);
 
   const showWaiting = (key: MessageKey) => {
     setReport([{ key }]);
@@ -92,13 +92,11 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, tra
           {text('app.name')}
         </h1>
         {/* Before the list, or the action would cover it on a small phone. */}
-        {read !== null && 'failure' in read ? (
-          <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} />
-        ) : null}
-        <ClimbPicker
-          climbs={climbs}
+        {read?.failure ? <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} /> : null}
+        <RunPicker
+          choices={choices}
           chosen={chosen}
-          records={read !== null && 'records' in read ? read.records : null}
+          standings={read?.standings ?? new Map()}
           onChoose={onChoose}
           // A real click, so an early press is ignored here too.
           onEnter={() => playButton.current?.click()}
@@ -109,11 +107,6 @@ export function StartScreen({ climbs, chosen, onChoose, isReturning, onPlay, tra
       </div>
       <div className="screen-actions">
         <PlayButton ref={playButton} onPlay={onPlay}>{text('start.play')}</PlayButton>
-        {training ? (
-          <button type="button" className="to-start" onClick={onTraining}>
-            {pick(training.name)}
-          </button>
-        ) : null}
       </div>
       <div className="start-options">
         {children}
@@ -141,6 +134,24 @@ function isChoiceByKey({ target, detail }: MouseEvent): boolean {
   return detail === 0 && target instanceof HTMLInputElement && target.type === 'radio';
 }
 
-async function readRecords(climbs: readonly ClimbScenario[]): Promise<Records> {
-  return new Map(await Promise.all(climbs.map(async (climb) => [climb.id, await readRecordTotal(climb)] as const)));
+/** It never rejects: what can be read shows, also when the rest cannot. */
+async function readStandings(choices: readonly Scenario[]): Promise<StandingsRead> {
+  const standings = new Map<string, Standing>();
+  let failure: StorageFailure | null = null;
+  await Promise.all(
+    choices.map(async (choice) => {
+      try {
+        standings.set(choice.id, await readStanding(choice));
+      } catch (error) {
+        if (choice.run === 'climb') failure = failureOf(error);
+      }
+    }),
+  );
+  return { standings, failure };
+}
+
+async function readStanding(choice: Scenario): Promise<Standing> {
+  if (choice.run === 'climb') return { kind: 'record', value: await readRecordTotal(choice) };
+  const { hasStarted, progress } = await loadProgress(choice);
+  return { kind: 'level', value: hasStarted ? levelNumber(choice, progress.level) : null };
 }

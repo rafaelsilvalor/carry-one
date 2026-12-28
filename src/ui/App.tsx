@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
-import type { ClimbScenario } from '../core/scenario/loadScenario';
+import type { ClimbScenario, Scenario, TrainingScenario } from '../core/scenario/loadScenario';
 import { calendarDay } from '../storage/calendarDay';
-import { readClimbId, saveClimbId } from '../storage/settings';
+import { readChoiceId, saveChoiceId } from '../storage/settings';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
 import { randomId } from './randomId';
@@ -11,34 +11,41 @@ import { ResultScreen } from './result/ResultScreen';
 import { ClimbScreen } from './run/ClimbScreen';
 import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
-import { chooseClimb, loadClimbs } from './start/climbs';
+import { chooseScenario, loadClimbs } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
 import { TrainingFlow } from './training/TrainingFlow';
 import { loadTraining } from './training/trainingView';
 
 type Screen =
   | { name: 'start'; isReturning: boolean }
-  | { name: 'run'; seed: string; day: number }
+  | { name: 'run'; climb: ClimbScenario; seed: string; day: number }
   | { name: 'result'; run: EndedClimb; keeping: Keeping | null }
-  | { name: 'training' };
+  | { name: 'training'; training: TrainingScenario };
 
 const { climbs, errors } = loadClimbs(scenarioFiles);
 const training = loadTraining(scenarioFiles);
+/** The Training comes last, so the first visit starts on the easiest climb. */
+const choices: readonly Scenario[] = training === undefined ? climbs : [...climbs, training];
 if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
   const { text } = useI18n();
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
-  const [climbId, setClimbId] = useState(readClimbId);
-  const climb = chooseClimb(climbs, climbId);
-  const choose = ({ id }: ClimbScenario) => {
-    saveClimbId(id);
-    setClimbId(id);
+  const [choiceId, setChoiceId] = useState(readChoiceId);
+  const chosen = chooseScenario(choices, choiceId);
+  const choose = ({ id }: Scenario) => {
+    saveChoiceId(id);
+    setChoiceId(id);
   };
   const toStart = () => setScreen({ name: 'start', isReturning: true });
-  const play = () => setScreen({ name: 'run', seed: randomId(2), day: calendarDay(new Date()) });
+  const play = (scenario: Scenario) =>
+    setScreen(
+      scenario.run === 'training'
+        ? { name: 'training', training: scenario }
+        : { name: 'run', climb: scenario, seed: randomId(2), day: calendarDay(new Date()) },
+    );
 
-  if (climb === undefined) {
+  if (chosen === undefined) {
     return (
       <main>
         <h1>{text('app.name')}</h1>
@@ -50,13 +57,11 @@ export function App() {
     case 'start':
       return (
         <StartScreen
-          climbs={climbs}
-          chosen={climb}
+          choices={choices}
+          chosen={chosen}
           onChoose={choose}
           isReturning={screen.isReturning}
-          onPlay={play}
-          training={training}
-          onTraining={() => setScreen({ name: 'training' })}
+          onPlay={() => play(chosen)}
         >
           <LanguagePicker />
           <SoundToggle />
@@ -66,7 +71,7 @@ export function App() {
       return (
         <ClimbScreen
           key={screen.seed}
-          scenario={climb}
+          scenario={screen.climb}
           seed={screen.seed}
           onFinish={(run) => keepRun(run, screen.day)}
           onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run, screen.day) })}
@@ -77,11 +82,11 @@ export function App() {
         <ResultScreen
           run={screen.run}
           keeping={screen.keeping}
-          onPlay={play}
+          onPlay={() => play(screen.run.scenario)}
           onStart={toStart}
         />
       );
     case 'training':
-      return training && <TrainingFlow scenario={training} onStart={toStart} />;
+      return <TrainingFlow scenario={screen.training} onStart={toStart} />;
   }
 }

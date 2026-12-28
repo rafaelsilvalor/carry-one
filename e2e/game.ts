@@ -11,9 +11,9 @@ export class Game {
   readonly result: Locator;
   /** The one action of the start and of the result. */
   readonly playButton: Locator;
-  /** The rows of the climbs on the start. */
-  readonly climbs: Locator;
-  /** The record of the chosen climb. */
+  /** The rows to choose from on the start. */
+  readonly choices: Locator;
+  /** The record, or the level, of the choice. */
   readonly record: Locator;
   readonly report: Locator;
   /** How the run compares with the record, on the result. */
@@ -28,8 +28,8 @@ export class Game {
     this.run = page.locator('.run');
     this.result = page.locator('.result');
     this.playButton = page.locator('.play');
-    this.climbs = page.locator('.climb');
-    this.record = this.climbs.filter({ has: page.locator(':checked') }).locator('.start-record');
+    this.choices = page.locator('.choice');
+    this.record = this.choices.filter({ has: page.locator(':checked') }).locator('.choice-standing');
     this.report = page.locator('.start-report');
     this.standing = page.locator('.result-record');
   }
@@ -88,7 +88,7 @@ export class Game {
   /** Chooses the next climb from the action, as the person can: one tap, or two keys and back. */
   async chooseNextClimb(): Promise<void> {
     if (this.input === 'touch') {
-      await this.climbs.filter({ has: this.page.locator(':checked') }).locator('+ .climb').tap();
+      await this.choices.filter({ has: this.page.locator(':checked') }).locator('+ .choice').tap();
       return;
     }
     await this.playButton.focus();

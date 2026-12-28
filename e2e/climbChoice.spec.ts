@@ -8,7 +8,7 @@ test('offers the easiest climb on the first visit, and says each one to a screen
   const game = new Game(page);
   const { text } = game.texts;
   await game.open();
-  const group = page.getByRole('group', { name: text('start.climbs') });
+  const group = page.getByRole('group', { name: text('start.choices') });
   await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
   await expect(game.climb(addSub)).toBeChecked();
   await expect(game.climb(allAreas)).not.toBeChecked();
@@ -82,7 +82,7 @@ test('marks the last choice after a reload, and the easiest when that climb is g
 test('keeps a record for each climb', async ({ page }) => {
   const game = new Game(page);
   const recordOf = (climb: typeof addSub | typeof allAreas) =>
-    game.climbs.filter({ has: game.climb(climb) }).locator('.start-record');
+    game.choices.filter({ has: game.climb(climb) }).locator('.choice-standing');
   const { text, number } = game.texts;
   const written = (total: number) => `${text('start.record')} ${number(total)}`;
   await game.openWithHeldClock();
@@ -142,8 +142,8 @@ test.describe('in Portuguese, with the longer names', () => {
       await page.goto('');
       await expect(game.climb(addSub)).toBeChecked();
       await page.evaluate(() => document.fonts.ready);
-      const places = () => game.climbs.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect));
-      const records = page.locator('.start-record');
+      const places = () => game.choices.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect));
+      const records = page.locator('.choice-standing');
       await expect(records.first()).toBeEmpty();
       const waiting = await places();
       await records.evaluateAll((cells, written) => {
@@ -161,7 +161,7 @@ test.describe('on a phone on its side', () => {
     const game = new Game(page);
     await game.open();
     const action = await game.playButton.boundingBox();
-    for (const row of await game.climbs.all()) {
+    for (const row of await game.choices.all()) {
       const box = await row.boundingBox();
       expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(action?.y ?? 0);
     }
@@ -210,8 +210,8 @@ test.describe('on a phone', () => {
   test('chooses by touch anywhere on the row, and plays that climb', async ({ page }) => {
     const game = new Game(page, undefined, 'touch');
     await game.open();
-    for (const row of await game.climbs.all()) expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await game.climbs.filter({ hasText: allAreas.description.en }).getByText(allAreas.description.en).tap();
+    for (const row of await game.choices.all()) expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await game.choices.filter({ hasText: allAreas.description.en }).getByText(allAreas.description.en).tap();
     await expect(game.climb(allAreas)).toBeChecked();
     await game.play();
     await game.playUntilThirdMistake(1);
