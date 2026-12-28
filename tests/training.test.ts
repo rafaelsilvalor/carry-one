@@ -314,6 +314,9 @@ describe('the end of a run', () => {
     const left = leaveTraining(run);
     expect(left).toMatchObject({ state: 'ended', progress: run.progress, result: { outcome: 'left', hits: 5 } });
     expect(leaveTraining(left)).toBe(left);
+    expect(leaveTraining(run, scenario.durationMs - 1).result.outcome).toBe('left');
+    // The time was over, and only the open question is left out.
+    expect(leaveTraining(run, scenario.durationMs)).toMatchObject({ progress: run.progress, result: { outcome: 'time', hits: 5 } });
     expect(answerTraining(left, { typed: '1', latencyMs: 1, firstKeyMs: 1, inputSource: 'physical_keyboard', elapsedMs: 1 })).toBe(left);
   });
 

@@ -1,5 +1,5 @@
 import { saveEntry } from '../../storage/saveEntry';
-import { keyOf, type Entry } from '../../storage/trainingFormat';
+import { isLaterPart, keyOf, type Entry } from '../../storage/trainingFormat';
 
 /**
  * What failed to save, of any kind of run, the oldest first. Each later save tries it again, until the
@@ -7,20 +7,20 @@ import { keyOf, type Entry } from '../../storage/trainingFormat';
  */
 const unsaved = new Map<string, Entry>();
 
-/** The same run can fail more than once, each time with more answers. The longest stays. */
+/** The same run can fail more than once, each time further on. The latest part stays. */
 export function hold(entry: Entry): void {
   unsaved.set(keyOf(entry), longest(entry));
 }
 
-/** Call it with what was really saved: a longer part of the same run stays held. */
+/** Call it with what was really saved: a later part of the same run stays held. */
 export function release(saved: Entry): void {
   if (longest(saved) === saved) unsaved.delete(keyOf(saved));
 }
 
-/** The held one, when it has more answers than this. */
+/** The held one, when it is a later part of the run than this. */
 export function longest(entry: Entry): Entry {
   const held = unsaved.get(keyOf(entry));
-  return held !== undefined && sizeOf(held) > sizeOf(entry) ? held : entry;
+  return held !== undefined && isLaterPart(held, entry) ? held : entry;
 }
 
 export function heldEntries(): Entry[] {
@@ -38,8 +38,4 @@ export async function saveEarlier(except?: Entry): Promise<void> {
       // It stays held.
     }
   }
-}
-
-function sizeOf(entry: Entry): number {
-  return 'answers' in entry ? entry.answers.length : 0;
 }

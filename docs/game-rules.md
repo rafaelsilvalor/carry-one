@@ -62,7 +62,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez.
 - Um nível dominado continua mostrado como dominado depois que a pessoa sobe, embora a contagem recomece.
 - O Treino mostra pontos e sequência, mas não vale recorde.
-- **Os 10 minutos:** não há relógio na tela. Contam a leitura depois de um erro e o diálogo de sair, e não conta a aba escondida. A conta aberta quando o tempo acaba é terminada (docs/adr/0022).
+- **Os 10 minutos:** não há relógio na tela. Contam a leitura depois de um erro e o diálogo de sair, e não conta a aba escondida. A conta aberta quando o tempo acaba é terminada. Sair dela depois dos 10 minutos também conta como run inteira, sem essa conta (docs/adr/0022).
 - **Depois de um erro,** o jogo espera a pessoa continuar, e esse tempo não entra na resposta da conta seguinte.
 - **Sair:** a qualquer momento, e tudo o que foi respondido vale. Sair sem responder não muda nada.
 - **O nível mostrado** antes, no fim e depois do teste é sempre o que vale, calculado do que está guardado. Refazer o teste nunca tira um nível.

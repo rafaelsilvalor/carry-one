@@ -163,20 +163,21 @@
   background: var(--color-surface);
 }
 
-/* Over the keys, and only there: it grows upwards when it needs more room. */
-.run:has(.run-help) {
-  position: relative;
+/* Over the keys, in the same place. When it needs more room, the question gives it and shrinks. */
+.run:has(.run-help) :is(.run-keys, .run-help) {
+  grid-area: 3 / 1 / 4 / -1;
 }
 
 .run:has(.run-help) .run-keys {
   visibility: hidden;
+  align-self: end;
 }
 
 .run-help {
-  position: absolute;
-  inset: auto 0 0;
   display: grid;
-  min-height: calc(4 * 54px + 4px);
+  /* What the corner and the smallest question need. Beyond it, the help scrolls. */
+  max-height: calc(100dvh - 48px - 120px);
+  overflow-y: auto;
   background: var(--color-surface);
 }
 
@@ -300,10 +301,6 @@
     grid-column: 2;
   }
 
-  .run-help {
-    min-height: 55px;
-  }
-
   .run-keys {
     grid-template-columns: repeat(12, 1fr);
   }
@@ -340,10 +337,6 @@
     width: 64px;
     height: 64px;
     font-size: 1.25rem;
-  }
-
-  .run-help {
-    min-height: 73px;
   }
 
   .run-keys button {

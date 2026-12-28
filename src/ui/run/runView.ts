@@ -41,7 +41,7 @@ export type TimedAnswer = Answer & { elapsedMs: number };
 export interface RunKind<Run extends AnyRun> {
   /** Returns the same run when nothing was typed. */
   answer(run: Run, given: TimedAnswer): Run;
-  leave(run: Run): Ended<Run>;
+  leave(run: Run, elapsedMs: number): Ended<Run>;
   /** `run` already has the answer, and `before` is without it. */
   momentOf(run: Run, given: Given<Run>, before: Run): Moment;
 }
@@ -69,7 +69,7 @@ export type RunEvent =
   | { type: 'erase' }
   | { type: 'confirm'; at: number; elapsedMs: number; source: Answer['inputSource'] }
   | { type: 'feedbackOver' }
-  | { type: 'leave' };
+  | { type: 'leave'; elapsedMs: number };
 
 export function viewOf<Run extends AnyRun>(kind: RunKind<Run>, run: Run): RunView<Run> {
   if (isEnded(run)) return { kind, phase: 'ended', run };
@@ -89,7 +89,7 @@ function isEnded<Run extends AnyRun>(run: Run): run is Ended<Run> {
 export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEvent): RunView<Run> {
   const { kind } = view;
   if (view.phase === 'ended') return view;
-  if (event.type === 'leave') return { kind, phase: 'ended', run: kind.leave(view.run) };
+  if (event.type === 'leave') return { kind, phase: 'ended', run: kind.leave(view.run, event.elapsedMs) };
   if (view.phase === 'question') return updateQuestion(view, event);
 
   // A digit here cannot answer a question that nobody has seen, so it neither skips nor is kept.

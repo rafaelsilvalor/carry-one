@@ -145,9 +145,9 @@ describe('the end', () => {
   });
 
   it('comes at once on leaving, and nothing changes it', () => {
-    const view = after(playing(true), { type: 'leave' });
+    const view = after(playing(true), { type: 'leave', elapsedMs: 0 });
     expect(view).toMatchObject({ phase: 'ended', run: { result: { outcome: 'left', countsForRecord: false } } });
-    expect(after(view, shown(), digit('1'), confirm(), { type: 'feedbackOver' }, { type: 'leave' })).toBe(view);
+    expect(after(view, shown(), digit('1'), confirm(), { type: 'feedbackOver' }, { type: 'leave', elapsedMs: 0 })).toBe(view);
   });
 });
 

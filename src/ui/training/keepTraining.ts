@@ -13,7 +13,7 @@ import {
   type KnownProgress,
   type Placement,
 } from '../../storage/training';
-import { keyOf, type Entry } from '../../storage/trainingFormat';
+import { keyOf, trainingKey, type Entry } from '../../storage/trainingFormat';
 import { heldEntries, hold, longest, release, saveEarlier } from '../result/unsaved';
 import { failureOf } from '../screenText';
 
@@ -37,9 +37,22 @@ export function keepTraining(run: Training, { isOver = true } = {}): Promise<Tra
   return keep(trainingEntry(run, Date.now()), isOver);
 }
 
-/** Call it when the person takes an offer. It never rejects. */
-export function keepOffer(run: Training, offer: TargetTimeOffer): Promise<TrainingKept> {
-  return keep(offerEntry(run, offer));
+/**
+ * Call it when the person takes an offer. It never rejects. While the run that made the offer is not
+ * saved, it is still a failure, and trying again takes both.
+ */
+export async function keepOffer(run: Training, offer: TargetTimeOffer): Promise<TrainingKept> {
+  const held = heldEntries().find((entry) => keyOf(entry) === trainingKey(run.seed));
+  // First, because it came first.
+  const runKept = held === undefined ? null : await keep(held);
+  // Once the run is saved, it has already asked the browser what the offer would.
+  const hasAsked = runKept !== null && runKept.failure === null;
+  const offerKept = await keep(offerEntry(run, offer), !hasAsked);
+  return {
+    failure: runKept?.failure ?? offerKept.failure,
+    mayLose: hasAsked ? runKept.mayLose : offerKept.mayLose,
+    retry: () => keepOffer(run, offer),
+  };
 }
 
 /**
