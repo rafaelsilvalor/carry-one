@@ -120,6 +120,11 @@ describe('the end', () => {
     });
   });
 
+  it('does not say that the level stayed when another tab changed it', () => {
+    const run = giveMany(start(at('add_1d')), 3);
+    expect(endOf(run, { level: 'add_carry_2d' }).still).toBeNull();
+  });
+
   it('says how to go up when no level changed, with the time that holds', () => {
     const run = giveMany(start(at('add_1d')), 3);
     const { path, still } = endOf(run, { targetTimes: { add_1d: 3500 } });
@@ -173,6 +178,20 @@ describe('the reviews at the end', () => {
       ['skill.mul_table_2_5', { key: 'training.firm' }, { key: 'training.passedLastReview' }],
     ]);
     expect(otherReviews).toBe(0);
+  });
+
+  it('leave out what another tab did', () => {
+    const run = giveMany(start(withQueue(queued('mul_2d_2d', 0, today), queued('mul_near_base_2d', 3, today))), 1);
+    const [touched] = run.answers.map(({ question }) => question.skillTag);
+    expect(['mul_2d_2d', 'mul_near_base_2d']).not.toContain(touched);
+    const elsewhere = { queue: [queued('mul_2d_2d', 1, today + 3)], firm: ['mul_near_base_2d'] as const };
+    expect(endOf(run, { reviews: elsewhere })).toMatchObject({ reviews: [], otherReviews: 1 });
+  });
+
+  it('leave out a review that another tab passed, also when this run answered a part of it', () => {
+    let run: Training = start(withQueue(queued('mul_2d_2d', 0, today)));
+    while (!run.answers.some(({ question }) => question.skillTag === 'mul_2d_2d')) run = give(run, true);
+    expect(endOf(run, { reviews: { queue: [queued('mul_2d_2d', 1, today + 3)], firm: [] } }).reviews).toEqual([]);
   });
 
   it('say how far a review that is still due has gone', () => {

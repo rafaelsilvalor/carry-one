@@ -78,7 +78,7 @@ export interface TrainingSummary {
   facts: ScreenText[];
   ups: LevelNews[];
   downs: LevelNews[];
-  /** Only when no level changed. */
+  /** Only when no level changed, here or in another tab. */
   still: { title: ScreenText; texts: ScreenText[] } | null;
   /** The levels that this run put in the queue, or moved in it, the next to come back first. */
   reviews: ReviewNews[];
@@ -93,7 +93,7 @@ export interface TrainingSummary {
  * have changed it meanwhile. `day` is the one on the calendar now, which can be after the day of the run.
  */
 export function summaryOfTraining(run: EndedTraining, held: TrainingProgress, day: number): TrainingSummary {
-  const { scenario, startedFrom, moves, answers, result } = run;
+  const { scenario, startedFrom, moves, result } = run;
   const { window, up, down } = scenario.mastery;
   const at = (skill: SkillTag) => levelNumber(scenario, skill);
   const level = at(held.level);
@@ -123,7 +123,7 @@ export function summaryOfTraining(run: EndedTraining, held: TrainingProgress, da
     return why === undefined ? [] : [{ name: skillName(skillTag), when: whenOf(when), why, example: exampleOf(run, skillTag) }];
   });
   const firm = held.reviews.firm
-    .filter((skill) => !startedFrom.reviews.firm.includes(skill) && answers.some(({ question }) => question.skillTag === skill))
+    .filter((skill) => run.progress.reviews.firm.includes(skill) && !startedFrom.reviews.firm.includes(skill))
     .map((skill) => ({
       name: skillName(skill),
       when: { key: 'training.firm' } as const,
@@ -144,7 +144,7 @@ export function summaryOfTraining(run: EndedTraining, held: TrainingProgress, da
     facts: factsOf(run),
     ups,
     downs,
-    still: moves.length > 0 ? null : { title: { key: 'training.noChange' }, texts: stillTexts(run, held, offered !== null) },
+    still: moves.length > 0 || held.level !== startedFrom.level ? null : { title: { key: 'training.noChange' }, texts: stillTexts(run, held, offered !== null) },
     reviews: [...queued, ...firm],
     otherReviews: inOrder.length - queued.length,
     offer,
@@ -185,13 +185,24 @@ export function aimOf(rules: TrainingRules, progress: TrainingProgress): ScreenT
   };
 }
 
-/** Why each level is in the queue, only for those that this run changed. */
-function reviewNews({ scenario, startedFrom, answers }: EndedTraining, held: TrainingProgress): Map<SkillTag, ScreenText> {
+/**
+ * Why each level is in the queue, only for those that this run changed. `held` can also have what
+ * another tab did, which is not news of this run.
+ */
+function reviewNews({ scenario, startedFrom, progress, answers }: EndedTraining, held: TrainingProgress): Map<SkillTag, ScreenText> {
   const news = new Map<SkillTag, ScreenText>();
   const missed = new Set(answers.filter(({ attempt }) => !attempt.isCorrect).map(({ question }) => question.skillTag));
   for (const review of held.reviews.queue) {
-    const before = startedFrom.reviews.queue.find(({ skillTag }) => skillTag === review.skillTag);
-    const why = missed.has(review.skillTag) ? ({ key: 'training.missed' } as const) : advanceOf(review, before, scenario);
+    const inQueue = ({ skillTag }: QueuedReview) => skillTag === review.skillTag;
+    const before = startedFrom.reviews.queue.find(inQueue);
+    const after = progress.reviews.queue.find(inQueue);
+    // Another tab took it further or back.
+    const isOfThisRun = after !== undefined && after.passed === review.passed;
+    const why = missed.has(review.skillTag)
+      ? ({ key: 'training.missed' } as const)
+      : isOfThisRun
+        ? advanceOf(after, before, scenario)
+        : null;
     if (why !== null) news.set(review.skillTag, why);
   }
   return news;

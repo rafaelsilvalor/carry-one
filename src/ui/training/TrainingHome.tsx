@@ -33,6 +33,8 @@ export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }:
   const [read, setRead] = useState<Read | null>(null);
   /** Another number reads the progress again. */
   const [reading, setReading] = useState(0);
+  /** False again once the person has gone somewhere else, or a slow read would bring the run over it. */
+  const isWaitingToTrain = useRef(false);
   const ignoreEarlyPress = useEarlyPressGuard(true);
   const mainButton = useRef<HTMLButtonElement>(null);
   const known = read !== null && 'known' in read ? read.known : null;
@@ -53,6 +55,24 @@ export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }:
   const retry = () => {
     setRead(null);
     setReading((count) => count + 1);
+  };
+
+  /** Another tab may have moved on since this screen was read. */
+  const train = () => {
+    if (isWaitingToTrain.current) return;
+    isWaitingToTrain.current = true;
+    loadProgress(scenario).then(
+      ({ progress }) => isWaitingToTrain.current && onTrain(progress),
+      (error: unknown) => {
+        isWaitingToTrain.current = false;
+        setRead({ failure: failureOf(error) });
+      },
+    );
+  };
+
+  const goTo = (go: () => void) => {
+    isWaitingToTrain.current = false;
+    go();
   };
 
   return (
@@ -89,24 +109,24 @@ export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }:
       <div className="screen-actions">
         {known === null ? null : offersTest ? (
           <>
-            <PlayButton ref={mainButton} describedBy="training-about" onPlay={() => onTest(known)}>
+            <PlayButton ref={mainButton} describedBy="training-about" onPlay={() => goTo(() => onTest(known))}>
               {text('training.takeTest')}
             </PlayButton>
-            <button type="button" className="to-start" onClick={() => onTrain(known.progress)}>
+            <button type="button" className="to-start" onClick={train}>
               {text('training.withoutTest')}
             </button>
           </>
         ) : (
           <>
-            <PlayButton ref={mainButton} describedBy="training-about" onPlay={() => onTrain(known.progress)}>
+            <PlayButton ref={mainButton} describedBy="training-about" onPlay={train}>
               {text('training.start')}
             </PlayButton>
-            <button type="button" className="to-start" onClick={() => onTest(known)}>
+            <button type="button" className="to-start" onClick={() => goTo(() => onTest(known))}>
               {text(known.hasTested ? 'training.redoTest' : 'training.takeTest')}
             </button>
           </>
         )}
-        <button type="button" className="to-start" onClick={onStart}>
+        <button type="button" className="to-start" onClick={() => goTo(onStart)}>
           {text('result.toStart')}
         </button>
       </div>
