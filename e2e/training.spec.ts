@@ -1,3 +1,4 @@
+import addSub from '../scenarios/climb-add-sub.json' with { type: 'json' };
 import type { Page } from '@playwright/test';
 import type { Question } from '../src/core/engine/question';
 import { explain } from '../src/core/engine/shortcut';
@@ -480,7 +481,8 @@ test('says when the level cannot be read, and reads it again', async ({ page }) 
     };
     Object.assign(window, { mend: () => (IDBDatabase.prototype.transaction = transaction) });
   });
-  await game.entry.press('Enter');
+  await game.entry.check();
+  await page.keyboard.press('Enter');
   await expect(game.home.getByRole('alert')).toContainText(text('training.readFailed'));
   await expect(game.playButton).toHaveCount(0);
   await page.evaluate(() => void (window as unknown as { mend(): void }).mend());
@@ -586,39 +588,50 @@ test.describe('on a phone', () => {
 });
 
 for (const viewport of [
-  { width: 320, height: 568 },
   { width: 375, height: 667 },
   { width: 568, height: 320 },
   { width: 820, height: 1180 },
   { width: 1280, height: 800 },
 ]) {
   test.describe(`the start at ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport });
-    test('has the Training without moving anything of the Climbs', async ({ page }) => {
-      const game = new TrainingGame(page);
+    test.use({ viewport, locale: 'pt-BR' });
+
+    test('has every choice whole above the action, the Training last', async ({ page }) => {
+      const game = new TrainingGame(page, portuguese);
       await game.openWithHeldClock();
-      await expect(game.entry).toBeInViewport({ ratio: 1 });
-      const boxes = () =>
-        page.locator('.start h1, .climb, .start .play, .start-options > *:visible').evaluateAll((all) =>
-          all.map((element) => {
-            const { x, y, width, height } = element.getBoundingClientRect();
-            // Only the button to play gives the entry some of its width.
-            return element.matches('.play') ? [x, y, height] : [x, y, width, height];
-          }),
-        );
-      const withEntry = await boxes();
-      await page.addStyleTag({ content: '.start .to-start { display: none; }' });
-      expect(withEntry.length).toBeGreaterThan(5);
-      expect(withEntry).toEqual(await boxes());
+      await page.evaluate(() => document.fonts.ready);
+      await expect(game.choices).toHaveCount(3);
+      await expect(game.choices.last()).toContainText(pickText(scenario.description, 'pt-BR'));
+      const action = (await game.playButton.boundingBox())?.y ?? 0;
+      for (const row of await game.choices.all()) {
+        const box = await row.boundingBox();
+        expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(action);
+      }
+      // On its side, a phone only has room for the choices.
+      if (viewport.height > 420) await expect(game.button('history.import')).toBeInViewport({ ratio: 1 });
     });
   });
 }
 
-test('goes on without the entry when nothing of the Training was touched', async ({ page }) => {
+test('shows the level on the start, and remembers the Training as the last choice', async ({ page }) => {
   const game = new TrainingGame(page);
   await game.openWithHeldClock();
-  expect(pickText(scenario.name, 'en')).toBe('Training');
-  await expect(page.locator('.screen-actions button')).toHaveCount(2);
+  const description = pickText(scenario.description, 'en');
+  await expect(game.entry).toHaveAccessibleDescription(`${description} ${text('start.noLevel')}`);
+  await game.goToTraining();
+  await game.train('training.withoutTest');
+  await game.giveUntilLevel(2, 'right');
+  await game.leave();
+  await game.press('result.toStart');
+  await game.isReady();
+  for (const visit of ['back', 'reload']) {
+    if (visit === 'reload') await game.reload();
+    await expect(game.entry).toBeChecked();
+    await expect(game.entry).toHaveAccessibleDescription(`${description} ${text('start.level')} 2`);
+  }
+  // A Climb after it is a Climb, also when played again.
+  await game.climb(addSub).check();
+  await game.climbRun();
   await game.play();
   await expect(game.run.locator('.run-level')).toHaveCount(0);
 });

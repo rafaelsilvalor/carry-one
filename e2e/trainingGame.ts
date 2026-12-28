@@ -24,8 +24,9 @@ export class TrainingGame extends Game {
   readonly end: Locator = this.page.locator('.training-end');
   readonly heading: Locator = this.page.getByRole('heading', { level: 1 });
 
+  /** Its row on the start. */
   get entry(): Locator {
-    return this.page.getByRole('button', { name: pickText(scenario.name, this.texts.locale), exact: true });
+    return this.page.getByRole('radio', { name: pickText(scenario.name, this.texts.locale), exact: true });
   }
 
   /** The same game in another tab, on the same device and under the same clock. */
@@ -37,8 +38,16 @@ export class TrainingGame extends Game {
   }
 
   async goToTraining(): Promise<void> {
-    if (this.input === 'touch') await this.entry.tap();
-    else await this.entry.press('Enter');
+    if (this.isClockHeld) await this.wait(1000);
+    if (this.input === 'touch') {
+      await this.entry.tap();
+      await this.playButton.tap();
+    } else {
+      await this.entry.check();
+      // Checking the one already chosen would leave the focus where it was.
+      await this.entry.focus();
+      await this.page.keyboard.press('Enter');
+    }
     await expect(this.home).toBeVisible();
     await expect(this.playButton).toBeFocused();
   }

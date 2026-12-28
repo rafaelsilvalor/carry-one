@@ -64,7 +64,8 @@ for (const input of ['keyboard', 'touch'] as const) {
       await game.isReady();
       // The start ignores a press that comes too early.
       await game.wait(1000);
-      await game.chooseNextClimb();
+      if (input === 'touch') await game.climb(allAreas).tap();
+      else await game.climb(allAreas).check();
       await expect(game.climb(allAreas)).toBeChecked();
       await game.playButton.focus();
       await game.climbRun();

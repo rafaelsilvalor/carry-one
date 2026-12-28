@@ -20,9 +20,9 @@ export function loadClimbs(files: readonly unknown[]): { climbs: ClimbScenario[]
   return { climbs: climbs.sort((a, b) => a.difficulty - b.difficulty), errors };
 }
 
-/** The wanted climb, or the easiest one. Undefined only when there is no climb at all. */
-export function chooseClimb(climbs: readonly ClimbScenario[], wantedId: string | null): ClimbScenario | undefined {
-  return climbs.find(({ id }) => id === wantedId) ?? climbs[0];
+/** The wanted scenario, or the first one. Undefined only when there is none at all. */
+export function chooseScenario(choices: readonly Scenario[], wantedId: string | null): Scenario | undefined {
+  return choices.find(({ id }) => id === wantedId) ?? choices[0];
 }
 
 function isClimb(scenario: Scenario): scenario is ClimbScenario {
