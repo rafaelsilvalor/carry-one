@@ -19,35 +19,40 @@ for (const viewport of [
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('never covers the question, the answer and what was typed with the help', async ({ page }) => {
-      const game = new TrainingGame(page);
-      await start(game, 'add_1d', 3);
-      await game.train();
-      await game.answer('wrong');
-      await page.evaluate(() => {
-        const help = document.querySelector('.run-help');
-        if (help === null) throw new Error('There is no help');
-        const mock = document.createElement('div');
-        mock.innerHTML = `
-          <p style="font-size: 18px; padding: 8px">Take from one number and give to the other</p>
-          <p style="font-size: 28px; padding: 8px">8 + 7 = 10 + 5</p>
-          <button style="height: 52px; width: 50%">Another way</button><button style="height: 52px; width: 50%">Continue</button>`;
-        help.firstElementChild?.setAttribute('style', 'display: none');
-        help.append(mock);
+    for (const level of ['add_1d', 'mul_near_base_2d', 'div_exact_3d_1d', 'chain_3step'] as const) {
+      test(`never covers the question, the answer and what was typed with the help in ${level}`, async ({ page }) => {
+        const game = new TrainingGame(page);
+        await start(game, level, 3);
+        await game.train();
+        await game.answer('wrong');
+        await isClear();
+        const steps = game.button('help.steps');
+        // A warm-up or a small sum can have nothing to type.
+        for (let i = 0; i < 9 && (await steps.count()) === 0; i++) {
+          await game.goOn();
+          await game.answer('wrong');
+          await isClear();
+        }
+        await game.press('help.steps');
+        // Its own keys, and not the ones of the run under it.
+        await expect(page.getByRole('button', { name: '7', exact: true })).toHaveCount(1);
+        await isClear();
+
+        async function isClear(): Promise<void> {
+          const box = (selector: string) => game.run.locator(selector).evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
+          const [corner, question, answer, note, help] = await Promise.all(
+            ['.run-corner', '.run-question', '.run-answer', '.run-note', '.mistake-help'].map(box),
+          );
+          if (!corner || !question || !answer || !note || !help) throw new Error('Something is missing');
+          expect(question.top).toBeGreaterThanOrEqual(corner.bottom - 0.5);
+          expect(answer.top).toBeGreaterThanOrEqual(question.bottom - 1);
+          expect(note.top).toBeGreaterThanOrEqual(answer.bottom - 1);
+          expect(help.top).toBeGreaterThanOrEqual(note.bottom - 1);
+          expect(help.bottom).toBeLessThanOrEqual(viewport.height + 0.5);
+          expect(await brokenTexts(page)).toEqual([]);
+        }
       });
-      const box = (selector: string) => game.run.locator(selector).evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
-      const [corner, question, answer, note, help] = await Promise.all(
-        ['.run-corner', '.run-question', '.run-answer', '.run-note', '.run-help'].map(box),
-      );
-      if (!corner || !question || !answer || !note || !help) throw new Error('Something is missing');
-      expect(question.top).toBeGreaterThanOrEqual(corner.bottom - 1);
-      expect(answer.top).toBeGreaterThanOrEqual(question.bottom - 1);
-      expect(note.top).toBeGreaterThanOrEqual(answer.bottom - 1);
-      expect(help.top).toBeGreaterThanOrEqual(note.bottom - 1);
-      expect(help.bottom).toBeLessThanOrEqual(viewport.height + 0.5);
-      expect(await game.run.locator('.run-help').evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
-      expect(await brokenTexts(page)).toEqual([]);
-    });
+    }
 
     for (const { name, texts, letters } of [
       { name: 'in English, with no serious accessibility problem', texts: english, letters: '100%' },
@@ -83,7 +88,7 @@ test.describe('with forced colors', () => {
     await start(game, 'sub_1d', 15);
     await game.train();
     await game.answer('wrong');
-    const goOn = game.button('placement.continue');
+    const goOn = game.button('help.continue');
     expect(await goOn.evaluate((button) => getComputedStyle(button).outlineStyle)).not.toBe('none');
     await game.goOn();
     await game.giveUntilLevel(3, 'right');

@@ -32,6 +32,14 @@ _Evite_: exercício, problema
 A sugestão de um **tempo-alvo** menor, no fim de uma **run** de Treino que dominou o último **nível** da **trilha**. A pessoa aceita ou não.
 _Evite_: desafio, promoção
 
+**Atalho** (`shortcut`):
+Outra forma de escrever a mesma **conta**, mais fácil de fazer de cabeça, como 49 × 21 = 50 × 21 − 21. Aparece depois de um erro no Treino.
+_Evite_: truque, macete
+
+**Passo** (`step`):
+Uma conta pequena no caminho de um **atalho**. Pode ser digitada, e não vale pontos nem conta como erro.
+_Evite_: conta, etapa
+
 **Maestria** (`mastery`):
 A parte das últimas 20 **contas** de um **nível** que saiu certa e dentro do **tempo-alvo**.
 _Evite_: pontos, score

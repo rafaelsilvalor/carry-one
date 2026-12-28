@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo } from 'react';
 import type { EndedTraining, Training, TrainingStart } from '../../core/engine/training';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
@@ -7,6 +7,7 @@ import type { LeaveTexts } from '../run/LeaveDialog';
 import { RunScreen, type MistakeHelpSlot, type Praise } from '../run/RunScreen';
 import { isPartyStreak, type Feedback } from '../run/runView';
 import { FreshKeys } from './FreshKeys';
+import { MistakeHelp } from './MistakeHelp';
 import { levelNumber, openTraining } from './trainingView';
 
 interface Props {
@@ -34,7 +35,7 @@ export function TrainingRun({ scenario, start, onAnswer, onEnd }: Props) {
         leaveTexts={leaveTexts}
         corner={({ run }) => <Corner run={run} />}
         praise={praise}
-        mistakeHelp={MistakeHelpPlace}
+        mistakeHelp={Help}
         onAnswer={onAnswer}
         onEnd={onEnd}
       />
@@ -42,18 +43,8 @@ export function TrainingRun({ scenario, start, onAnswer, onEnd }: Props) {
   );
 }
 
-/** Stands in for src/ui/training/MistakeHelp: `<MistakeHelp question typed isPaused onContinue />`. */
-function MistakeHelpPlace({ isPaused, onContinue }: MistakeHelpSlot<Training>) {
-  const { text } = useI18n();
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!isPaused) button.current?.focus({ preventScroll: true });
-  }, [isPaused]);
-  return (
-    <button ref={button} type="button" className="run-go-on" onClick={onContinue}>
-      {text('placement.continue')}
-    </button>
-  );
+function Help({ feedback: { given }, isPaused, onContinue }: MistakeHelpSlot<Training>) {
+  return <MistakeHelp question={given.question} typed={given.attempt.typed} isPaused={isPaused} onContinue={onContinue} />;
 }
 
 /** The run only changes with an answer, so typing draws nothing here. There is no clock on purpose. */

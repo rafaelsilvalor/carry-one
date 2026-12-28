@@ -164,34 +164,29 @@
 }
 
 /* Over the keys, in the same place. When it needs more room, the question gives it and shrinks. */
-.run:has(.run-help) :is(.run-keys, .run-help) {
+.run:has(.run-help) > :is(.run-keys, .run-help) {
   grid-area: 3 / 1 / 4 / -1;
 }
 
-.run:has(.run-help) .run-keys {
+.run:has(.run-help) > .run-keys {
   visibility: hidden;
   align-self: end;
 }
 
 .run-help {
   display: grid;
-  /* What the corner and the smallest question need. Beyond it, the help scrolls. */
-  max-height: calc(100dvh - 48px - 120px);
-  overflow-y: auto;
-  background: var(--color-surface);
+  min-height: 0;
 }
 
-/* It goes on after a mistake, in the place of the keys. */
-.run .run-go-on {
-  background: var(--color-text);
-  color: var(--color-ink);
-  font-size: min(2.75rem, 12vw);
-  cursor: pointer;
-}
+/* On a phone on its side, the smallest letters of the note need more of what the help leaves. */
+@media (max-height: 480px) {
+  .run:has(.run-help) .run-stage {
+    --size: min(32cqh, 24cqw);
+  }
 
-.run .run-go-on:focus-visible {
-  outline: 4px solid var(--color-ink);
-  outline-offset: -10px;
+  .run:has(.run-help) .run-question[data-kind='chain'] {
+    font-size: min(32cqh, 16cqw);
+  }
 }
 
 /* The whole screen, over everything. A tap anywhere skips it. */
@@ -309,10 +304,6 @@
     font-size: min(1.75rem, 4vw, 40px);
   }
 
-  .run .run-go-on {
-    font-size: min(1.75rem, 4vw, 40px);
-  }
-
   /* The zero comes after the nine. */
   .run-zero {
     order: 1;
@@ -341,10 +332,6 @@
 
   .run-keys button {
     height: 72px;
-    font-size: min(2.125rem, 4.5vw, 52px);
-  }
-
-  .run .run-go-on {
     font-size: min(2.125rem, 4.5vw, 52px);
   }
 }

@@ -61,8 +61,8 @@ export class TrainingGame extends Game {
 
   /** Goes on after a mistake, which waits for the person. */
   async goOn(): Promise<void> {
-    if (this.isClockHeld) await this.wait(500);
-    const button = this.button('placement.continue');
+    if (this.isClockHeld) await this.wait(1000);
+    const button = this.button('help.continue');
     if (this.input === 'touch') await button.tap();
     else await this.page.keyboard.press('Enter');
   }

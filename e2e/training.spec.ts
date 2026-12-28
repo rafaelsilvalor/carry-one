@@ -226,7 +226,7 @@ test('does not skip the mistake with an Enter that is held down', async ({ page 
   await game.type(999);
   await page.keyboard.down('Enter');
   await expect(game.run).toHaveAttribute('data-moment', 'miss');
-  await expect(game.button('placement.continue')).toBeFocused();
+  await expect(game.button('help.continue')).toBeFocused();
   await game.wait(1000);
   for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
   await game.wait(100);
@@ -236,33 +236,39 @@ test('does not skip the mistake with an Enter that is held down', async ({ page 
   await game.question();
 });
 
-test('leaves every key but Escape to the help, wherever the focus is', async ({ page }) => {
+test('leaves every key but Escape to the help, and starts the next question clean', async ({ page }) => {
   const game = new TrainingGame(page);
-  await openAt(game, 'add_1d', 3);
+  await openAt(game, 'mul_near_base_2d', 3);
   await game.train();
   await game.answer('wrong');
-  await game.wait(1000);
-  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-  await page.keyboard.press('Enter');
-  await page.evaluate(() => {
-    const input = document.createElement('input');
-    document.querySelector('.run-help')?.append(input);
-  });
-  const input = game.run.locator('.run-help input');
-  // The click gives the focus, and what is typed there stays there.
-  await input.click();
-  await expect(input).toBeFocused();
+  // A warm-up can have nothing to type.
+  while ((await game.button('help.steps').count()) === 0) {
+    await game.goOn();
+    await game.answer('wrong');
+  }
+  await game.press('help.steps');
+  const steps = page.getByRole('group', { name: text('help.stepsTitle') });
+  const typed = steps.locator('[data-state="now"] [role="img"]');
   await page.keyboard.type('12');
   await page.keyboard.press('Backspace');
-  await page.keyboard.press('Enter');
-  await game.wait(100);
-  await expect(input).toHaveValue('1');
-  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await expect(typed).toHaveAccessibleName(`${text('run.answer')} 1`);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.type('5');
   await page.keyboard.press('Enter');
-  // The dialog leaves the focus nowhere, and the help takes it back.
-  await expect(game.button('placement.continue')).toBeFocused();
+  // The dialog leaves the focus nowhere, and the help takes it back with what was typed.
+  await expect(steps).toBeFocused();
+  await expect(typed).toHaveAccessibleName(`${text('run.answer')} 1`);
+  await page.keyboard.press('Enter');
+  await expect(steps.locator('[data-state="done"]')).toHaveCount(1);
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+
+  await game.press('help.answer');
+  await game.press('help.continue');
+  await game.question();
+  await expect(game.run.locator('.run-answer')).toHaveAccessibleName(text('run.answer'));
+  await expect(steps).toBeHidden();
+  await expect(game.run.locator('.run-points')).toContainText('0');
 });
 
 test('leaves the reading after a mistake and the dialog over it out of the next answer', async ({ page }) => {
@@ -471,7 +477,7 @@ test('says to a screen reader the level, each answer, the level that changed and
   await expect(status).toContainText(text('training.level', { level: 3 }));
   await game.answer('wrong');
   await expect(status).toContainText(/\d/);
-  await expect(game.button('placement.continue')).toBeFocused();
+  await expect(game.button('help.continue')).toBeFocused();
   await game.goOn();
   await game.question();
   await game.leave();
@@ -500,7 +506,7 @@ test.describe('on a phone', () => {
     await game.give('right');
     // The second tap of a double one on OK does not take the right answer away.
     await game.answer('wrong');
-    await game.button('placement.continue').tap();
+    await game.button('help.continue').tap();
     await expect(game.run).toHaveAttribute('data-moment', 'miss');
     await game.goOn();
     await game.question();
@@ -531,7 +537,7 @@ test.describe('on a phone', () => {
     await game.train('training.withoutTest');
     await game.answer('wrong');
     await game.wait(1000);
-    await game.button('placement.continue').tap();
+    await game.button('help.continue').tap();
     await game.question();
     const seven = page.getByRole('button', { name: '7', exact: true });
     await seven.tap();

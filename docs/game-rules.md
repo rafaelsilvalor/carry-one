@@ -67,6 +67,45 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 - **Sair:** a qualquer momento, e tudo o que foi respondido vale. Sair sem responder não muda nada.
 - **O nível mostrado** antes, no fim e depois do teste é sempre o que vale, calculado do que está guardado. Refazer o teste nunca tira um nível.
 
+## Atalhos no erro
+
+Depois de um erro no Treino, a tela diz o que a resposta mostra sobre o erro, quando mostra, e dá um atalho para aquela conta. Rafael aprovou esta tabela em 27/12/2026. "Ver os passos" pede cada passo no teclado. Um passo errado só mostra o valor certo e segue: não conta como erro nem dá pontos. O que é suposto começa com "Parece que" (docs/adr/0023).
+
+| Níveis | Atalho | Exemplo |
+| --- | --- | --- |
+| `add_1d` | de cor, até 10, com os vizinhos | 5 + 3 = 8 |
+| | completar a dezena | 6 + 9 = 9 + 1 + 5 |
+| `add_2d_1d`, `add_3d_1d` | só as unidades | 42 + 5 = 40 + 2 + 5 |
+| | completar a dezena | 47 + 8 = 47 + 3 + 5 |
+| | mais 9 é mais 10, menos 1 | 47 + 9 = 47 + 10 − 1 |
+| `add_no_carry_2d`, `add_carry_2d`, `add_3d_2d` | arredondar e tirar | 47 + 38 = 47 + 40 − 2 |
+| | da esquerda para a direita | 42 + 35 = 42 + 30 + 5 |
+| `add_no_carry_3d`, `add_carry_3d` | da esquerda para a direita | 478 + 256 = 478 + 200 + 50 + 6 |
+| | arredondar, só perto de uma centena | 478 + 297 = 478 + 300 − 3 |
+| `sub_1d` | pensar na soma, até 10 | 10 − 8: 8 + 2 = 10 |
+| `sub_1d`, `sub_2d_1d`, `sub_3d_1d` | parar na dezena | 52 − 7 = 52 − 2 − 5 |
+| | só as unidades | 58 − 3 = 50 + 8 − 3 |
+| | abrir uma dezena | 50 − 7 = 40 + 10 − 7 |
+| | menos 9 é menos 10, mais 1 | 52 − 9 = 52 − 10 + 1 |
+| `sub_no_borrow_2d`, `sub_no_borrow_3d` | da esquerda para a direita | 785 − 342 = 785 − 300 − 40 − 2 |
+| `sub_borrow_2d`, `sub_3d_2d`, `sub_borrow_3d` | arredondar e devolver | 523 − 187 = 523 − 200 + 13 |
+| | contar até chegar, com os dois perto | 71 − 65 = (70 − 65) + (71 − 70) |
+| | da esquerda para a direita, nas outras | 523 − 241 = 523 − 200 − 40 − 1 |
+| `sub_borrow_round` | tirar 1 dos dois | 300 − 148 = 299 − 147 |
+| `mul_table_2_5`, `div_table` | sem truque: de cor, com os vizinhos | 4 × 6, 4 × 7, 4 × 8 |
+| `mul_table_6_9` | de cor, com apoio no 5 ou no 10 | 7 × 8 = 5 × 8 + 2 × 8 |
+| `mul_table_10_12`, `mul_2d_1d`, `mul_2d_2d` | separar dezena e unidade | 34 × 6 = 30 × 6 + 4 × 6 |
+| | arredondar para a dezena | 48 × 27 = 50 × 27 − 2 × 27 |
+| | vezes 5 é metade, vezes 10 | 34 × 5 = 34 ÷ 2 × 10 |
+| `mul_near_base_2d` | dezena vizinha | 49 × 21 = 50 × 21 − 21 |
+| `div_exact_2d_1d`, `div_exact_3d_1d` | separar em partes que dividem | 84 ÷ 6 = 60 ÷ 6 + 24 ÷ 6 |
+| | arredondar e tirar | 354 ÷ 6 = 360 ÷ 6 − 6 ÷ 6 |
+| | por 5 é dobrar e dividir por 10 | 735 ÷ 5 = 735 × 2 ÷ 10 |
+| `chain_3step` | juntar os dois últimos | 8 × 7 − 19 + 6 = 8 × 7 − 13 |
+| | um número de cada vez | 8 × 7 + 12 − 57 = 56 + 12 − 57 |
+
+Contas com números redondos usam os zeros em qualquer nível: 40 × 7 = 4 × 7 × 10. Um atalho de um nível também aparece em outro quando serve melhor, como 11 × 7 = 10 × 7 + 7.
+
 ## Níveis
 
 Resultado sempre inteiro e maior que zero. Divisão sempre exata.
