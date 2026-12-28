@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import type { Question } from '../../core/engine/question';
 import { explain, type Explanation } from '../../core/engine/shortcut';
 import { readMistake } from '../../core/validators/readMistake';
@@ -139,7 +139,7 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
   const panel = useFocus<HTMLDivElement>(isPaused);
   const goOn = useRef<HTMLButtonElement>(null);
   const isDone = isOver(view);
-  const press = (key: Key) => dispatch({ press: key });
+  const press = useCallback((key: Key) => dispatch({ press: key }), []);
   useKeys(isPaused, (key) => {
     if (isDone) {
       if (key === 'confirm') goOn.current?.click();
@@ -152,7 +152,10 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
 
   const at = view.done.length;
   const current = useRef<HTMLLIElement>(null);
-  useEffect(() => current.current?.scrollIntoView({ block: 'nearest' }), [at]);
+  useEffect(() => {
+    // In braces: some browsers return a promise, and React would take it for the end of the effect.
+    void current.current?.scrollIntoView({ block: 'nearest' });
+  }, [at]);
 
   const first = steps[0]?.startWith;
   const words = [message(idea), ...(first ? [message({ key: 'help.startWith', values: { calculation: first } })] : [])].join(' ');
@@ -176,8 +179,7 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
         </div>
         <ol
           className="mistake-list"
-          data-many={steps.length > 2 || undefined}
-          style={lengthOf(rows.map((row) => `${textOf(row)} = 0000 ${text('run.typed')} 0000`))}
+          style={lengthOf(rows.map((row) => `${textOf(row)} = 0.000 ${text('run.typed')} 0000`))}
         >
           {rows.map((row, i) => {
             const given = view.done[i];
@@ -205,8 +207,7 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
         </ol>
       </div>
       <div className="mistake-keys">
-        <Keypad onPress={press} />
-        {isDone ? <GoOn ref={goOn} isPaused={isPaused} onContinue={onContinue} /> : null}
+        {isDone ? <GoOn ref={goOn} isPaused={isPaused} onContinue={onContinue} /> : <Keypad onPress={press} />}
       </div>
       <p className="sr-only" aria-live="polite">
         {isSpeaking && !isPaused ? said : ''}
@@ -225,7 +226,7 @@ interface GoOnProps {
   onContinue(): void;
 }
 
-/** Comes over the keys after the last step. The second press of that step must not hide the answer. */
+/** Comes in the place of the keys after the last step. The second press of that step must not hide the answer. */
 function GoOn({ ref, isPaused, onContinue }: GoOnProps) {
   const { text } = useI18n();
   const ignoreEarlyPress = useEarlyPressGuard(true);

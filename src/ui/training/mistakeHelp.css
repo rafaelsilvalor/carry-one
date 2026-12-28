@@ -7,8 +7,10 @@
   flex-direction: column;
   grid-column: 1 / -1;
   min-width: 0;
-  min-height: 217px;
-  max-height: 64dvh;
+  /* The rows of keys in run.css. */
+  --keys: 220px;
+  min-height: var(--keys);
+  max-height: 70dvh;
   background: var(--color-surface);
 }
 
@@ -19,7 +21,8 @@
 .mistake-body {
   flex: 1 1 auto;
   display: grid;
-  align-content: center;
+  /* What does not fit is cut only at the end, where the scroll reaches. */
+  align-content: safe center;
   gap: 6px;
   min-height: 0;
   padding: 10px 16px;
@@ -59,8 +62,7 @@
 }
 
 .mistake-lines:has(p + p) {
-  --size: min(200cqw / var(--length), 1.875rem, 36px);
-  font-size: var(--size);
+  font-size: min(200cqw / var(--length), 1.5rem, 36px);
   color: var(--color-muted);
 }
 
@@ -104,7 +106,7 @@
 }
 
 .mistake-head .mistake-words {
-  flex: 1 1 12rem;
+  flex: 1 1 9rem;
 }
 
 .run .mistake-head button {
@@ -122,23 +124,29 @@
   visibility: hidden;
 }
 
-.mistake-steps .mistake-lines,
-.mistake-list {
-  --most: min(1.75rem, 36px);
+.mistake-steps .mistake-body {
+  gap: 2px;
+  padding-block: 6px;
 }
 
+/* The step to answer is the larger one. */
 .mistake-steps .mistake-lines {
-  font-size: min(200cqw / var(--length), var(--most));
+  font-size: min(200cqw / var(--length), 1.375rem, 30px);
 }
 
 .mistake-list {
   display: grid;
   margin: 0;
   padding: 0;
-  font-size: min(200cqw / var(--length), var(--most));
+  font-size: min(240cqw / var(--length), 1.625rem, 34px);
   line-height: 1.2;
   list-style: none;
   white-space: nowrap;
+}
+
+/* Of one height in every state, so an answered step moves nothing. */
+.mistake-list li {
+  height: 1.4em;
 }
 
 .mistake-list [data-state='done'] {
@@ -171,20 +179,18 @@
 
 .mistake-keys {
   flex: none;
-  position: relative;
+  display: grid;
+  min-height: var(--keys);
 }
 
 .mistake-keys .mistake-go-on {
-  position: absolute;
-  inset: 0;
-  width: 100%;
   font-size: min(2.75rem, 12vw);
 }
 
 /* One row of keys, as in run.css. */
 @media (min-width: 560px) {
   .mistake-help {
-    min-height: 55px;
+    --keys: 55px;
   }
 
   .mistake-hint {
@@ -201,14 +207,14 @@
   }
 
   .mistake-lines:has(p + p) {
-    --size: min(66cqw / var(--length), 1.5rem, 32px);
     display: flex;
+    font-size: min(66cqw / var(--length), 1.5rem, 32px);
     column-gap: 1.2em;
   }
 
   .run .mistake-actions button {
     flex: 0 1 auto;
-    min-width: 6.5rem;
+    min-width: min(6.5rem, 18vw);
     min-height: 55px;
     padding-inline: 12px;
     font-size: min(1.25rem, 4vw);
@@ -216,7 +222,7 @@
 
   .mistake-list {
     grid-template-columns: 1fr 1fr;
-    font-size: min(98cqw / var(--length), var(--most));
+    font-size: min(118cqw / var(--length), 1.5rem, 32px);
   }
 
   .mistake-keys .mistake-go-on {
@@ -226,7 +232,7 @@
 
 @media (min-width: 800px) and (min-height: 600px) {
   .mistake-help {
-    min-height: 73px;
+    --keys: 73px;
   }
 
   .mistake-body {
@@ -242,7 +248,7 @@
   }
 
   .run .mistake-actions button {
-    min-width: 11rem;
+    min-width: min(11rem, 21vw);
     font-size: min(1.75rem, 4vw);
   }
 
@@ -251,13 +257,36 @@
     padding-block: 16px;
   }
 
-  .mistake-steps .mistake-lines,
+  .mistake-steps .mistake-lines {
+    font-size: min(200cqw / var(--length), 1.75rem, 40px);
+  }
+
   .mistake-list {
-    --most: min(2.5rem, 48px);
+    font-size: min(118cqw / var(--length), 2.25rem, 48px);
   }
 
   .mistake-keys .mistake-go-on {
     font-size: min(2.125rem, 4.5vw, 52px);
+  }
+}
+
+/* A phone on its side: one line of words, and room for the question. */
+@media (max-height: 480px) {
+  .mistake-help {
+    max-height: 56dvh;
+  }
+
+  .mistake-words {
+    font-size: 0.875rem;
+  }
+
+  .mistake-help .mistake-body {
+    gap: 0;
+    padding-block: 2px;
+  }
+
+  .run .mistake-head button {
+    min-height: 32px;
   }
 }
 

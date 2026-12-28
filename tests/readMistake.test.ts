@@ -62,8 +62,8 @@ describe.each(skillTags)('for the questions of %s', (skill) => {
             expect(valueOf(given), where).toBe(typed);
             expect(valueOf(done), where).toBe(typed);
             const [, verb = '', missing = ''] =
-              said.match(new RegExp(`(somar|tirar|vezes|por|to add|take away|times|divide by) (${number})\\.$`)) ?? [];
-            const sign = { somar: '+', 'to add': '+', tirar: '−', 'take away': '−', vezes: '×', times: '×', por: '÷', 'divide by': '÷' }[verb];
+              said.match(new RegExp(`(somar|tirar|vezes|por|do: add|take away|times|divide by) (${number})\\.$`)) ?? [];
+            const sign = { somar: '+', 'do: add': '+', tirar: '−', 'take away': '−', vezes: '×', times: '×', por: '÷', 'divide by': '÷' }[verb];
             if (sign !== undefined) expect(valueOf(`${typed} ${sign} ${missing}`), where).toBe(value);
             else expect(message.key, where).toBe('mistake.neighborProduct');
             continue;
