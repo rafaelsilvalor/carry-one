@@ -4,7 +4,7 @@ import type { Translator } from '../src/ui/i18n/translator';
 import { expect, test } from './fixtures';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
 import { english, longTexts, portuguese } from './texts';
-import { fillStorage, freeSpace, TrainingGame } from './trainingGame';
+import { fillStorage, freeSpace, holdStorage, TrainingGame } from './trainingGame';
 
 /** The placement test, as someone who never trained opens it. */
 class PlacementTest extends TrainingGame {
@@ -388,31 +388,6 @@ async function visit(game: PlacementTest, texts: Translator, inspect: (screen: s
   await game.giveLevel(...fail);
   await game.isEnded();
   await inspect('end');
-}
-
-/** Keeps the game waiting for the database, as another tab in the middle of a long import does. */
-async function holdStorage(page: Page): Promise<() => Promise<void>> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        let isHeld = true;
-        Object.assign(window, { releaseStorage: () => (isHeld = false) });
-        const opening = indexedDB.open('carry-one');
-        opening.onerror = () => reject(new Error('The database did not open'));
-        opening.onsuccess = () => {
-          const database = opening.result;
-          const transaction = database.transaction(['runs', 'training'], 'readwrite');
-          transaction.oncomplete = () => database.close();
-          // A transaction stays open while it has something to do.
-          const goOn = () => {
-            resolve();
-            if (isHeld) transaction.objectStore('runs').count().onsuccess = goOn;
-          };
-          transaction.objectStore('runs').count().onsuccess = goOn;
-        };
-      }),
-  );
-  return () => page.evaluate(() => (window as unknown as { releaseStorage(): void }).releaseStorage());
 }
 
 /** The answers of the placement test in the database, or 0. */

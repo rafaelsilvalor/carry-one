@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { pickText } from '../src/ui/i18n/translator';
 import { expect, test } from './fixtures';
 import { english, portuguese } from './texts';
-import { fillStorage, freeSpace, numberOf, runAt, scenario, storedTraining, TrainingGame } from './trainingGame';
+import { fillStorage, freeSpace, holdStorage, numberOf, runAt, scenario, storedTraining, TrainingGame } from './trainingGame';
 
 const { text } = english;
 const last = scenario.track.at(-1)?.skill ?? 'add_1d';
@@ -117,6 +117,152 @@ test('does not count a hidden tab in the ten minutes, but counts the reading aft
   await game.answer('right');
   await game.isEnded();
   await expect(game.end).toContainText(text('training.timeOver', { minutes: 10 }));
+});
+
+test('is a whole run when the person leaves the question that was open after ten minutes', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.give('right');
+  await game.question();
+  await game.wait(610_000);
+  await game.leave();
+  await expect(game.end).toContainText(text('training.timeOver', { minutes: 10 }));
+  await expect(game.end).toContainText(text('training.counts', { answers: 1, hits: 1 }));
+  await expect(game.end.getByRole('alert')).toHaveCount(0);
+  await expect.poll(async () => (await runNow(page))?.result?.outcome).toBe('time');
+});
+
+test('starts from the progress that holds when Train is pressed, and not from the one on the screen', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'sub_1d', 3);
+  const tab = await game.openTab();
+  await tab.importRun(runAt('add_carry_2d', 3), '2026-01-05T09:30:00Z');
+  await expect(game.heading).toContainText(text('training.youAreAt', { level: 2 }));
+  await game.train();
+  await expect(game.run.locator('.run-level .sr-only')).toHaveText(text('training.level', { level: 9 }));
+});
+
+test('trains again from what is stored, and not from the run before', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'sub_1d', 3);
+  await game.train();
+  await game.give('right');
+  await game.leave();
+  const tab = await game.openTab();
+  await tab.importRun(runAt('add_carry_2d', 3), '2026-01-05T23:30:00Z');
+  await game.train('training.again');
+  await expect(game.run.locator('.run-level .sr-only')).toHaveText(text('training.level', { level: 9 }));
+});
+
+test('trains again only after the save, and not over a failure that nobody has seen', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await fillStorage(page);
+  await game.openWithHeldClock();
+  await freeSpace(page);
+  await game.importRun(runAt('sub_1d', 3));
+  await game.goToTraining();
+  await game.train();
+  await game.question();
+  const release = await holdStorage(page);
+  await game.give('right');
+  await game.question();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: text('training.leave') }).click();
+  await expect(game.end).toBeVisible();
+  await game.press('training.again');
+  await page.evaluate(() => void (window as unknown as { fillSpace(): void }).fillSpace());
+  await release();
+  await expect(game.end.getByRole('alert')).toContainText(text('storage.full'));
+  await expect(game.run).toBeHidden();
+  // Now it has been seen.
+  await game.train('training.again');
+});
+
+test('ignores the presses meant for the screen before', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  await game.importRun(runAt('sub_1d', 3));
+  await game.goToTraining();
+  // The second Enter of the one that opened this screen.
+  await page.keyboard.press('Enter');
+  await game.wait(100);
+  await expect(game.home).toBeVisible();
+  await game.train();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: text('training.leave') }).click();
+  await expect(game.playButton).toBeFocused();
+  await page.keyboard.press('Enter');
+  await game.wait(100);
+  await expect(game.end).toBeVisible();
+  await game.train('training.again');
+});
+
+test('belongs to the day when it started, and counts the reviews from the day when it ended', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  const day = () =>
+    page.evaluate(() => {
+      const now = new Date();
+      return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
+    });
+  // The screen before the run was opened on the day before.
+  await page.clock.fastForward('24:00:00');
+  const started = await day();
+  await game.train();
+  await game.question();
+  await page.clock.fastForward('24:00:00');
+  expect(await day()).toBe(started + 1);
+  await game.give('wrong');
+  await game.isEnded();
+  await expect(game.end.locator('.reviews li')).toContainText(text('training.nextTraining'));
+  await expect.poll(async () => (await runNow(page))?.day).toBe(started);
+});
+
+test('does not skip the mistake with an Enter that is held down', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.type(999);
+  await page.keyboard.down('Enter');
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await expect(game.button('placement.continue')).toBeFocused();
+  await game.wait(1000);
+  for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+  await game.wait(100);
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  await game.question();
+});
+
+test('leaves every key but Escape to the help, wherever the focus is', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.answer('wrong');
+  await game.wait(1000);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    document.querySelector('.run-help')?.append(input);
+  });
+  const input = game.run.locator('.run-help input');
+  // The click gives the focus, and what is typed there stays there.
+  await input.click();
+  await expect(input).toBeFocused();
+  await page.keyboard.type('12');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Enter');
+  await game.wait(100);
+  await expect(input).toHaveValue('1');
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Enter');
+  // The dialog leaves the focus nowhere, and the help takes it back.
+  await expect(game.button('placement.continue')).toBeFocused();
 });
 
 test('leaves the reading after a mistake and the dialog over it out of the next answer', async ({ page }) => {
@@ -364,6 +510,35 @@ test.describe('on a phone', () => {
     await expect(game.end).toContainText(text('training.counts', { answers: 2, hits: 1 }));
     await game.press('result.toStart');
     await game.isReady();
+  });
+
+  test('ends after ten minutes with the keypad on the screen', async ({ page }) => {
+    const game = new TrainingGame(page, english, 'touch');
+    await game.openWithHeldClock();
+    await game.goToTraining();
+    await game.train('training.withoutTest');
+    await game.question();
+    await game.wait(610_000);
+    await game.answer('right');
+    await game.isEnded();
+    await expect(game.end).toContainText(text('training.timeOver', { minutes: 10 }));
+  });
+
+  test('does not type with the second tap of a double one on the button to go on', async ({ page }) => {
+    const game = new TrainingGame(page, english, 'touch');
+    await game.openWithHeldClock();
+    await game.goToTraining();
+    await game.train('training.withoutTest');
+    await game.answer('wrong');
+    await game.wait(1000);
+    await game.button('placement.continue').tap();
+    await game.question();
+    const seven = page.getByRole('button', { name: '7', exact: true });
+    await seven.tap();
+    await expect(game.run.locator('.run-answer')).toHaveText('');
+    await game.wait(700);
+    await seven.tap();
+    await expect(game.run.locator('.run-answer')).toHaveText('7');
   });
 });
 

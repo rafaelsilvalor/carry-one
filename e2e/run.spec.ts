@@ -136,3 +136,15 @@ test('gives the points of the time between the question and Enter, and of nothin
   await game.answer('right');
   expect(await game.gain()).toBe(points * min);
 });
+
+test('goes on to the next question under the open dialog', async ({ page }) => {
+  const game = new Game(page);
+  await game.openWithHeldClock();
+  await game.play();
+  await game.answer('wrong');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await game.wait(2300);
+  await expect(game.run).not.toHaveAttribute('data-moment');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

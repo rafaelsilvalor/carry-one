@@ -28,6 +28,14 @@ export class TrainingGame extends Game {
     return this.page.getByRole('button', { name: pickText(scenario.name, this.texts.locale), exact: true });
   }
 
+  /** The same game in another tab, on the same device and under the same clock. */
+  async openTab(): Promise<TrainingGame> {
+    const tab = new TrainingGame(await this.page.context().newPage(), this.texts, this.input);
+    tab.isClockHeld = this.isClockHeld;
+    await tab.open();
+    return tab;
+  }
+
   async goToTraining(): Promise<void> {
     if (this.input === 'touch') await this.entry.tap();
     else await this.entry.press('Enter');
@@ -123,6 +131,7 @@ export function runAt(level: SkillTag, count: number, more: Partial<TrainingProg
 interface Stored {
   kind: string;
   endedAt?: number;
+  day?: number;
   answers?: { attempt: { latencyMs: number } }[];
   result?: { outcome: string };
   targetTime?: number;
@@ -161,4 +170,29 @@ export async function fillStorage(page: Page): Promise<void> {
 
 export function freeSpace(page: Page): Promise<void> {
   return page.evaluate(() => void (window as unknown as { freeSpace(): void }).freeSpace());
+}
+
+/** Keeps the game waiting for the database, as another tab in the middle of a long import does. */
+export async function holdStorage(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        let isHeld = true;
+        Object.assign(window, { releaseStorage: () => (isHeld = false) });
+        const opening = indexedDB.open('carry-one');
+        opening.onerror = () => reject(new Error('The database did not open'));
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const transaction = database.transaction(['runs', 'training'], 'readwrite');
+          transaction.oncomplete = () => database.close();
+          // A transaction stays open while it has something to do.
+          const goOn = () => {
+            resolve();
+            if (isHeld) transaction.objectStore('runs').count().onsuccess = goOn;
+          };
+          transaction.objectStore('runs').count().onsuccess = goOn;
+        };
+      }),
+  );
+  return () => page.evaluate(() => (window as unknown as { releaseStorage(): void }).releaseStorage());
 }
