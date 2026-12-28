@@ -104,6 +104,17 @@ export class TrainingGame extends Game {
     await this.isEnded();
   }
 
+  /** A whole Climb from the start: a few right answers and the three mistakes that end it. */
+  async climbRun(): Promise<void> {
+    await this.play();
+    // For a moment, the keys ignore a tap: it could be the second one on the button to start.
+    if (this.isClockHeld) await this.wait(1000);
+    for (let i = 0; i < 4; i++) await this.answer('right');
+    for (let i = 0; i < 3; i++) await this.answer('wrong');
+    await this.until(this.result);
+    await super.isEnded();
+  }
+
   /** A file of the history, as a device where the person got here would export it. */
   async importRun(run: Training, day = '2026-01-05T09:00:00Z'): Promise<void> {
     const entry = trainingEntry(run, new Date(day).getTime());
