@@ -32,7 +32,7 @@
 
 - **Registro estragado, do Treino ou da Escalada:** fica guardado, e o progresso sai dos outros. Ele não entra no arquivo exportado, porque um arquivo com erro é recusado inteiro, e o jogo diz quantos ficaram de fora. Um arquivo com uma cópia boa o conserta, desde que ela não tenha menos respostas.
 - **Nível que saiu da trilha:** a pessoa fica no último nível conhecido que ainda existe. O que foi guardado do nível continua lá, e volta se ele voltar. Um `skillTag` não pode sumir do código: as runs com ele deixariam de ser lidas.
-- **Mesma run com dois tamanhos:** ela pode ser guardada no meio, e fica a que tem mais respostas.
+- **Mesma run com dois tamanhos:** ela pode ser guardada no meio, e fica a que tem mais respostas. Com as mesmas respostas, a que acabou pelo tempo (`time`) substitui a que ficou como deixada no meio (`left`): a pessoa saiu com uma conta aberta depois do tempo, e a run estava inteira.
 - **Disco cheio:** o que não coube continua valendo até a página fechar, e entra na próxima vez que der. Exportar leva também o que não coube.
 - **Arquivo editado:** alguns limites barram o que o jogo nunca escreve. O nível final precisa ser aquele aonde as subidas e descidas levam. Uma resposta demora no máximo cem anos, porque é medida com a página aberta. Um tempo-alvo tem pelo menos 100 ms, menos do que alguém leva para ler e digitar, e o jogo não oferece menos que isso.
 

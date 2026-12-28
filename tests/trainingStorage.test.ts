@@ -174,6 +174,17 @@ describe('the progress of the Training', () => {
     expect(await known()).toEqual(session('one', 7).progress);
   });
 
+  it('takes the end by the time over the same run left, and nothing else that differs', async () => {
+    const run = session('one', 7);
+    const [left, whole] = [leaveTraining(run), leaveTraining(run, scenario.durationMs)];
+    await saveTraining(left, 1);
+    const entry = trainingEntry(whole, 2) as StoredTrainingRun;
+    await expect(save({ ...entry, day: today + 1 })).rejects.toThrow('training:one');
+    expect((await parsed()).training).toMatchObject([{ day: today, result: { outcome: 'left' } }]);
+    await save(entry);
+    expect((await parsed()).training).toMatchObject([{ day: today, result: { outcome: 'time' } }]);
+  });
+
   it('keeps nothing of a run without answers', async () => {
     await saveTraining(start(nobody), 1);
     await savePlacement({ ...test('test', second), answers: [] });
