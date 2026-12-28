@@ -1,6 +1,6 @@
 # O Treino espera depois do erro, e a leitura conta nos 10 minutos
 
-**Situação:** decidido em 27/12/2026 ao montar a tela do Treino. Falta Rafael confirmar.
+**Situação:** decidido em 27/12/2026 ao montar a tela do Treino. Rafael confirmou em 28/12/2026.
 
 **Problema:** o Treino mostra uma dica depois do erro e não tem relógio na tela. É preciso dizer de quem é o tempo de ler a dica, o do diálogo de sair e o da aba escondida.
 
