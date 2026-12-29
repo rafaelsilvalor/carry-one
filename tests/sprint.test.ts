@@ -20,12 +20,14 @@ describe('the questions', () => {
     }
   });
 
-  it('does not have the levels in the same order in every block', () => {
-    const orders = seeds.flatMap((seed) => {
+  it('shuffles each block again, into any order', () => {
+    const blocks = seeds.map((seed) => {
       const asked = giveMany(start(seed), 8).answers.map(({ question }) => question.skillTag);
-      return [asked.slice(0, 4).join(), asked.slice(4).join()];
+      return [asked.slice(0, 4).join(), asked.slice(4).join()] as const;
     });
-    expect(new Set(orders).size).toBe(24);
+    expect(new Set(blocks.map(([first]) => first)).size).toBe(24);
+    // By chance, 1 in 24 has the same order twice.
+    expect(blocks.filter(([first, second]) => first === second).length).toBeLessThan(seeds.length / 10);
   });
 
   it('is the same list for anyone with the same seed, whatever they answer and however long they take', () => {
@@ -159,9 +161,9 @@ describe('the result', () => {
   });
 
   it('has the level with the lowest accuracy as the weak point', () => {
-    const wrong = (run: Sprint) => playing(run).question.skillTag !== 'div_table';
+    const isHit = (run: Sprint) => playing(run).question.skillTag !== 'div_table';
     let run: Sprint = start();
-    for (let i = 0; i < 12; i += 1) run = give(run, wrong(run));
+    for (let i = 0; i < 12; i += 1) run = give(run, isHit(run));
     expect(leaveSprint(run, duration).result.weakPoint).toBe('div_table');
   });
 
@@ -182,6 +184,7 @@ describe('a run is plain data', () => {
   it('stays the same when nothing was typed or when it has ended', () => {
     const run = giveMany(start(), 2);
     expect(give(run, true, { typed: '' })).toBe(run);
+    expect(give(run, true, { typed: '', elapsedMs: duration })).toBe(run);
     const over = leaveSprint(run, 5000);
     expect(leaveSprint(over, duration)).toBe(over);
     const answer = { typed: '1', latencyMs: 1, firstKeyMs: 1, inputSource: 'physical_keyboard', elapsedMs: 1 } as const;

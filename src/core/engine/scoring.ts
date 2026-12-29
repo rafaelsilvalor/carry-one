@@ -3,9 +3,9 @@ import type { ScenarioRules } from '../scenario/format';
 type Scoring = ScenarioRules['scoring'];
 
 export interface Hit {
-  /** The points of the rung. */
+  /** The points of the rung, or of the level in a run without rungs. */
   points: number;
-  /** The reference time of the rung. */
+  /** The reference time of the same rung or level. */
   refMs: number;
   /** From the question appearing to Enter. A fraction of a millisecond is rounded first. */
   latencyMs: number;
@@ -14,7 +14,7 @@ export interface Hit {
 }
 
 /**
- * Points of the rung × speed × streak. The multipliers are whole hundredths, so the product is
+ * Points of the rung or level × speed × streak. The multipliers are whole hundredths, so the product is
  * exact and is rounded only once, at the end. Every rounding here sends a half up.
  */
 export function hitPoints(scoring: Scoring, hit: Hit): number {

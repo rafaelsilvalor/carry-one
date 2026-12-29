@@ -26,7 +26,7 @@ O que o jogo faz, em um lugar só. Os números ficam nos cenários; aqui está o
 
 ## Pontos
 
-Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado para inteiro.
+Pontos do acerto = pontos do degrau, ou do nível no Treino e no Sprint, × velocidade × sequência, arredondado para inteiro.
 
 - **Velocidade:** ×1,5 até metade do tempo de referência. Daí cai em linha reta e chega a ×1 no tempo de referência.
 - **Sequência:** ×1, com +0,2 a cada 5 acertos seguidos, até ×2. O 5º acerto já vale ×1,2. O erro zera.
@@ -43,7 +43,7 @@ Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado par
 ## Resultado da run
 
 - **Tempo típico:** a mediana do tempo de todas as respostas, inclusive as erradas.
-- **Ponto fraco:** o nível com menos acertos em proporção na run. No empate, o mais lento em relação ao tempo de referência do degrau dele. Assim, uma run sem erros também tem um ponto fraco.
+- **Ponto fraco:** o nível com menos acertos em proporção na run. No empate, o mais lento em relação ao tempo de referência do degrau dele, ou do próprio nível no Sprint. Assim, uma run sem erros também tem um ponto fraco.
 - Sem nenhuma resposta, não há acurácia, tempo típico nem ponto fraco.
 
 ## Teste inicial

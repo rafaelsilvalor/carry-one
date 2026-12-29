@@ -5,7 +5,7 @@ import { createRandom } from './random';
 
 /**
  * The endless list of a Sprint. The levels come in shuffled blocks, with each one once in a block,
- * so no seed gives more of the levels worth more: docs/adr/0024. Never the same question twice in a row.
+ * so two levels are never more than one question apart: docs/adr/0024. Never the same question twice in a row.
  */
 export function* sprintList({ levels }: SprintRules, seed: string): Generator<Question, never> {
   const random = createRandom(`levels:${seed}`);
