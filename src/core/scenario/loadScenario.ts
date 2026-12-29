@@ -6,6 +6,7 @@ import { extendsPattern, rulesOf, validate, type ScenarioData } from './format';
 export type Scenario = ScenarioData & RulesVersion;
 export type ClimbScenario = Extract<Scenario, { run: 'climb' }>;
 export type TrainingScenario = Extract<Scenario, { run: 'training' }>;
+export type SprintScenario = Extract<Scenario, { run: 'sprint' }>;
 
 export type LoadedScenario = { ok: true; scenario: Scenario } | { ok: false; errors: ScenarioError[] };
 

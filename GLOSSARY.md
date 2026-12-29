@@ -69,12 +69,15 @@ _Evite_: partida, sessão
 **Escalada** (`climb`):
 **Run** que começa fácil e sobe **degrau** por **degrau**.
 
+**Sprint** (`sprint`):
+**Run** de 2 minutos em uma dificuldade escolhida, com relógio na tela.
+
 **Degrau** (`rung`):
 Uma parada da **Escalada**, com um ou mais **níveis**, seus pontos e seu **tempo de referência**.
 _Evite_: nível, fase
 
 **Tempo de referência** (`refMs`):
-O tempo de um **degrau**, ou de um **nível** da trilha do Treino, igual para todas as pessoas. Decide os pontos de velocidade.
+O tempo de um **degrau**, ou de um **nível** no Treino e no Sprint, igual para todas as pessoas. Decide os pontos de velocidade.
 _Evite_: tempo-alvo
 
 **Sequência** (`streak`):

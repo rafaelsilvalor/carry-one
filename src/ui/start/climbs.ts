@@ -1,5 +1,8 @@
 import type { ScenarioError } from '../../core/scenario/errors';
-import { loadScenario, type ClimbScenario, type Scenario } from '../../core/scenario/loadScenario';
+import { loadScenario, type ClimbScenario, type Scenario, type SprintScenario } from '../../core/scenario/loadScenario';
+
+/** What the start screen can open. The Sprint has an engine, and still no screen. */
+export type PlayableScenario = Exclude<Scenario, SprintScenario>;
 
 /**
  * The climbs among the scenario files, from the easiest to the hardest. A bad file only takes
@@ -21,7 +24,7 @@ export function loadClimbs(files: readonly unknown[]): { climbs: ClimbScenario[]
 }
 
 /** The wanted scenario, or the first one. Undefined only when there is none at all. */
-export function chooseScenario(choices: readonly Scenario[], wantedId: string | null): Scenario | undefined {
+export function chooseScenario(choices: readonly PlayableScenario[], wantedId: string | null): PlayableScenario | undefined {
   return choices.find(({ id }) => id === wantedId) ?? choices[0];
 }
 

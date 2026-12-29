@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Scenario } from '../../core/scenario/loadScenario';
+import type { PlayableScenario } from './climbs';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
 
@@ -14,10 +14,10 @@ export interface Standing {
 export type Standings = ReadonlyMap<string, Standing>;
 
 interface Props {
-  choices: readonly Scenario[];
-  chosen: Scenario;
+  choices: readonly PlayableScenario[];
+  chosen: PlayableScenario;
   standings: Standings;
-  onChoose(choice: Scenario): void;
+  onChoose(choice: PlayableScenario): void;
   /** Enter on a choice, as in any form. */
   onEnter(): void;
 }

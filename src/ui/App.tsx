@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
-import type { ClimbScenario, Scenario, TrainingScenario } from '../core/scenario/loadScenario';
+import type { ClimbScenario, TrainingScenario } from '../core/scenario/loadScenario';
 import { calendarDay } from '../storage/calendarDay';
 import { readChoiceId, saveChoiceId } from '../storage/settings';
 import { useI18n } from './i18n/useI18n';
@@ -11,7 +11,7 @@ import { ResultScreen } from './result/ResultScreen';
 import { ClimbScreen } from './run/ClimbScreen';
 import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
-import { chooseScenario, loadClimbs } from './start/climbs';
+import { chooseScenario, loadClimbs, type PlayableScenario } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
 import { TrainingFlow } from './training/TrainingFlow';
 import { loadTraining } from './training/trainingView';
@@ -25,7 +25,7 @@ type Screen =
 const { climbs, errors } = loadClimbs(scenarioFiles);
 const training = loadTraining(scenarioFiles);
 /** The Training comes last, so the first visit starts on the easiest climb. */
-const choices: readonly Scenario[] = training === undefined ? climbs : [...climbs, training];
+const choices: readonly PlayableScenario[] = training === undefined ? climbs : [...climbs, training];
 if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
@@ -33,12 +33,12 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
   const [choiceId, setChoiceId] = useState(readChoiceId);
   const chosen = chooseScenario(choices, choiceId);
-  const choose = ({ id }: Scenario) => {
+  const choose = ({ id }: PlayableScenario) => {
     saveChoiceId(id);
     setChoiceId(id);
   };
   const toStart = () => setScreen({ name: 'start', isReturning: true });
-  const play = (scenario: Scenario) =>
+  const play = (scenario: PlayableScenario) =>
     setScreen(
       scenario.run === 'training'
         ? { name: 'training', training: scenario }

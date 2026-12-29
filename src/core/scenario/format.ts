@@ -133,7 +133,8 @@ const climbFormat = z.strictObject({
   scoring,
 });
 
-const track = z
+/** Levels with their own points and reference time, each one once. */
+const levelList = z
   .array(z.strictObject({ skill: z.enum(skillTags), ...reward }))
   .min(1)
   .superRefine((levels, context) => {
@@ -198,11 +199,21 @@ const trainingFormat = z.strictObject({
   durationMs: positiveInt,
   /** How many questions of each part come in a block as long as the three together. */
   mix: z.strictObject({ weakPoint: mixPart.min(1), recentMistakes: mixPart, warmUp: mixPart }),
-  /** The levels from the first to the last, each one once. */
-  track,
+  /** From the first level to the last. */
+  track: levelList,
   mastery,
   reviews: z.strictObject({ intervals: z.tuple([positiveInt], positiveInt), hits: positiveInt }),
   placement,
+  scoring,
+});
+
+const sprintFormat = z.strictObject({
+  run: z.literal('sprint'),
+  durationMs: positiveInt,
+  /** They come in shuffled blocks, with each level once in a block. */
+  levels: levelList,
+  /** With fewer answers than this, the accuracy gives no bonus. */
+  answersForBonus: positiveInt,
   scoring,
 });
 
@@ -219,16 +230,18 @@ const identity = {
 const scenarioFormat = z.discriminatedUnion('run', [
   z.strictObject({ ...identity, ...climbFormat.shape }),
   z.strictObject({ ...identity, ...trainingFormat.shape }),
+  z.strictObject({ ...identity, ...sprintFormat.shape }),
 ]);
 
 export type ScenarioData = z.infer<typeof scenarioFormat>;
 export type ClimbRules = z.infer<typeof climbFormat>;
 export type TrainingRules = z.infer<typeof trainingFormat>;
+export type SprintRules = z.infer<typeof sprintFormat>;
 /** What a run follows. Only these fields are inherited and enter the fingerprint. */
-export type ScenarioRules = ClimbRules | TrainingRules;
+export type ScenarioRules = ClimbRules | TrainingRules | SprintRules;
 
 // Derived from the formats, so a new rule cannot be left out of the fingerprint.
-const onlyRules = z.discriminatedUnion('run', [climbFormat.strip(), trainingFormat.strip()]);
+const onlyRules = z.discriminatedUnion('run', [climbFormat.strip(), trainingFormat.strip(), sprintFormat.strip()]);
 
 export function rulesOf(scenario: ScenarioData): ScenarioRules {
   return onlyRules.parse(scenario);

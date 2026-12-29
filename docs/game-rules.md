@@ -15,13 +15,22 @@ O que o jogo faz, em um lugar só. Os números ficam nos cenários; aqui está o
 - Sair no meio encerra a run sem recorde. Não há pausa nas que valem recorde.
 - O tempo de resposta vai do aparecimento da conta até o Enter. Não há limite por conta na Escalada.
 
+## Sprint
+
+- **Dificuldade:** cada uma é um cenário, com os níveis dela. Cada conta usa os pontos e o tempo de referência do próprio nível.
+- **Contas:** os níveis saem em blocos embaralhados pela semente, cada um uma vez por bloco (docs/adr/0024).
+- **Os 2 minutos:** começam quando a primeira conta aparece, e nada os para, nem a resposta certa depois de um erro, nem a aba escondida. Uma resposta dada até o último instante vale. A conta aberta depois disso não conta em nada.
+- **Erro:** só zera a sequência.
+- **Bônus de acerto:** a partir de 10 respostas, certas ou erradas.
+- **Sair** depois dos 2 minutos é uma run inteira. Antes, não vale recorde.
+
 ## Pontos
 
 Pontos do acerto = pontos do degrau × velocidade × sequência, arredondado para inteiro.
 
 - **Velocidade:** ×1,5 até metade do tempo de referência. Daí cai em linha reta e chega a ×1 no tempo de referência.
 - **Sequência:** ×1, com +0,2 a cada 5 acertos seguidos, até ×2. O 5º acerto já vale ×1,2. O erro zera.
-- **Bônus no fim da run:** +10% a partir de 90% de acerto, +25% com 100%.
+- **Bônus no fim da run:** +10% a partir de 90% de acerto, +25% com 100%. No Sprint, pede um mínimo de respostas.
 - Os multiplicadores são contados em centésimos inteiros, para dar o mesmo resultado em qualquer aparelho.
 
 | Base | Tempo | Referência | Sequência | Pontos |

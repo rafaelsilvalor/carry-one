@@ -1,5 +1,6 @@
 import type { ScenarioRules } from '../scenario/format';
 import type { Attempt } from '../telemetry/attempt';
+import type { SkillTag } from './question';
 import { endBonus } from './scoring';
 
 /** The numbers at the end of a run of any kind. */
@@ -41,6 +42,22 @@ export function runStats(
     medianMs: typical === null ? null : Math.round(typical),
     bestStreak: bestStreak(answers),
   };
+}
+
+/**
+ * The level with the lowest accuracy. On a tie, the slowest against the reference time that each
+ * answer had, so a run without mistakes has one too. `null` only without answers.
+ */
+export function weakPoint<Given extends Answered>(answers: readonly Given[], refMsOf: (given: Given) => number): SkillTag | null {
+  const answered = new Set(answers.map(({ attempt }) => attempt.skillTag));
+  const levels = [...answered].map((skillTag) => {
+    const ofLevel = answers.filter(({ attempt }) => attempt.skillTag === skillTag);
+    const slowness = ofLevel.map((given) => given.attempt.latencyMs / refMsOf(given));
+    return { skillTag, accuracy: countHits(ofLevel) / ofLevel.length, slowness: median(slowness) ?? 0 };
+  });
+  // The sort is stable: if everything ties, the level seen first stays first.
+  levels.sort((a, b) => a.accuracy - b.accuracy || b.slowness - a.slowness);
+  return levels[0]?.skillTag ?? null;
 }
 
 export function countHits(answers: readonly Answered[]): number {
