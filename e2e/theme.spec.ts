@@ -4,9 +4,8 @@ import { paper } from '../tests/themes';
 import { expect, test } from './fixtures';
 import { Game } from './game';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { lightThemeAddress } from './lightTheme';
 import { visitScreens } from './screens';
-
-const withPaper = 'e2e/themes/';
 
 const picker = (page: Page) => page.getByLabel('Theme');
 
@@ -36,7 +35,7 @@ async function hearNotes(page: Page): Promise<() => Promise<number[]>> {
 test('changes colors, fonts and sounds at once, and keeps the choice', async ({ page }) => {
   const notes = await hearNotes(page);
   const game = new Game(page);
-  await game.openWithHeldClock(withPaper);
+  await game.openWithHeldClock(lightThemeAddress);
   await expect(picker(page)).toHaveValue('mix');
   expect(await look(page)).toEqual(mixLook);
 
@@ -61,34 +60,14 @@ test('changes colors, fonts and sounds at once, and keeps the choice', async ({ 
 
 test('has the names in the language of the game', async ({ page }) => {
   const game = new Game(page);
-  await game.open(withPaper);
+  await game.open(lightThemeAddress);
   await page.getByLabel('Language').selectOption('pt-BR');
   await expect(page.getByLabel('Tema').locator('option')).toHaveText(['Mistura', 'Papel']);
 });
 
-test('has no choice with the themes of the game, which are one', async ({ page }) => {
-  await new Game(page).open();
-  await expect(page.getByLabel('Language')).toBeVisible();
-  await expect(picker(page)).toHaveCount(0);
-});
-
-test('opens with the page of the saved theme, before the game loads', async ({ page }) => {
-  const game = new Game(page);
-  await game.open(withPaper);
-  await picker(page).selectOption({ label: 'Paper' });
-
-  await page.route('**/src/main.tsx*', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  // The game never comes, so this is the page while it loads. The background is the one of base.css.
-  await page.addInitScript(() => {
-    addEventListener('DOMContentLoaded', () => (document.documentElement.style.background = 'var(--color-bg)'));
-  });
-  await page.goto('');
-  expect(await look(page)).toMatchObject({ backgroundColor: paperLook.backgroundColor, colorScheme: 'light' });
-});
-
 test('opens with Mix when the saved theme is no longer in the game', async ({ page }) => {
   const game = new Game(page);
-  await game.open(withPaper);
+  await game.open(lightThemeAddress);
   await picker(page).selectOption({ label: 'Paper' });
   await game.open();
   expect(await look(page)).toEqual(mixLook);
@@ -104,7 +83,7 @@ for (const viewport of [
 
     test('every screen can be read, whole and without serious problems', async ({ page }) => {
       const game = new Game(page);
-      await game.openWithHeldClock(withPaper);
+      await game.openWithHeldClock(lightThemeAddress);
       await picker(page).selectOption({ label: 'Paper' });
       await game.playButton.focus();
       await freeAxeFromHeldClock(page);

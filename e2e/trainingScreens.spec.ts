@@ -1,6 +1,7 @@
 import type { SkillTag } from '../src/core/engine/question';
 import { expect, test } from './fixtures';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { inLightTheme, lightThemeAddress } from './lightTheme';
 import { english, longTexts, portuguese } from './texts';
 import { runAt, scenario, TrainingGame } from './trainingGame';
 
@@ -54,18 +55,20 @@ for (const viewport of [
       });
     }
 
-    for (const { name, texts, letters } of [
+    for (const { name, texts, letters, isLight } of [
       { name: 'in English, with no serious accessibility problem', texts: english, letters: '100%' },
       { name: 'in Portuguese', texts: portuguese, letters: '100%' },
       { name: 'with texts 40% longer', texts: longTexts, letters: '100%' },
       { name: 'in Portuguese with letters twice as large', texts: portuguese, letters: '200%' },
+      { name: 'in a light theme', texts: english, letters: '100%', isLight: true },
     ]) {
       test.describe(name, () => {
         test.use({ locale: texts === portuguese ? 'pt-BR' : 'en-US' });
 
         test('shows every screen of the Training whole', async ({ page }) => {
           const game = new TrainingGame(page, texts);
-          await game.openWithHeldClock(texts === longTexts ? '?pseudo' : '');
+          if (isLight) await inLightTheme(page, () => game.openWithHeldClock(lightThemeAddress));
+          else await game.openWithHeldClock(texts === longTexts ? '?pseudo' : '');
           await page.addStyleTag({ content: `:root { font-size: ${letters}; }` });
           await freeAxeFromHeldClock(page);
           await visit(game, async (screen) => {

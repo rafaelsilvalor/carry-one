@@ -3,6 +3,7 @@ import type { SkillTag } from '../src/core/engine/question';
 import type { Translator } from '../src/ui/i18n/translator';
 import { expect, test } from './fixtures';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { inLightTheme } from './lightTheme';
 import { english, longTexts, portuguese } from './texts';
 
 const operators: Record<string, string> = { '+': 'add', '−': 'subtract', '×': 'multiply', '÷': 'divide' };
@@ -413,18 +414,20 @@ test.describe('shows everything whole', () => {
         expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
       });
 
-      for (const { name, texts, letters } of [
+      for (const { name, texts, letters, isLight } of [
         { name: 'in English', texts: english, letters: '100%' },
         { name: 'in Portuguese', texts: portuguese, letters: '100%' },
         { name: 'with texts 40% longer', texts: longTexts, letters: '100%' },
         { name: 'in Portuguese with letters twice as large', texts: portuguese, letters: '200%' },
+        { name: 'in a light theme', texts: english, letters: '100%', isLight: true },
       ]) {
         test.describe(name, () => {
           test.use({ locale: texts === portuguese ? 'pt-BR' : 'en-US' });
           for (const mistake of longOnes) {
             test(`after ${mistake.question} = ${mistake.typed}`, async ({ page }) => {
               const help = new Help(page, texts);
-              await help.open(mistake);
+              if (isLight) await inLightTheme(page, () => help.open(mistake));
+              else await help.open(mistake);
               await page.addStyleTag({ content: `:root { font-size: ${letters}; }` });
               await freeAxeFromHeldClock(page);
               await page.keyboard.press('Enter');

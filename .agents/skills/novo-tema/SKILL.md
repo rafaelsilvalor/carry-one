@@ -50,8 +50,7 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 - `weight` é um número inteiro de 100 a 900: 400 é o normal e 700, o negrito.
 - `family` é uma lista por ordem de preferência. O jogo não baixa fontes de fora: vale a primeira que existir no aparelho ou que vier com o jogo. Só Big Shoulders Display vem, de 100 a 900.
 - A olho: termine cada lista com uma genérica, como `system-ui`, `sans-serif`, `serif` ou `monospace`, e ponha antes só fontes comuns em computador e celular. Prefira as que têm algarismos de mesma largura, para o placar não tremer, e de mesma altura, para a conta ficar alinhada: Georgia, por exemplo, desce o 3 e o 9.
-- A olho: em `display`, prefira uma fonte estreita. Com uma larga, como Arial, o nome do jogo quebra no meio no Início do celular.
-- A olho: não use fonte de largura fixa, como Courier New, em `display`. O espaço dela é tão largo quanto um algarismo, e uma conta como 459 + 775 sai da tela do celular. Em `text`, pode.
+- A olho: em `display`, use uma fonte estreita e de largura variável. Com uma larga, como Arial, o nome do jogo quebra no meio no Início do celular. Com uma de largura fixa, como Courier New, uma conta como 459 + 775 sai da tela.
 
 ### Sons
 

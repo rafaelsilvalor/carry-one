@@ -23,6 +23,22 @@ test('keeps the language, the record and the sound choice after a reload', async
   expect(await game.recordTotal()).toBe(total);
 });
 
+test('opens with the page of the last theme, before the game loads', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('carry-one.page', 'light #fdf6e9'));
+  // The game never comes, so this is the page while it loads.
+  await page.route('**/*.js', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.goto('');
+  await expect(page.locator('#root')).toBeEmpty();
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(253, 246, 233)');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+});
+
+test('has no choice of theme while the game has only one', async ({ page }) => {
+  await new Game(page).open();
+  await expect(page.getByLabel('Language')).toBeVisible();
+  await expect(page.getByLabel('Theme')).toHaveCount(0);
+});
+
 test('keeps a run whose page closes under the last feedback', async ({ page }) => {
   const game = new Game(page);
   await game.openWithHeldClock();

@@ -7,7 +7,9 @@ import { Keypad } from '../../src/ui/run/Keypad';
 import { LeaveDialog } from '../../src/ui/run/LeaveDialog';
 import { answerCells, wrongColumns } from '../../src/ui/run/runView';
 import '../../src/ui/run/run.css';
+import { themeFiles } from '../../src/ui/theme/themeFiles';
 import { MistakeHelp } from '../../src/ui/training/MistakeHelp';
+import { paper } from '../../tests/themes';
 
 // The help after a mistake alone, only in `npm run dev`, inside the shapes of the run screen. The address
 // has the question and the wrong answer: ?question={...}&typed=1050. OK or Enter gives that answer.
@@ -116,4 +118,4 @@ function Page() {
   );
 }
 
-mount(<Page />);
+mount(<Page />, { ...themeFiles, 'themes/paper.json': paper });

@@ -33,7 +33,7 @@ interface Props {
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
-  /** The preferences: language, sound. */
+  /** The preferences: language, theme, sound. */
   children: ReactNode;
 }
 
