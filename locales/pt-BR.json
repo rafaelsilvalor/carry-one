@@ -212,6 +212,7 @@
   "storage.mayLose": "O navegador pode apagar seu histórico se faltar espaço. No Início, exporte o histórico para ter uma cópia.",
   "storage.outdated": "O jogo foi atualizado, e esta página é da versão antiga. Recarregue a página.",
   "storage.retry": "Tentar de novo",
+  "theme.label": "Tema",
   "training.again": "Treinar de novo",
   "training.counts": "Contas: {answers}. Certas: {hits}.",
   "training.damaged": "Registros estragados neste aparelho: {count}. O seu nível foi calculado sem eles. Se você tem um histórico exportado, importe-o no Início para tentar recuperá-los.",

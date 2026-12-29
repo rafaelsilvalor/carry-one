@@ -3,6 +3,9 @@
 const LOCALE_KEY = 'carry-one.locale';
 const SOUND_KEY = 'carry-one.sound';
 const CHOICE_KEY = 'carry-one.climb';
+const THEME_KEY = 'carry-one.theme';
+/** index.html reads it by this name, before any module of the game. */
+const PAGE_KEY = 'carry-one.page';
 
 /** Null when nothing was saved or the browser blocks the storage. */
 export function readLocale(): string | null {
@@ -29,6 +32,20 @@ export function readChoiceId(): string | null {
 
 export function saveChoiceId(id: string): void {
   save(CHOICE_KEY, id);
+}
+
+/** The last theme chosen. It may no longer exist in the game. */
+export function readThemeId(): string | null {
+  return read(THEME_KEY);
+}
+
+export function saveThemeId(id: string): void {
+  save(THEME_KEY, id);
+}
+
+/** How the empty page looks while the game loads on the next visit, so another theme never shows first. */
+export function savePageLook(colorScheme: 'dark' | 'light', background: string): void {
+  save(PAGE_KEY, `${colorScheme} ${background}`);
 }
 
 function read(key: string): string | null {

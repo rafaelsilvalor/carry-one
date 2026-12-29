@@ -50,6 +50,8 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 - `weight` é um número inteiro de 100 a 900: 400 é o normal e 700, o negrito.
 - `family` é uma lista por ordem de preferência. O jogo não baixa fontes de fora: vale a primeira que existir no aparelho ou que vier com o jogo. Só Big Shoulders Display vem, de 100 a 900.
 - A olho: termine cada lista com uma genérica, como `system-ui`, `sans-serif`, `serif` ou `monospace`, e ponha antes só fontes comuns em computador e celular. Prefira as que têm algarismos de mesma largura, para o placar não tremer, e de mesma altura, para a conta ficar alinhada: Georgia, por exemplo, desce o 3 e o 9.
+- A olho: em `display`, prefira uma fonte estreita. Com uma larga, como Arial, o nome do jogo quebra no meio no Início do celular.
+- A olho: não use fonte de largura fixa, como Courier New, em `display`. O espaço dela é tão largo quanto um algarismo, e uma conta como 459 + 775 sai da tela do celular. Em `text`, pode.
 
 ### Sons
 
@@ -70,7 +72,7 @@ Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou man
 1. Rode `npx vitest run tests/theme.test.ts`. A falha aparece em "are all found and all valid", com uma entrada por problema:
    - `low_contrast`: `path` é a cor da frente, `background` o papel que está atrás, `ratio` o que deu e `limit` o que precisa. Afaste as duas cores em claridade, mudando a que não estraga outros pares.
    - Outro `reason`: o campo em `path` está fora do formato. O contraste só é medido depois que o formato inteiro está certo, então rode de novo.
-2. Veja na tela. O jogo abre sempre com a Mistura: troque por um momento `chooseTheme(themes)` por `chooseTheme(themes, '<id>')` em `src/main.tsx`, rode `npm run dev`, olhe no tamanho de computador e de celular, e desfaça a troca. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
+2. Veja na tela. Rode `npm run dev` e escolha o tema em "Tema", no Início; a escolha fica guardada, e a troca vale na hora. Olhe Início, run, Treino e resultado, no tamanho de computador e de celular. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
 3. Repasse cada item marcado "a olho".
 
 O limite de contraste está certo e a cor é que muda: `src/ui/theme/format.ts` e o teste ficam como estão.

@@ -6,8 +6,8 @@ const dev = 'http://localhost:4322/';
 // Vite refuses a second server of the same project, and `npm run dev` may be open.
 const serve = '--strictPort --bypass-lock';
 
-/** The fake language, the modules of the game that a test reads the progress with, and the help on a page of its own. */
-const onlyInDev = ['longTexts.spec.ts', 'mistakeHelp.spec.ts', 'placement.spec.ts', 'trainingScreens.spec.ts'];
+/** The fake language, a second theme, the modules of the game that a test reads the progress with, and the help on a page of its own. */
+const onlyInDev = ['longTexts.spec.ts', 'mistakeHelp.spec.ts', 'placement.spec.ts', 'theme.spec.ts', 'trainingScreens.spec.ts'];
 
 export default defineConfig({
   testDir: 'e2e',

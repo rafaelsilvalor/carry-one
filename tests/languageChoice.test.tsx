@@ -4,6 +4,7 @@ import { readLocale, saveLocale } from '../src/storage/settings';
 import { App } from '../src/ui/App';
 import { I18nProvider } from '../src/ui/i18n/I18nProvider';
 import { SoundProvider } from '../src/ui/sound/SoundProvider';
+import { ThemeProvider } from '../src/ui/theme/ThemeProvider';
 
 function stubBrowser(languages: string[], saved?: string) {
   const items = new Map(saved ? [['carry-one.locale', saved]] : []);
@@ -24,9 +25,11 @@ function blockStorage() {
 const screen = () =>
   renderToStaticMarkup(
     <I18nProvider>
-      <SoundProvider sounds={undefined}>
-        <App />
-      </SoundProvider>
+      <ThemeProvider themes={[]}>
+        <SoundProvider sounds={undefined}>
+          <App />
+        </SoundProvider>
+      </ThemeProvider>
     </I18nProvider>,
   );
 

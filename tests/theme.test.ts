@@ -6,30 +6,7 @@ import { contrast } from '../src/ui/theme/contrast';
 import { chooseTheme, loadThemes } from '../src/ui/theme/loadThemes';
 import { themeFiles } from '../src/ui/theme/themeFiles';
 import { withValue, type Path } from './scenarios';
-
-/** Light, serif and quiet: as far from Mix as the format goes. */
-const paper = {
-  ...mix,
-  id: 'paper',
-  name: { en: 'Paper' },
-  colors: {
-    bg: '#ffffff',
-    surface: '#eeeeee',
-    line: '#767676',
-    text: '#111111',
-    muted: '#555555',
-    ink: '#ffffff',
-    hit: '#0b5c2e',
-    miss: '#a01818',
-    rung: '#0b4a8f',
-    streak: '#7a1f7a',
-  },
-  typography: {
-    text: { family: ['Georgia', 'serif'], weight: 400 },
-    display: { family: ['Courier New', 'monospace'], weight: 700 },
-  },
-  effectIntensity: 0,
-};
+import { paper } from './themes';
 
 const errorsOf = (theme: unknown) => loadThemes({ 'themes/mix.json': theme }).errors;
 
@@ -181,7 +158,7 @@ describe('applying a theme', () => {
       '--color-streak': '#7a1f7a',
       '--font-text': '"Georgia", serif',
       '--font-text-weight': '400',
-      '--font-display': '"Courier New", monospace',
+      '--font-display': '"Arial", sans-serif',
       '--font-display-weight': '700',
       '--effect-intensity': '0',
     });

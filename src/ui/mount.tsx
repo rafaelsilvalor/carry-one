@@ -6,12 +6,13 @@ import { catalogs } from './i18n/catalogs';
 import { I18nProvider } from './i18n/I18nProvider';
 import { PSEUDO_LOCALE, withPseudoLocale } from './i18n/pseudoLocale';
 import { SoundProvider } from './sound/SoundProvider';
-import { applyTheme } from './theme/applyTheme';
-import { chooseTheme, loadThemes } from './theme/loadThemes';
+import { loadThemes } from './theme/loadThemes';
 import { themeFiles } from './theme/themeFiles';
+import { ThemeProvider } from './theme/ThemeProvider';
+import { useTheme } from './theme/useTheme';
 
 /** Draws `children` in the page, with the theme, the language and the sounds of the game. */
-export function mount(children: ReactNode): void {
+export function mount(children: ReactNode, files = themeFiles): void {
   const root = document.getElementById('root');
   if (!root) throw new Error('Missing #root element');
 
@@ -19,18 +20,21 @@ export function mount(children: ReactNode): void {
   const pseudo = import.meta.env.DEV && new URLSearchParams(location.search).has('pseudo');
   const language = pseudo ? { catalogs: withPseudoLocale(catalogs), initialLocale: PSEUDO_LOCALE } : {};
 
-  const { themes, errors } = loadThemes(themeFiles);
+  const { themes, errors } = loadThemes(files);
   if (errors.length > 0) console.error('Refused themes:', errors);
-  const theme = chooseTheme(themes);
-  if (theme) applyTheme(theme, document.documentElement);
 
   createRoot(root).render(
     <StrictMode>
       <I18nProvider {...language}>
-        <SoundProvider sounds={theme?.sounds}>
-          {children}
-        </SoundProvider>
+        <ThemeProvider themes={themes}>
+          <ThemedSounds>{children}</ThemedSounds>
+        </ThemeProvider>
       </I18nProvider>
     </StrictMode>,
   );
+}
+
+function ThemedSounds({ children }: { children: ReactNode }) {
+  const { theme } = useTheme();
+  return <SoundProvider sounds={theme?.sounds}>{children}</SoundProvider>;
 }

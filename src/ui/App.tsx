@@ -13,6 +13,7 @@ import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
 import { chooseScenario, loadClimbs } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
+import { ThemePicker } from './theme/ThemePicker';
 import { TrainingFlow } from './training/TrainingFlow';
 import { loadTraining } from './training/trainingView';
 
@@ -64,6 +65,7 @@ export function App() {
           onPlay={() => play(chosen)}
         >
           <LanguagePicker />
+          <ThemePicker />
           <SoundToggle />
         </StartScreen>
       );

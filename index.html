@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    <script>
+      // The page of the last theme until the game loads. The game writes it: src/storage/settings.ts.
+      try {
+        const [scheme, background] = localStorage.getItem('carry-one.page').split(' ');
+        document.documentElement.style.setProperty('color-scheme', scheme);
+        document.documentElement.style.setProperty('--color-bg', background);
+      } catch {
+        // The first visit, or a blocked storage.
+      }
+    </script>
     <link rel="preload" href="/src/ui/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>CarryOne</title>
   </head>

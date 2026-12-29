@@ -1,0 +1,7 @@
+import { App } from '../../src/ui/App';
+import { mount } from '../../src/ui/mount';
+import { themeFiles } from '../../src/ui/theme/themeFiles';
+import { paper } from '../../tests/themes';
+
+// The whole game with a light theme that the build does not have, only in `npm run dev`.
+mount(<App />, { ...themeFiles, 'themes/paper.json': paper });

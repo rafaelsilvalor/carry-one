@@ -18,11 +18,15 @@ export function applyTheme(theme: Theme, root: { style: Pick<CSSStyleDeclaration
   for (const [name, value] of Object.entries(cssProperties(theme))) root.style.setProperty(name, value);
 }
 
-function cssProperties({ colors, typography, effectIntensity }: Theme): Record<string, string> {
-  const isDark = contrast(colors.bg, '#ffffff') > contrast(colors.bg, '#000000');
+/** For what the browser draws, like the list of a select and the scroll bars. */
+export function colorScheme({ colors }: Theme): 'dark' | 'light' {
+  return contrast(colors.bg, '#ffffff') > contrast(colors.bg, '#000000') ? 'dark' : 'light';
+}
+
+function cssProperties(theme: Theme): Record<string, string> {
+  const { colors, typography, effectIntensity } = theme;
   return {
-    // For what the browser draws, like the list of a select and the scroll bars.
-    'color-scheme': isDark ? 'dark' : 'light',
+    'color-scheme': colorScheme(theme),
     ...Object.fromEntries(Object.entries(colors).map(([role, color]) => [`--color-${role}`, color])),
     ...Object.fromEntries(
       Object.entries(typography).flatMap(([role, { family, weight }]) => [

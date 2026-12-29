@@ -7,6 +7,7 @@ import { readChoiceId, saveChoiceId } from '../src/storage/settings';
 import { App } from '../src/ui/App';
 import { I18nProvider } from '../src/ui/i18n/I18nProvider';
 import { SoundProvider } from '../src/ui/sound/SoundProvider';
+import { ThemeProvider } from '../src/ui/theme/ThemeProvider';
 import { scenarioFiles } from '../src/ui/scenarioFiles';
 import { chooseScenario, loadClimbs } from '../src/ui/start/climbs';
 
@@ -72,9 +73,11 @@ describe('the saved climb', () => {
   function checkedOnOpening(): string[] {
     const page = renderToStaticMarkup(
       <I18nProvider>
-        <SoundProvider sounds={undefined}>
-          <App />
-        </SoundProvider>
+        <ThemeProvider themes={[]}>
+          <SoundProvider sounds={undefined}>
+            <App />
+          </SoundProvider>
+        </ThemeProvider>
       </I18nProvider>,
     );
     const radios = page.match(/<input type="radio"[^>]*>/g) ?? [];
