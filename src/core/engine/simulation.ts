@@ -23,11 +23,11 @@ export const guesser: Player = { name: 'guesser', accuracy: [0.75, 0.45], pace: 
 export const rusher: Player = { name: 'rusher', accuracy: [0.9, 0.7], pace: [0.4, 0.6] };
 export const balanced: Player = { name: 'balanced', accuracy: [0.93, 0.83], pace: [0.6, 0.9] };
 export const careful: Player = { name: 'careful', accuracy: [0.95, 0.85], pace: [0.9, 1.3] };
-const nearPerfect: Player = { name: 'near-perfect', accuracy: [0.99, 0.95], pace: [0.6, 0.8] };
+export const nearPerfect: Player = { name: 'near-perfect', accuracy: [0.99, 0.95], pace: [0.6, 0.8] };
 /** Types any number at once: right by luck in 1 of 17 answers of `add_1d`, and in 1 of 100 or less at the top. */
 export const instant: Player = { name: 'instant', accuracy: [0.06, 0.01], pace: [0.05, 0.05] };
 
-const players = [instant, guesser, rusher, balanced, careful, nearPerfect];
+export const players: readonly Player[] = [instant, guesser, rusher, balanced, careful, nearPerfect];
 
 export interface SimulationOptions {
   runs: number;
@@ -82,7 +82,7 @@ export function simulatePlayer(scenario: ClimbScenario, player: Player, { runs, 
   return {
     player,
     meanPoints: sum(totals) / runs,
-    medianPoints: ((totals[Math.ceil(runs / 2) - 1] ?? 0) + (totals[Math.floor(runs / 2)] ?? 0)) / 2,
+    medianPoints: middle(totals),
     accuracy: hits / (hits + mistakes),
     reachedTop: results.filter(completedLastRung).length / runs,
     meanRung: sum(results.map(({ rung }) => rung)) / runs,
@@ -96,9 +96,7 @@ function play(scenario: ClimbScenario, { accuracy, pace }: Player, seed: string)
   while (run.state === 'playing') {
     const { rung, question } = run;
     const isHit = chance(random) < valueAt(accuracy, rung, scenario.rungs.length);
-    // Two draws make times near the mean more common. They go from half of it to one and a half.
-    const spread = 0.5 + (chance(random) + chance(random)) / 2;
-    const latencyMs = Math.round(rungAt(scenario, rung).refMs * valueAt(pace, rung, scenario.rungs.length) * spread);
+    const latencyMs = timeOf(random, rungAt(scenario, rung).refMs * valueAt(pace, rung, scenario.rungs.length));
     const typed = String(question.answerSpec.value + (isHit ? 0 : 1));
     run = answer(run, { typed, latencyMs, firstKeyMs: latencyMs, inputSource: 'physical_keyboard' });
   }
@@ -116,11 +114,21 @@ export function valueAt([first, last]: FirstToLast, rung: number, rungs: number)
   return first + (last - first) * share;
 }
 
+/** Two draws make times near the mean more common. They go from half of it to one and a half. */
+export function timeOf(random: Random, meanMs: number): number {
+  return Math.round(meanMs * (0.5 + (chance(random) + chance(random)) / 2));
+}
+
+/** The median of values from the lowest to the highest. */
+export function middle(sorted: readonly number[]): number {
+  return ((sorted[Math.ceil(sorted.length / 2) - 1] ?? 0) + (sorted[Math.floor(sorted.length / 2)] ?? 0)) / 2;
+}
+
 /** From 0 up to, but not, 1. */
 export function chance(random: Random): number {
   return random.int(0, 999_999) / 1_000_000;
 }
 
-function sum(values: readonly number[]): number {
+export function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }

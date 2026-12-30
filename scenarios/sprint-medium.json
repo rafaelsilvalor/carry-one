@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "sprint-medium",
+  "version": 1,
+  "extends": "sprint-light@1",
+  "author": "Rafael",
+  "name": { "pt-BR": "Sprint médio", "en": "Medium Sprint" },
+  "description": { "pt-BR": "Dois minutos de tabuada, divisão e dois algarismos.", "en": "Two minutes of times tables, division and two digits." },
+  "difficulty": 2,
+  "levels": [
+    { "skill": "mul_table_6_9", "points": 50, "refMs": 4500 },
+    { "skill": "div_table", "points": 60, "refMs": 5000 },
+    { "skill": "add_carry_2d", "points": 60, "refMs": 6000 },
+    { "skill": "sub_borrow_2d", "points": 80, "refMs": 7000 }
+  ]
+}

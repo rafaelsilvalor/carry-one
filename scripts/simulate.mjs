@@ -1,6 +1,6 @@
-// Plays a scenario with made-up players and prints how each one does: thousands of runs of a Climb,
-// or weeks of daily Training.
-// Usage: npm run simulate -- [scenario id] [--runs 5000] [--seed simulate]
+// Plays a scenario with made-up players and prints how each one does: thousands of runs of a Climb
+// or a Sprint, or weeks of daily Training.
+// Usage: npm run simulate -- [scenario id] [--runs 5000, or 1000 in a Sprint] [--seed simulate]
 //        npm run simulate -- training [--people 20] [--weeks 8] [--seed simulate]
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -58,6 +58,7 @@ function refuse(names, kind) {
 
 const { loadScenario } = await load('src/core/scenario/loadScenario.ts');
 const { simulate } = await load('src/core/engine/simulation.ts');
+const { hasty, simulateSprint } = await load('src/core/engine/sprintSimulation.ts');
 
 const folder = join(root, 'scenarios');
 const files = readdirSync(folder)
@@ -72,40 +73,61 @@ if (scenario.run === 'training') {
   const people = count('people', '20', 5);
   const weeks = count('weeks', '8', 3);
   console.log(await simulateTrainings({ load, files, scenario, people, weeks, seed: values.seed }));
+} else if (scenario.run === 'sprint') {
+  refuse(['people', 'weeks'], 'the Sprint: use --runs');
+  console.log(sprintReport(count('runs', '1000', 7)));
 } else {
   refuse(['people', 'weeks'], 'the Climb: use --runs');
   console.log(climbReport(count('runs', '5000', 7)));
 }
 
+// Functions, because the reports are called before the end of the file.
+function whole(value) {
+  return new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(value);
+}
+
+function percent(value) {
+  return new Intl.NumberFormat('en', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+}
+
+/** What the player is, for the first columns of any table. */
+function profile({ name, accuracy, pace }) {
+  const range = ([first, last], format) => `${format(first)} to ${format(last)}`;
+  return [name, range(accuracy, (value) => `${Math.round(value * 100)}%`), range(pace, (value) => value.toFixed(2))];
+}
+
+function table(rows) {
+  const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
+  return rows
+    .map((row) => row.map((cell, column) => (column === 0 ? cell.padEnd(widths[column]) : cell.padStart(widths[column]))).join('  '))
+    .join('\n');
+}
+
+function title(runs) {
+  return `${scenario.id}@${scenario.version} ${scenario.fingerprint}, ${runs} runs per player, seed "${values.seed}"`;
+}
+
+function verdict(passed) {
+  return passed ? 'PASS' : 'FAIL';
+}
+
 function climbReport(runs) {
   const { players, checks } = simulate(scenario, { runs, seed: values.seed });
-
-  const whole = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
-  const percent = new Intl.NumberFormat('en', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const range = ([first, last], format) => `${format(first)} to ${format(last)}`;
 
   const rows = [
     ['player', 'chance of a hit', 'time / reference', 'mean pts', 'median pts', 'accuracy', 'reach top', 'mean rung'],
     ...players.map(({ player, meanPoints, medianPoints, accuracy, reachedTop, meanRung }) => [
-      player.name,
-      range(player.accuracy, (value) => `${Math.round(value * 100)}%`),
-      range(player.pace, (value) => value.toFixed(2)),
-      whole.format(meanPoints),
-      whole.format(medianPoints),
-      percent.format(accuracy),
-      percent.format(reachedTop),
+      ...profile(player),
+      whole(meanPoints),
+      whole(medianPoints),
+      percent(accuracy),
+      percent(reachedTop),
       meanRung.toFixed(1),
     ]),
   ];
-  const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
-  const lines = rows.map((row) =>
-    row.map((cell, column) => (column === 0 ? cell.padEnd(widths[column]) : cell.padStart(widths[column]))).join('  '),
-  );
+  return `${title(runs)}
 
-  const verdict = (passed) => (passed ? 'PASS' : 'FAIL');
-  return `${scenario.id}@${scenario.version} ${scenario.fingerprint}, ${runs} runs per player, seed "${values.seed}"
-
-${lines.join('\n')}
+${table(rows)}
 
 Chance and time go in a straight line from the first rung to the last. Accuracy is what was
 measured: who falls early only sees the easy rungs.
@@ -113,4 +135,33 @@ measured: who falls early only sees the easy rungs.
 ${verdict(checks.careBeatsRush)}  the careful player (90%) gets more points than the rusher (80%)
 ${verdict(checks.rungsRise)}  each rung is worth more than the one before
 ${verdict(checks.topInReach)}  the near-perfect player (97%) reaches the top in at least half of the runs`;
+}
+
+function sprintReport(runs) {
+  const { players, gainOfCare, checks } = simulateSprint(scenario, { runs, seed: values.seed });
+  const skipping = simulateSprint(scenario, { runs, seed: values.seed }, hasty);
+  const rows = [
+    ['player', 'chance of a hit', 'time / reference', 'mean pts', 'median pts', '8 runs in 10', 'accuracy', 'answers', 'fewest', 'enough for bonus', 'mean, skipping'],
+    ...players.map(({ player, meanPoints, medianPoints, usualPoints, accuracy, meanAnswers, fewestAnswers, enoughForBonus }, i) => [
+      ...profile(player),
+      whole(meanPoints),
+      whole(medianPoints),
+      usualPoints.map(whole).join(' to '),
+      percent(accuracy),
+      meanAnswers.toFixed(1),
+      String(fewestAnswers),
+      percent(enoughForBonus),
+      whole(skipping.players[i].meanPoints),
+    ]),
+  ];
+  return `${title(runs)}
+
+${table(rows)}
+
+Chance and time go in a straight line from the first level to the last. After a mistake the right
+answer stays for 2.2 s. In the last column, everybody skips it after 0.4 s.
+
+${verdict(checks.carePays)}  at the pace of the rusher, 90% right gives ${percent(gainOfCare - 1)} more points than 80%
+${verdict(checks.guessingFails)}  answering without reading gives less than a quarter of the points of the careful player
+${verdict(checks.bonusInReach)}  the careful player has the ${scenario.answersForBonus} answers for the bonus in at least 9 runs of 10`;
 }

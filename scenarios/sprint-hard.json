@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "sprint-hard",
+  "version": 1,
+  "extends": "sprint-light@1",
+  "author": "Rafael",
+  "name": { "pt-BR": "Sprint difícil", "en": "Hard Sprint" },
+  "description": { "pt-BR": "Dois minutos de contas com vários passos.", "en": "Two minutes of questions with several steps." },
+  "difficulty": 3,
+  "levels": [
+    { "skill": "mul_2d_1d", "points": 90, "refMs": 9000 },
+    { "skill": "div_exact_2d_1d", "points": 90, "refMs": 9000 },
+    { "skill": "add_carry_3d", "points": 100, "refMs": 9000 },
+    { "skill": "sub_borrow_3d", "points": 120, "refMs": 11000 }
+  ]
+}
