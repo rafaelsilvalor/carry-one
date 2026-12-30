@@ -1,6 +1,6 @@
 # 0029: No Sprint, quem é mais rápido ganha de quem só acerta mais
 
-**Situação:** os níveis, pontos e tempos foram aprovados por Rafael em 29/12/2026. A simulação é de 30/12/2026, e falta o sim dele para o mínimo de respostas do bônus.
+**Situação:** os níveis, pontos e tempos foram aprovados por Rafael em 29/12/2026. A simulação é de 30/12/2026, e falta o sim dele para esta decisão, para o limite de quem chuta e para o mínimo de respostas do bônus.
 
 **Problema:** na Escalada, quem corre e acerta 80% rende menos que quem vai devagar e acerta 90%. No Sprint, o relógio é o mesmo para todos, e quem responde em metade do tempo faz quase o dobro das contas. A regra da Escalada ainda serve aqui?
 
@@ -23,7 +23,7 @@
 | Quase perfeito, 97% | 2.679 em 40 | 3.201 em 26 | 2.938 em 16 |
 | De 80% para 90%, no ritmo de quem corre | +46% | +40% | +34% |
 
-- **Chutar sem ler:** rende menos de um quarto de quem vai devagar. Se a pessoa pular toda resposta certa em 0,4 s, sobe para 311, 525 e 677. Não chega a um bom recorde, e pede uma resposta a cada 0,2 s. Na Difícil o número real é menor, porque o perfil acerta 1% até em contas de três algarismos.
+- **Chutar sem ler:** o limite da Escalada, um vigésimo de quem vai devagar, falha nas três dificuldades: aqui é 8%, 12% e 19%. O limite do Sprint foi escolhido depois de ver esses números: um quarto. Ele vale para quem espera a resposta certa. Quem pula toda resposta certa em 0,4 s passa dele: 311, 525 e 677, ou 29%, 42% e 56%. Não chega a um bom recorde, e pede uma resposta a cada 0,2 s. Na Difícil o número real é menor, porque o perfil acerta 1% até em contas de três algarismos.
 - **Ninguém fica sem contas:** a lista não tem fim, e um teste responde quase 200 vezes em 2 minutos.
 - **Mínimo de respostas para o bônus:** com 10, quem vai devagar na Difícil fica sem ele em 15% das runs, mesmo acertando 90%. O menor número de respostas desse perfil foi 8.
 
