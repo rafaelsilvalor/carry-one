@@ -46,6 +46,22 @@
   -webkit-user-select: text;
 }
 
+/* The tool is only here in a window with room for one, 800px wide at least. */
+.mistake-row:has(.mistake-tool) {
+  display: flex;
+  align-items: baseline;
+  gap: 4cqw;
+}
+
+.mistake-row .mistake-tool {
+  color: var(--color-muted);
+  font-family: var(--font-text);
+  font-size: min(1.125rem, 3.4cqw);
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+  line-height: 1.2;
+}
+
 .mistake-lines {
   font-size: min(200cqw / var(--length), 2.75rem, 48px);
   line-height: 1.12;
@@ -245,6 +261,10 @@
 
   .mistake-lines {
     font-size: min(200cqw / var(--length), 1.75rem, 40px);
+  }
+
+  .mistake-row:has(.mistake-tool) .mistake-lines {
+    font-size: min(120cqw / var(--length), 1.75rem, 40px);
   }
 
   .run .mistake-actions button {

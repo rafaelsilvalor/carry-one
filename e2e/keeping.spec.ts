@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { Game } from './game';
 import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems, textsOverWater } from './inspect';
 import { english, portuguese } from './texts';
+import { tools, type Tool } from '../src/core/engine/tools';
 import { runAt, storedTraining, TrainingGame } from './trainingGame';
 
 const { text } = english;
@@ -21,10 +22,21 @@ async function openAt(game: TrainingGame, level: Parameters<typeof runAt>[0], an
 async function untilLevel(game: TrainingGame, places: number, operator = ''): Promise<void> {
   for (let i = 0; i < 20; i++) {
     const question = await game.question();
-    if (question.includes(operator) && (await row(game.page).locator('> *').count()) === places) return;
+    const digits = Math.max(...(question.match(/\d+/g) ?? []).map(({ length }) => length));
+    if (question.includes(operator) && digits === Math.max(places, 1)) return;
     await game.give('right');
   }
   throw new Error(`No question with ${places} places`);
+}
+
+const toolBox = (page: Page, tool: Tool, texts = english) => page.getByRole('checkbox', { name: texts.text(`tool.${tool}`) });
+
+/** Before a run, with these and no other. */
+async function choose(game: TrainingGame, ...wanted: Tool[]): Promise<void> {
+  // For a moment, the screen ignores a press.
+  await game.wait(1000);
+  for (const tool of tools) await toolBox(game.page, tool, game.texts).setChecked(false, { force: true });
+  for (const tool of wanted) await toolBox(game.page, tool, game.texts).setChecked(true, { force: true });
 }
 
 async function keep(page: Page, ...numbers: number[]): Promise<void> {
@@ -86,6 +98,100 @@ test('keeps with Space, takes off, clears and brings back, and only Enter answer
   await game.question();
   await game.leave();
   await expect(game.end).toContainText(text('training.kept', { count: 1 }));
+});
+
+test('takes up to two tools, and remembers them', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  const chosen = async () => {
+    const states = await Promise.all(tools.map(async (tool) => ((await toolBox(page, tool).isChecked()) ? [tool] : [])));
+    return states.flat();
+  };
+  expect(await chosen()).toEqual(['places']);
+  await choose(game, 'rounding', 'places');
+  expect(await chosen()).toEqual(['places', 'rounding']);
+  // The oldest one leaves.
+  await toolBox(page, 'line').focus();
+  await page.keyboard.press('Space');
+  expect(await chosen()).toEqual(['places', 'line']);
+  await expect(game.home).toContainText(text('training.tools', { count: 2, max: 2 }));
+
+  await game.reload();
+  await game.goToTraining();
+  expect(await chosen()).toEqual(['places', 'line']);
+
+  await choose(game);
+  await game.train();
+  await expect(row(page)).toHaveCount(0);
+  await keep(page, 7);
+  await expect(typed(page)).toHaveText('7');
+  await game.leave();
+  await game.train('training.again');
+  await expect(row(page)).toHaveCount(0);
+});
+
+test('changes the tool with a key or a click, empties the sketch and stores every number with its tool', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  await choose(game, 'line', 'rounding');
+  await game.train();
+  const inUse = (tool: Tool) => expect(game.run).toHaveAttribute('data-tool', tool);
+  await inUse('line');
+  await keep(page, 77, 85);
+  await expect(kept(page)).toHaveText(['77', '85']);
+  await page.keyboard.type('8');
+  await page.keyboard.press('t');
+  await inUse('rounding');
+  await expect(kept(page)).toHaveCount(0);
+  await expect(typed(page)).toHaveText('8');
+  await page.keyboard.press('Backspace');
+  await keep(page, 87, 2);
+  await expect(kept(page)).toHaveText(['87', '2']);
+  await page.keyboard.press('NumpadDivide');
+  await inUse('line');
+  const swap = page.locator('.run-tools');
+  await swap.click();
+  await inUse('rounding');
+  await swap.focus();
+  await page.keyboard.press('Enter');
+  await inUse('line');
+
+  await game.give('right');
+  const stored = async () => {
+    const run = (await storedTraining(page)).toSorted((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0)).at(-1);
+    return ((run?.answers ?? []) as { attempt: { kept?: unknown } }[]).at(-1)?.attempt.kept;
+  };
+  await expect.poll(stored).toEqual([
+    { value: 77, tool: 'line' },
+    { value: 85, tool: 'line' },
+    { value: 87, tool: 'rounding' },
+    { value: 2, tool: 'rounding' },
+  ]);
+  // The next question goes on with it.
+  await game.question();
+  await inUse('line');
+});
+
+test('takes only one number off the line with a double click, although the others move', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  await choose(game, 'line');
+  await game.train();
+  await expect(page.locator('.run-tools')).toHaveCount(0);
+  await keep(page, 200, 201, 202, 203);
+  await kept(page).first().dblclick();
+  await expect(kept(page)).toHaveText(['201', '202', '203']);
+});
+
+test('says after a mistake which tool goes with the shortcut', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'mul_near_base_2d');
+  await game.train();
+  // Not a warm-up, which can be known by heart.
+  for (let i = 0; i < 20 && !/^\d\d × \d\d$/.test(await game.question()); i++) await game.give('right');
+  await game.answer('wrong');
+  const names = tools.map((tool) => text('help.tool', { tool: { key: `tool.${tool}`, values: {} } }));
+  expect(names).toContain(await page.locator('.mistake-tool').textContent());
 });
 
 test('leaves the other numbers in place, so a double click takes only one off', async ({ page }) => {
@@ -196,8 +302,15 @@ test.describe('on a phone', () => {
     const game = new TrainingGame(page, english, 'touch');
     await openAt(game, 'add_carry_2d');
     await expect(game.home).not.toContainText(text('training.keepHow'));
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
     await game.train();
     await expect(row(page)).toHaveCount(0);
+    expect(await game.answer('wrong')).toBe('miss');
+    await expect(page.locator('.mistake-help')).toBeVisible();
+    await expect(page.locator('.mistake-tool')).toHaveCount(0);
+    await game.goOn();
+    // For a moment, the keys ignore a tap: it could be the second one on the button to go on.
+    await game.wait(1000);
     expect(await game.give('right')).toBe('hit');
   });
 });
@@ -207,7 +320,8 @@ for (const tilt of ['frame', 'deg4', 'deg10', 'straight', null]) {
     test.describe(`${tilt ?? 'without bands'} at ${viewport.width}x${viewport.height}`, () => {
       test.use({ viewport, locale: 'pt-BR', contextOptions: { reducedMotion: 'reduce' } });
 
-      test('fits every number between the question and the answer', async ({ page }) => {
+      for (const [chosen, slots] of [['places', 3], ['rounding', 2]] as const) {
+      test(`fits every number of ${chosen === 'places' ? 'Places' : 'Line and Rounding'} between the question and the answer`, async ({ page }) => {
         await page.addInitScript((saved) => {
           localStorage.setItem('carry-one.theme', saved === null ? 'mix' : 'blue');
           if (saved !== null) localStorage.setItem('carry-one.tilt', saved);
@@ -216,8 +330,6 @@ for (const tilt of ['frame', 'deg4', 'deg10', 'straight', null]) {
         await openAt(game, 'add_carry_3d');
         await freeAxeFromHeldClock(page);
         expect(await brokenTexts(page)).toEqual([]);
-        await game.train();
-        await untilLevel(game, 3);
         const isWhole = async (step: string) => {
           if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${tilt}-${viewport.width}-${step}.png` });
           const hasBands = tilt !== null && viewport.height >= 600;
@@ -226,12 +338,23 @@ for (const tilt of ['frame', 'deg4', 'deg10', 'straight', null]) {
           if (hasBands && (tilt === 'frame' || tilt === 'straight')) expect.soft(await textsOverWater(page), step).toEqual([]);
           expect.soft((await seriousProblems(page)).problems, step).toEqual([]);
         };
-        await isWhole('empty');
-        await keep(page, 8888, 8888, 8888);
-        await isWhole('full');
+        await choose(game, 'line', chosen);
+        expect((await seriousProblems(page)).problems).toEqual([]);
+        await game.train();
+        await untilLevel(game, 3);
+        if (chosen === 'rounding') {
+          await isWhole('line empty');
+          await keep(page, 8888, 8889, 8890, 8891);
+          await isWhole('line full');
+          await page.keyboard.press('t');
+        }
+        await isWhole(`${chosen} empty`);
+        await keep(page, ...Array.from({ length: slots }, () => 8888));
+        await isWhole(`${chosen} full`);
         await game.answer('wrong');
-        await isWhole('miss');
+        await isWhole(`${chosen} miss`);
       });
+      }
     });
   }
 }

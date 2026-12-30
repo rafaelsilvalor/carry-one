@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { EndedTraining, TrainingStart } from '../../core/engine/training';
+import type { Tool } from '../../core/engine/tools';
 import type { TrainingProgress } from '../../core/engine/trainingProgress';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
 import type { Look } from '../../storage/answerFormat';
 import { calendarDay } from '../../storage/calendarDay';
+import { readTools, saveTools } from '../../storage/settings';
 import { randomId } from '../randomId';
 import { useTheme } from '../theme/useTheme';
 import { keepTraining, loadProgress, type TrainingKept } from './keepTraining';
@@ -28,6 +30,11 @@ type Screen =
 export function TrainingFlow({ scenario, onStart }: Props) {
   const [screen, setScreen] = useState<Screen>({ name: 'home', hasDecided: false });
   const { look } = useTheme();
+  const [tools, setTools] = useState(readTools);
+  const chooseTools = (chosen: readonly Tool[]) => {
+    saveTools(chosen);
+    setTools([...chosen]);
+  };
   const train = (progress: TrainingProgress) =>
     setScreen({ name: 'run', start: { seed: randomId(2), today: calendarDay(new Date()), progress }, look });
 
@@ -37,6 +44,8 @@ export function TrainingFlow({ scenario, onStart }: Props) {
         <TrainingHome
           scenario={scenario}
           hasDecided={screen.hasDecided}
+          tools={tools}
+          onTools={chooseTools}
           onTrain={train}
           onTest={({ hasStarted }) => setScreen({ name: 'test', hasProgress: hasStarted })}
           onStart={onStart}
@@ -56,6 +65,7 @@ export function TrainingFlow({ scenario, onStart }: Props) {
           key={screen.start.seed}
           scenario={scenario}
           start={screen.start}
+          tools={tools}
           onAnswer={(run) => void keepTraining(run, { isOver: false, look: screen.look })}
           onEnd={(run) => setScreen({ name: 'end', run, keeping: keepTraining(run, { look: screen.look }) })}
         />

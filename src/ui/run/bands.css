@@ -9,7 +9,7 @@
 }
 
 /* A band that passes under the corners or the keys never covers them. */
-[data-tilt] .run > :is(.run-corner, .run-music, .run-sound, .run-leave, .run-keys, .run-help) {
+[data-tilt] .run > :is(.run-corner, .run-tools, .run-music, .run-sound, .run-leave, .run-keys, .run-help) {
   position: relative;
   z-index: 1;
 }

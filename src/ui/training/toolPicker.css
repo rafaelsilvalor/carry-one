@@ -1,0 +1,100 @@
+/* The tools to take to a Training, beside what it says of the level. The chosen ones are lit. */
+.tools {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tools legend {
+  padding: 0 0 0.35em;
+  color: var(--quiet);
+  font-size: 1.5rem;
+}
+
+.tool {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  padding: 0.4rem 1.25rem 0.5rem 0.9rem;
+  background: var(--color-surface);
+  /* Only forced colors show it, where the light of the chosen ones is gone. */
+  border: 2px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tool-icon {
+  grid-row: span 2;
+  width: 5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+}
+
+.tool-name {
+  align-self: end;
+  font-size: 1.625rem;
+  line-height: 1.1;
+}
+
+.screen .tool-how {
+  align-self: start;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.tool:hover:not(:has(:checked)) .tool-name {
+  color: var(--color-hit);
+}
+
+.tool:has(:checked) {
+  background: var(--color-text);
+  color: var(--color-ink);
+}
+
+.tool:has(:focus-visible) {
+  outline: 3px solid var(--color-rung, currentColor);
+  outline-offset: 2px;
+}
+
+.tools > .prose {
+  margin-top: 0.5rem;
+  color: var(--quiet);
+}
+
+@media (forced-colors: active) {
+  .tool:has(:checked) {
+    border-color: Highlight;
+  }
+}
+
+/* Beside the level and what the Training is. In a narrower window they come under it, and the page scrolls. */
+@media (min-width: 1100px) {
+  .training-home .screen-body:has(.tools) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: center;
+    column-gap: 3rem;
+  }
+
+  .training-home .screen-body:has(.tools) .training-level strong {
+    font-size: min(6.4cqw, 11vh);
+  }
+
+  .training-home .tools {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+}

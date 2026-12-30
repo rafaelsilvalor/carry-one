@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Tool } from '../../core/engine/tools';
 import type { TrainingProgress } from '../../core/engine/trainingProgress';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
@@ -15,6 +16,7 @@ import { useMedia } from '../useMedia';
 import { Water, WaterEdge } from '../water/Water';
 import { DamagedEntries } from './DamagedEntries';
 import { loadProgress } from './keepTraining';
+import { ToolPicker } from './ToolPicker';
 import './training.css';
 import { aimOf, levelNumber } from './trainingView';
 import { skillName } from '../result/resultView';
@@ -23,6 +25,9 @@ interface Props {
   scenario: TrainingScenario;
   /** Whether the person has just said no to the placement test, or done it. */
   hasDecided: boolean;
+  /** The ones to take, in the order they were chosen. */
+  tools: readonly Tool[];
+  onTools(chosen: readonly Tool[]): void;
   onTrain(progress: TrainingProgress): void;
   onTest(known: KnownProgress): void;
   onStart(): void;
@@ -31,7 +36,7 @@ interface Props {
 type Read = { known: KnownProgress } | { failure: StorageFailure };
 
 /** Before a run: the level where the person is, and the placement test, first for who never trained. */
-export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }: Props) {
+export function TrainingHome({ scenario, hasDecided, tools, onTools, onTrain, onTest, onStart }: Props) {
   const { text, pick } = useI18n();
   const hasTools = useMedia(roomForTools);
   const [read, setRead] = useState<Read | null>(null);
@@ -107,9 +112,9 @@ export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }:
                 <Texts texts={[aimOf(scenario, known.progress)]} />
               </p>
               <p className="prose">{text('training.how')}</p>
-              {hasTools ? <p className="prose">{text('training.keepHow')}</p> : null}
               <DamagedEntries count={known.unreadable} />
             </div>
+            {hasTools ? <ToolPicker chosen={tools} onChange={onTools} /> : null}
           </>
         )}
       </div>

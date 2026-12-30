@@ -1,4 +1,5 @@
 import { describePrompt, type Message, type OperationPrompt, type Question } from './question';
+import { slotsOf, type Tool } from './tools';
 
 type Operator = OperationPrompt['operator'];
 
@@ -44,6 +45,37 @@ export function explain({ prompt, answerSpec, skillTag }: Question): Explanation
     case 'divide':
       return skillTag === 'div_table' ? undoTable(left, right, answerSpec.value) : divide(left, right, answerSpec.value);
   }
+}
+
+/** The ones left out are known by heart, or have no tool in the game. */
+const toolsOfIdeas: Partial<Record<string, Tool>> = {
+  'shortcut.addPlaces': 'places',
+  'shortcut.subtractPlaces': 'places',
+  'shortcut.divideParts': 'places',
+  'shortcut.addUnits': 'places',
+  'shortcut.makeTen': 'places',
+  'shortcut.subtractUnits': 'places',
+  'shortcut.setAside': 'places',
+  'shortcut.splitTen.add': 'places',
+  'shortcut.nextTen.add': 'places',
+  'shortcut.countUp': 'line',
+  'shortcut.countUpStopping': 'line',
+  'shortcut.addToTen': 'line',
+  'shortcut.subtractToTen': 'line',
+  'shortcut.inOrder': 'line',
+  'shortcut.inOrderToRound': 'line',
+  'shortcut.addRound': 'rounding',
+  'shortcut.addNine': 'rounding',
+  'shortcut.subtractRound': 'rounding',
+  'shortcut.divideRound': 'rounding',
+  'shortcut.splitTen.subtract': 'rounding',
+  'shortcut.nextTen.subtract': 'rounding',
+};
+
+/** The tool to keep the numbers of this shortcut with, for this very question. */
+export function toolFor({ prompt }: Question, { idea }: Explanation): Tool | undefined {
+  const tool = toolsOfIdeas[idea.key];
+  return tool !== undefined && slotsOf(tool, prompt) > 0 ? tool : undefined;
 }
 
 /* Writing */

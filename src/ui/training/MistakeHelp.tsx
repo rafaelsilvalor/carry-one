@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import type { Question } from '../../core/engine/question';
-import { explain, type Explanation } from '../../core/engine/shortcut';
+import { explain, toolFor, type Explanation } from '../../core/engine/shortcut';
 import { readMistake } from '../../core/validators/readMistake';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
 import { Keypad, type Key } from '../run/Keypad';
 import { answerCells } from '../run/runView';
+import { roomForTools } from '../run/tools';
+import { toolName } from '../run/toolText';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { useMedia } from '../useMedia';
 import { useSpeaking } from '../useSpeaking';
 import './mistakeHelp.css';
 import {
@@ -81,23 +84,31 @@ function Hint({ question, typed, explanation, isPaused, onSteps, onContinue }: H
   // Nothing more to open: the idea takes the place of an equality that is already on the screen.
   const isIdeaTheLine = !isShortcut && !hasNeighbors && mistake !== null;
   const sentence = mistake === null || isShowingNeighbors ? idea : message(mistake);
-  const said = [sentence, ...(isIdeaTheLine ? [idea] : lines.map(textOf))].join(' ');
+  // Also to who took none, to know which one to take. A phone has no tools.
+  const tool = toolFor(question, explanation);
+  const hasTools = useMedia(roomForTools);
+  const toolText = hasTools && tool !== undefined ? text('help.tool', { tool: toolName(tool) }) : null;
+  const said = [sentence, ...(isIdeaTheLine ? [idea] : lines.map(textOf)), ...(toolText === null ? [] : [toolText])].join(' ');
 
   return (
     <div className="mistake-help mistake-hint" onClickCapture={ignoreEarlyPress}>
       <div className="mistake-body">
         <p className="mistake-words">{together(sentence)}</p>
-        {isIdeaTheLine ? (
-          <p className="mistake-words">{together(idea)}</p>
-        ) : (
-          <div className="mistake-lines" style={lengthOf(lines.map(textOf))}>
-            {lines.map((line, i) => (
-              <p key={i} data-asked={(isShowingNeighbors && textOf(line) === factText(i18n, explanation)) || undefined}>
-                <Written pieces={line} />
-              </p>
-            ))}
-          </div>
-        )}
+        {/* Side by side, or the help would be taller than the keys and move the question. */}
+        <div className="mistake-row">
+          {isIdeaTheLine ? (
+            <p className="mistake-words">{together(idea)}</p>
+          ) : (
+            <div className="mistake-lines" style={lengthOf(lines.map(textOf))}>
+              {lines.map((line, i) => (
+                <p key={i} data-asked={(isShowingNeighbors && textOf(line) === factText(i18n, explanation)) || undefined}>
+                  <Written pieces={line} />
+                </p>
+              ))}
+            </div>
+          )}
+          {toolText === null ? null : <p className="mistake-tool">{toolText}</p>}
+        </div>
       </div>
       <div className="mistake-actions">
         {isShortcut || (hasNeighbors && !isShowingNeighbors) ? (

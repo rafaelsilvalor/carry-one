@@ -12,4 +12,7 @@ export const toolKeys: Partial<Record<string, RunEvent>> = {
   l: { type: 'clear' },
   L: { type: 'clear' },
   '*': { type: 'clear' },
+  t: { type: 'swap' },
+  T: { type: 'swap' },
+  '/': { type: 'swap' },
 };

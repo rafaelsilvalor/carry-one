@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { skillTags } from '../core/engine/questionList';
+import { tools } from '../core/engine/tools';
 
 // What a run of any kind has. Each kind adds its own in a file of its own.
 
@@ -79,7 +80,7 @@ const miss = z.strictObject({ ...answered, isCorrect: z.literal(false), errorTyp
 export const attempt = z.discriminatedUnion('isCorrect', [hit, miss]);
 
 /** Missing in a direct answer, and in every one from before the game had it. */
-const kept = z.array(z.strictObject({ value: count, tool: z.enum(['places']) })).min(1).readonly().optional();
+const kept = z.array(z.strictObject({ value: count, tool: z.enum(tools) })).min(1).readonly().optional();
 /** As `TrainingAttempt`. */
 export const trainingAttempt = z.discriminatedUnion('isCorrect', [hit.extend({ kept }), miss.extend({ kept })]);
 

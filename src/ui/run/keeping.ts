@@ -44,3 +44,8 @@ export function dropNumber(keeping: Keeping, id = keeping.shown.at(-1)?.id): Kee
   if (!keeping.shown.some((other) => other.id === id)) return keeping;
   return { ...keeping, shown: keeping.shown.filter((other) => other.id !== id) };
 }
+
+/** Only from the screen. Returns the same one when there is none. */
+export function clearNumbers(keeping: Keeping): Keeping {
+  return keeping.shown.length === 0 ? keeping : { ...keeping, shown: [] };
+}

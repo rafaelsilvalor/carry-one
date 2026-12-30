@@ -8,6 +8,7 @@ import {
   type Training,
   type TrainingStart,
 } from '../../core/engine/training';
+import { tools, type Tool } from '../../core/engine/tools';
 import { levelOf, type TargetTimeOffer, type TrainingProgress } from '../../core/engine/trainingProgress';
 import type { TrainingRules } from '../../core/scenario/format';
 import { loadScenario, type TrainingScenario } from '../../core/scenario/loadScenario';
@@ -24,7 +25,6 @@ export function loadTraining(files: readonly unknown[]): TrainingScenario | unde
 }
 
 const trainingKind: RunKind<Training> = {
-  tool: 'places',
   answer: answerTraining,
   leave: leaveTraining,
   momentOf(run, { attempt }, before) {
@@ -35,8 +35,9 @@ const trainingKind: RunKind<Training> = {
   },
 };
 
-export function openTraining(scenario: TrainingScenario, start: TrainingStart): RunView<Training> {
-  return viewOf(trainingKind, startTraining(scenario, start));
+/** `chosen` comes in any order. The run starts with the first one of the list on the screen before it. */
+export function openTraining(scenario: TrainingScenario, start: TrainingStart, chosen: readonly Tool[] = []): RunView<Training> {
+  return viewOf({ ...trainingKind, tools: tools.filter((tool) => chosen.includes(tool)) }, startTraining(scenario, start));
 }
 
 /** 1 is the first level of the track. */

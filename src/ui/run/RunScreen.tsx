@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
-import { slotsOf } from '../../core/engine/tools';
+import type { Tool } from '../../core/engine/tools';
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { MusicToggle } from '../music/MusicToggle';
 import { SoundToggle } from '../sound/SoundToggle';
@@ -25,7 +25,7 @@ import { Digits } from './Digits';
 import { shownNumbers, type Keeping } from './keeping';
 import { Keypad, type Key } from './Keypad';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
-import { Places } from './Places';
+import { ToolSketch } from './ToolSketch';
 import './run.css';
 import './bands.css';
 import {
@@ -41,6 +41,7 @@ import {
   type RunView,
 } from './runView';
 import { roomForTools, toolKeys } from './tools';
+import { toolName } from './toolText';
 import { useHeldEnter } from './useHeldEnter';
 import { useRunClock } from './useRunClock';
 
@@ -194,7 +195,7 @@ export function RunScreen<Run extends AnyRun>({
     if (ended !== null) tellEnd(ended);
   }, [ended]);
 
-  const tool = hasRoom ? view.kind.tool : undefined;
+  const tool = hasRoom ? view.tool : undefined;
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const isDigit = /^[0-9]$/.test(event.key);
@@ -240,6 +241,7 @@ export function RunScreen<Run extends AnyRun>({
   }, [readElapsed, startClock, tool]);
 
   const onDrop = useCallback((id: number) => dispatch({ type: 'drop', id }), []);
+  const onSwap = useCallback(() => dispatch({ type: 'swap' }), []);
 
   const splash = useMemo(() => {
     if (feedback === null || feedback.moment === 'miss') return null;
@@ -268,6 +270,9 @@ export function RunScreen<Run extends AnyRun>({
       <Water streak={view.run.streak} isAsking={asked !== null} splash={splash} />
       <h1 className="sr-only">{text('app.name')}</h1>
       <div className="run-corner">{corner(view, readElapsed)}</div>
+      {tool === undefined || view.kind.tools === undefined || view.kind.tools.length < 2 ? null : (
+        <SwapButton tools={view.kind.tools} tool={tool} isAsking={asked !== null} onSwap={onSwap} />
+      )}
       <MusicToggle className="run-music" compact />
       <SoundToggle className="run-sound" compact />
       <button
@@ -283,7 +288,7 @@ export function RunScreen<Run extends AnyRun>({
       <div className="run-stage">
         <Question question={question} />
         {tool === undefined ? null : (
-          <Places slots={slotsOf(tool, question.prompt)} keeping={view.keeping} isAsking={asked !== null} onDrop={onDrop} />
+          <ToolSketch tool={tool} prompt={question.prompt} keeping={view.keeping} isAsking={asked !== null} onDrop={onDrop} />
         )}
         <AnswerLine typed={typed} right={question.answerSpec.value} isMiss={feedback?.moment === 'miss'} />
         <Note typed={feedback === null ? null : typed} praised={praised} />
@@ -310,11 +315,40 @@ export function RunScreen<Run extends AnyRun>({
       </p>
       {/* Apart from the question, which would be said again with each digit. */}
       <p className="sr-only" aria-live="polite">
-        {view.phase === 'question' ? view.typed || (tool === undefined ? '' : saidKept(i18n, view.keeping)) : ''}
+        {view.phase !== 'question' ? '' : view.hasSwapped && tool !== undefined ? text('run.tool', { tool: toolName(tool) }) : view.typed || saidKept(i18n, view.keeping)}
       </p>
     </main>
   );
 }
+
+interface SwapProps {
+  tools: readonly Tool[];
+  /** The one in use. */
+  tool: Tool;
+  isAsking: boolean;
+  onSwap(): void;
+}
+
+/** The tools of the run side by side, with the one in use lit, and the key that goes to the other. */
+const SwapButton = memo(function SwapButton({ tools, tool, isAsking, onSwap }: SwapProps) {
+  const { text, message } = useI18n();
+  return (
+    <button
+      type="button"
+      className="run-tools"
+      aria-disabled={!isAsking}
+      onClick={onSwap}
+    >
+      <span className="sr-only">{`${text('run.swap')}. ${text('run.tool', { tool: toolName(tool) })}.`}</span>
+      {tools.map((other) => (
+        <span key={other} data-on={other === tool || undefined}>
+          {message(toolName(other))}
+        </span>
+      ))}
+      <kbd>T</kbd>
+    </button>
+  );
+});
 
 const Question = memo(function Question({ question }: { question: QuestionData }) {
   const { message } = useI18n();

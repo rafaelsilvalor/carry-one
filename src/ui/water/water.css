@@ -37,7 +37,7 @@
   clip-path: polygon(0.25em 0, 100% 0, calc(100% - 0.25em) 100%, 0 100%);
 }
 
-[data-water] :is(.run-music, .run-sound, .run-leave) {
+[data-water] :is(.run-tools, .run-music, .run-sound, .run-leave) {
   background: var(--color-bg);
 }
 

@@ -11,7 +11,7 @@ import type { Answered } from '../../core/engine/runStats';
 import type { Tool } from '../../core/engine/tools';
 import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import type { KeptNumber } from '../../core/telemetry/attempt';
-import { dropNumber, keepNumber, nothingKept, shownNumbers, type Keeping } from './keeping';
+import { clearNumbers, dropNumber, keepNumber, nothingKept, shownNumbers, type Keeping } from './keeping';
 
 /** Wide enough for any answer, and the same in every question, so it does not give the size away. */
 export const answerCells = 4;
@@ -49,8 +49,8 @@ export type TimedAnswer = Answer & { elapsedMs: number; kept: readonly KeptNumbe
 
 /** What changes from one kind of run to another. */
 export interface RunKind<Run extends AnyRun> {
-  /** What lets the person keep numbers on the way to an answer. Without it, there are none. */
-  tool?: Tool;
+  /** What lets the person keep numbers on the way to an answer, the first one in use at the start. Without it, there are none. */
+  tools?: readonly Tool[];
   /** Returns the same run when nothing was typed. */
   answer(run: Run, given: TimedAnswer): Run;
   leave(run: Run, elapsedMs: number): Ended<Run>;
@@ -60,7 +60,11 @@ export interface RunKind<Run extends AnyRun> {
   momentOf(run: Run, given: Given<Run>, before: Run): Moment;
 }
 
-export type RunView<Run extends AnyRun = Climb> = { kind: RunKind<Run> } & (
+export type RunView<Run extends AnyRun = Climb> = {
+  kind: RunKind<Run>;
+  /** The one in use, which lasts from one question to the next. */
+  tool: Tool | undefined;
+} & (
   | {
       phase: 'question';
       run: InProgress<Run>;
@@ -69,6 +73,8 @@ export type RunView<Run extends AnyRun = Climb> = { kind: RunKind<Run> } & (
       firstKeyAt: number | null;
       typed: string;
       keeping: Keeping;
+      /** Whether the tool has just changed, with nothing typed or kept since. */
+      hasSwapped: boolean;
     }
   /** `run` is already the next one, with its points and streak. */
   | { phase: 'feedback'; run: Run; given: Given<Run>; keeping: Keeping; moment: Moment; since: number }
@@ -87,15 +93,19 @@ export type RunEvent =
   /** Takes one kept number off, or the last one without an `id`. */
   | { type: 'drop'; id?: number }
   | { type: 'clear' }
+  /** The next tool, with nothing on the screen yet. */
+  | { type: 'swap' }
   | { type: 'confirm'; at: number; elapsedMs: number; source: Answer['inputSource'] }
   | { type: 'feedbackOver'; elapsedMs: number }
   /** Sent when the time of the run may be over. The run decides. */
   | { type: 'time'; elapsedMs: number }
   | { type: 'leave'; elapsedMs: number };
 
-export function viewOf<Run extends AnyRun>(kind: RunKind<Run>, run: Run): RunView<Run> {
-  if (isEnded(run)) return { kind, phase: 'ended', run };
-  if (isInProgress(run)) return { kind, phase: 'question', run, shownAt: null, firstKeyAt: null, typed: '', keeping: nothingKept };
+export function viewOf<Run extends AnyRun>(kind: RunKind<Run>, run: Run, tool = kind.tools?.[0]): RunView<Run> {
+  if (isEnded(run)) return { kind, tool, phase: 'ended', run };
+  if (isInProgress(run)) {
+    return { kind, tool, phase: 'question', run, shownAt: null, firstKeyAt: null, typed: '', keeping: nothingKept, hasSwapped: false };
+  }
   throw new Error('A run is either in progress or ended');
 }
 
@@ -109,9 +119,9 @@ function isEnded<Run extends AnyRun>(run: Run): run is Ended<Run> {
 
 /** Returns the same view when the event has nothing to change. */
 export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEvent): RunView<Run> {
-  const { kind } = view;
+  const { kind, tool } = view;
   if (view.phase === 'ended') return view;
-  if (event.type === 'leave') return { kind, phase: 'ended', run: kind.leave(view.run, event.elapsedMs) };
+  if (event.type === 'leave') return { kind, tool, phase: 'ended', run: kind.leave(view.run, event.elapsedMs) };
   if (view.phase === 'question') return updateQuestion(view, event);
 
   // A digit here cannot answer a question that nobody has seen, so it neither skips nor is kept.
@@ -127,8 +137,8 @@ export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEve
 }
 
 /** What comes after a feedback: the next question, unless there is no time left for one. */
-function nextOf<Run extends AnyRun>({ kind, run }: RunView<Run>, elapsedMs: number): RunView<Run> {
-  return viewOf(kind, kind.isTimeOver?.(run, elapsedMs) ? kind.leave(run, elapsedMs) : run);
+function nextOf<Run extends AnyRun>({ kind, run, tool }: RunView<Run>, elapsedMs: number): RunView<Run> {
+  return viewOf(kind, kind.isTimeOver?.(run, elapsedMs) ? kind.leave(run, elapsedMs) : run, tool);
 }
 
 function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunEvent): RunView<Run> {
@@ -143,17 +153,23 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
         // A digit can come a few milliseconds before the paint is known: the time starts with it.
         shownAt: view.shownAt ?? event.at,
         firstKeyAt: view.firstKeyAt ?? event.at,
+        hasSwapped: false,
       };
     case 'erase':
       return view.typed === '' && event.bringsBack ? bringBack(view) : withKeeping(view, view.keeping, view.typed.slice(0, -1));
     case 'keep': {
-      const keeping = keepNumber(view.keeping, view.typed, view.kind.tool, view.run.question);
+      const keeping = keepNumber(view.keeping, view.typed, view.tool, view.run.question);
       return keeping === view.keeping ? view : withKeeping(view, keeping, '');
     }
     case 'drop':
       return withKeeping(view, dropNumber(view.keeping, event.id));
     case 'clear':
-      return view.keeping.shown.length === 0 ? view : withKeeping(view, { ...view.keeping, shown: [] });
+      return withKeeping(view, clearNumbers(view.keeping));
+    case 'swap': {
+      const { tools = [] } = view.kind;
+      const next = tools[(tools.findIndex((tool) => tool === view.tool) + 1) % tools.length];
+      return next === undefined || next === view.tool ? view : { ...view, tool: next, keeping: clearNumbers(view.keeping), hasSwapped: true };
+    }
     case 'confirm':
       return confirm(view, event);
     case 'time':
@@ -169,14 +185,14 @@ function bringBack<Run extends AnyRun>(view: QuestionView<Run>): QuestionView<Ru
 }
 
 function withKeeping<Run extends AnyRun>(view: QuestionView<Run>, keeping: Keeping, typed = view.typed): QuestionView<Run> {
-  return keeping === view.keeping && typed === view.typed ? view : { ...view, keeping, typed };
+  return keeping === view.keeping && typed === view.typed ? view : { ...view, keeping, typed, hasSwapped: false };
 }
 
 function confirm<Run extends AnyRun>(
   view: QuestionView<Run>,
   { at, elapsedMs, source }: RunEvent & { type: 'confirm' },
 ): RunView<Run> {
-  const { kind } = view;
+  const { kind, tool } = view;
   const shownAt = view.shownAt ?? at;
   const run = kind.answer(view.run, {
     typed: view.typed,
@@ -187,10 +203,10 @@ function confirm<Run extends AnyRun>(
     kept: view.keeping.all,
   });
   // An answer after the time ends the run without being in it, and there is nothing to say about it.
-  if (isEnded(run) && run.answers.length === view.run.answers.length) return viewOf(kind, run);
+  if (isEnded(run) && run.answers.length === view.run.answers.length) return viewOf(kind, run, tool);
   const given: Given<Run> | undefined = run.answers.at(-1);
   if (run === view.run || given === undefined) return view;
-  return { kind, phase: 'feedback', run, given, keeping: view.keeping, moment: kind.momentOf(run, given, view.run), since: at };
+  return { kind, tool, phase: 'feedback', run, given, keeping: view.keeping, moment: kind.momentOf(run, given, view.run), since: at };
 }
 
 const climbKind: RunKind<Climb> = { answer, leave, momentOf };

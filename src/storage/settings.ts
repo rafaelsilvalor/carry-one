@@ -1,3 +1,5 @@
+import { maxTools, tools, type Tool } from '../core/engine/tools';
+
 // localStorage and not IndexedDB: it is read before the first paint, so the game never
 // flashes in the wrong language. The prefix is there because GitHub Pages shares the origin.
 const LOCALE_KEY = 'carry-one.locale';
@@ -7,6 +9,7 @@ const CHOICE_KEY = 'carry-one.climb';
 const SPRINT_KEY = 'carry-one.sprint';
 const THEME_KEY = 'carry-one.theme';
 const TILT_KEY = 'carry-one.tilt';
+const TOOLS_KEY = 'carry-one.tools';
 const MOTION_KEY = 'carry-one.motion';
 /** index.html reads it by this name, before any module of the game. */
 const PAGE_KEY = 'carry-one.page';
@@ -82,6 +85,16 @@ export function readMotion(): string | null {
 
 export function saveMotion(motion: string): void {
   save(MOTION_KEY, motion);
+}
+
+/** The tools for the Training, in the order they were chosen. Places until someone chooses, or chooses none. */
+export function readTools(): Tool[] {
+  const saved = read(TOOLS_KEY)?.split(' ') ?? ['places'];
+  return [...new Set(saved)].flatMap((name) => tools.filter((tool) => tool === name)).slice(0, maxTools);
+}
+
+export function saveTools(chosen: readonly Tool[]): void {
+  save(TOOLS_KEY, chosen.join(' '));
 }
 
 /** How the empty page looks while the game loads on the next visit, so another theme never shows first. */

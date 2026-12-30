@@ -289,7 +289,7 @@ test('says each thing once to a screen reader, after the mistake', async ({ page
   await expect(page.getByRole('status')).toHaveText(english.text('run.saidMiss', { answer: 1029 }));
   await expect(help.said).toBeEmpty();
   await help.wait(200);
-  await expect(help.said).toHaveText('1,050 is 50 × 21. Still to do: take away 21. 49 × 21 = 50 × 21 − 21');
+  await expect(help.said).toHaveText('1,050 is 50 × 21. Still to do: take away 21. 49 × 21 = 50 × 21 − 21 Good tool here: Rounding');
 
   await help.wait(1000);
   await help.openSteps();
@@ -308,7 +308,7 @@ test('in Portuguese, writes the numbers and the words of that language', async (
   await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { value: ['pt-BR'] }));
   const help = new Help(page, portuguese);
   await help.miss(near);
-  await expect(help.said).toHaveText('1.050 é 50 × 21. Faltou tirar 21. 49 × 21 = 50 × 21 − 21');
+  await expect(help.said).toHaveText('1.050 é 50 × 21. Faltou tirar 21. 49 × 21 = 50 × 21 − 21 Boa ferramenta aqui: Arredondar');
 });
 
 test.describe('on a phone', () => {

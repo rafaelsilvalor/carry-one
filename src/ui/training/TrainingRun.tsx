@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { hasFullSpeed } from '../../core/engine/scoring';
 import { levelOf } from '../../core/engine/trainingProgress';
 import type { EndedTraining, Training, TrainingStart } from '../../core/engine/training';
+import type { Tool } from '../../core/engine/tools';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
@@ -16,6 +17,8 @@ interface Props {
   scenario: TrainingScenario;
   /** Give the screen a `key` with the seed: another seed is another run. */
   start: TrainingStart;
+  /** The ones the person chose, in any order. */
+  tools: readonly Tool[];
   /** After each answer, with the run so far. React can repeat it. */
   onAnswer(run: Training): void;
   /** Once, after the last feedback or on leaving. */
@@ -29,11 +32,11 @@ const leaveTexts: LeaveTexts = {
   leave: 'training.leave',
 };
 
-export function TrainingRun({ scenario, start, onAnswer, onEnd }: Props) {
+export function TrainingRun({ scenario, start, tools, onAnswer, onEnd }: Props) {
   return (
     <FreshKeys>
       <RunScreen<Training>
-        start={() => openTraining(scenario, start)}
+        start={() => openTraining(scenario, start, tools)}
         leaveTexts={leaveTexts}
         corner={({ run }) => <Corner run={run} />}
         praise={praise}
