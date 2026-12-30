@@ -4,14 +4,12 @@
  */
 export function keepForOffline(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  const keep = async () => {
-    const registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
-    // An installed game can stay for days without opening again: it only comes back to the screen.
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) registration.update().catch(() => {});
-    });
-  };
-  const start = () => void keep().catch(() => {});
+  const worker = navigator.serviceWorker;
+  const start = () => void worker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+  // An installed game can stay for days without opening again: it only comes back to the screen.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) worker.getRegistration().then((registration) => registration?.update()).catch(() => {});
+  });
   // After the first screen, which goes first on a slow network.
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start, { once: true });

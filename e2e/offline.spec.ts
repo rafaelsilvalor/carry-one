@@ -118,6 +118,15 @@ test('brings a new version in the second opening, and never into a run', async (
   await expect(game.record).toContainText(game.texts.number(total));
 });
 
+test('looks for a new version when an open game comes back to the screen', async ({ page, site }) => {
+  await new Game(page).open();
+  await isKept(page, 'one');
+  site.publish('two');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await isKept(page, 'two');
+  await isOn(page, 'one');
+});
+
 test('gets out of a version that shows nothing', async ({ page, site }) => {
   await new Game(page).open();
   await isKept(page, 'one');
