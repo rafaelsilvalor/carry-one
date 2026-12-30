@@ -16,9 +16,9 @@
 
 **O que conta como apoio:** qualquer número guardado naquela conta, mesmo que tenha saído da tela, porque ele já ajudou. Por isso a resposta leva todos, na ordem.
 
-**A vez das revisões:** um acerto com apoio não passa a revisão, e o nível dela continuaria sempre em primeiro. Quem sempre usa apoio veria um só nível e nunca os outros vencidos. Então, no mesmo Treino, ele cede a vez. Esta parte ainda espera a opinião de Rafael, assim como a volta do tipo errado no mesmo Treino, que termina com um acerto mesmo com apoio.
+**A vez das revisões:** um acerto com apoio não passa a revisão, e o nível dela continuaria sempre em primeiro. Quem sempre usa apoio veria um só nível e nunca os outros vencidos. Então, no mesmo Treino, ele cede a vez. Rafael confirmou esta parte em 30/12/2026, assim como a volta do tipo errado no mesmo Treino, que termina com um acerto mesmo com apoio.
 
-**Ferramenta e desenho:** cada número leva o nome da ferramenta em uso, hoje só `places`. O que foi guardado não sabe como é desenhado, e assim outra ferramenta muda só o desenho e a quantidade de lugares.
+**Ferramenta e desenho:** cada número leva o nome da ferramenta em uso (docs/adr/0035). O que foi guardado não sabe como é desenhado, e assim outra ferramenta muda só o desenho e a quantidade de lugares.
 
 **Banco e arquivo:** o banco passa à versão 4 sem mudar nada do que está guardado, para uma aba antiga não tomar os Treinos novos por estragados (docs/adr/0020). O arquivo sobe para o `schema` 6, e os antigos continuam abrindo.
 

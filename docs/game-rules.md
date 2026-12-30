@@ -81,19 +81,41 @@ Pontos do acerto = pontos do degrau, ou do nível no Treino e no Sprint, × velo
 No Treino, em um computador, dá para resolver a conta em etapas: a pessoa digita um número do caminho e o deixa na tela, como 70 e 15 em 47 + 38. Rafael aprovou estas regras em 29/12/2026 (docs/adr/0034).
 
 - **Espaço só guarda.** Ele não responde e não diz se o número está certo, nem quando é a resposta. **Enter** dá a resposta final, e o erro conta como erro.
-- **Lugares:** um para cada casa do maior número da conta, dois em 47 + 38 e três em 356 + 278. Uma conta só com números de um algarismo não tem lugares. Com os lugares cheios, Espaço não faz nada, e o número continua no campo.
-- **Tirar:** Delete tira o último, L limpa todos e clicar em um número tira só ele, sem mover os outros. Com o campo vazio, Apagar traz o último de volta para corrigir, mas não enquanto a tecla fica apertada.
-- **No teclado numérico:** `+` guarda, `−` tira o último e `*` limpa todos.
-- **O que fica no histórico:** todos os números guardados na conta, na ordem, inclusive os que saíram da tela.
+- **Lugares:** a ferramenta diz quantos são, como está em "Ferramentas". Com os lugares cheios, Espaço não faz nada, e o número continua no campo.
+- **Tirar:** Delete tira o último, L limpa todos e clicar em um número tira só ele, mesmo com um clique duplo. Com o campo vazio, Apagar traz o último de volta para corrigir, mas não enquanto a tecla fica apertada.
+- **No teclado numérico:** `+` guarda, `−` tira o último, `*` limpa todos e `/` troca de ferramenta.
+- **O que fica no histórico:** todos os números guardados na conta, na ordem e com a ferramenta de cada um, inclusive os que saíram da tela.
 - **Maestria:** só a resposta direta conta. Uma conta com número guardado, mesmo que ele tenha saído da tela, fica fora das últimas 20, certa ou errada, e por isso não sobe nem desce a pessoa.
 - **Revisão:** o erro entra na fila como qualquer outro, e só acerto direto passa uma revisão.
 - **Pontos e sequência** são os mesmos da resposta direta.
 - Escalada, Sprint e teste inicial não têm números guardados. No celular, o Treino também não.
 
-Dois casos que a aprovação não cobria, e que esperam a opinião de Rafael:
+Rafael confirmou mais dois casos em 30/12/2026:
 
 - Um acerto com número guardado deixa a revisão vencida como estava, e no mesmo Treino ela dá a vez às outras vencidas.
 - Um tipo errado que volta no mesmo Treino para de voltar com um acerto, mesmo com número guardado. A revisão do dia seguinte continua marcada.
+
+## Ferramentas
+
+Antes do Treino, em um computador, a pessoa escolhe com que ferramentas vai guardar números: nenhuma, uma ou duas. Rafael aprovou as três em 30/12/2026 (docs/adr/0035).
+
+| Ferramenta | O que mostra | Lugares | 47 + 38 |
+| --- | --- | --- | --- |
+| Casas (`places`) | um lugar ao lado do outro | um para cada casa do maior número da conta; nenhum se todos têm um algarismo | 70 e 15 |
+| Reta (`line`) | os números em ordem sobre uma linha, com um salto até cada um que a pessoa guardou | quatro | 77 e 85 |
+| Arredondar (`rounding`) | um lugar para a conta redonda e outro para a diferença | dois | 87 e 2 |
+
+- **Escolha:** uma terceira tira a mais antiga. A escolha volta na próxima visita. Na primeira, vem só a Casas. Com duas, o Treino começa pela que vem antes na tabela.
+- **Trocar:** T, `/` ou um clique passa para a outra ferramenta, limpa o rascunho e não mexe no que está digitado. O que já foi guardado continua na resposta. A ferramenta em uso vale também para as próximas contas.
+- **A ferramenta não ajuda na conta:** mostra só os números da conta e os que a pessoa guardou, e nunca diz se estão certos nem qual ferramenta serve. A única exceção é o zero da Reta, onde começam a divisão, a multiplicação e a sequência. Ela marca também o primeiro número da soma, os dois da subtração e o dividido da divisão.
+- **Todas valem o mesmo:** mesmos pontos, mesma maestria, mesmas teclas.
+- **Depois de um erro,** a dica diz o nome da ferramenta que combina com aquele atalho, mesmo para quem não levou nenhuma. No celular, que não tem ferramentas, não diz. Contas de cor, e atalhos que não são de nenhuma das três, não dizem nada.
+
+| Atalho | Ferramenta |
+| --- | --- |
+| da esquerda para a direita, só as unidades, unidades que somam 10, deixar as unidades de lado, separar em dezena e unidade, dezena vizinha abaixo, separar em partes que dividem | Casas |
+| ir até a dezena e seguir, voltar até a dezena e seguir, contar até chegar, um número de cada vez | Reta |
+| arredondar e tirar, arredondar e devolver, mais 9, menos 9, dezena vizinha acima | Arredondar |
 
 ## Atalhos no erro
 

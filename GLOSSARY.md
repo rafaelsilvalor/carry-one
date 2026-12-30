@@ -45,12 +45,12 @@ Um número do caminho que a pessoa deixa na tela enquanto resolve uma **conta** 
 _Evite_: pedaço, resposta parcial; passo, que é do **atalho**
 
 **Lugar** (`slot`):
-O espaço na tela para um **número guardado**. Há um para cada casa do maior número da **conta**.
+O espaço na tela para um **número guardado**. A **ferramenta** diz quantos há.
 _Evite_: campo, que é onde se digita
 
 **Ferramenta** (`tool`):
-O que dá os **lugares** e o desenho dos **números guardados**. Hoje só existe a Casas (`places`).
-_Evite_: atalho
+O que dá os **lugares** e o desenho dos **números guardados**: Casas (`places`), Reta (`line`) ou Arredondar (`rounding`). A pessoa leva até duas para o Treino.
+_Evite_: atalho, estratégia, arsenal
 
 **Resposta direta** (`isDirect`):
 A resposta dada sem nenhum **número guardado** naquela **conta**, nem um que já saiu da tela. Só ela conta para a **maestria** e passa uma **revisão**.
