@@ -87,4 +87,12 @@ export async function visitScreens(game: Game, inspect: (screen: string) => Prom
   await game.skip(125_000);
   await game.isEnded();
   await inspect('result of a Sprint');
+
+  await game.goToStart();
+  await game.openEvolution();
+  await inspect('progress');
+  await game.button('evolution.view.table').click();
+  await inspect('progress in a table');
+  await game.button('evolution.records').click();
+  await inspect('records');
 }

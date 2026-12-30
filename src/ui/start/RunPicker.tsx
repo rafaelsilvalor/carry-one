@@ -16,23 +16,34 @@ export interface Standing {
 /** By the id of the scenario. One that could not be read is not there. */
 export type Standings = ReadonlyMap<string, Standing>;
 
+export interface OtherRow {
+  id: 'evolution' | 'settings';
+  isChosen: boolean;
+  onChoose(): void;
+}
+
+const otherTexts = {
+  evolution: { name: 'evolution.title', about: 'evolution.about' },
+  settings: { name: 'start.settings', about: 'start.settingsAbout' },
+} as const;
+
 interface Props {
   rows: readonly Row[];
   chosen: Scenario;
   standings: Standings;
   onChoose(choice: Scenario): void;
-  /** A last row for the options, where they are not always on the screen. */
-  settings?: { isChosen: boolean; onChoose(): void } | undefined;
+  /** The last rows, which open something else than a run, where it has no button of its own. */
+  others?: readonly OtherRow[];
   /** Enter on a choice, as in any form. */
   onEnter(): void;
 }
 
 /** Real radio buttons, so the arrows, the touch and the screen readers work as the browser has them. */
-export function RunPicker({ rows, chosen, standings, settings, onChoose, onEnter }: Props) {
+export function RunPicker({ rows, chosen, standings, others = [], onChoose, onEnter }: Props) {
   const { text, pick } = useI18n();
   const id = useId();
-  const areSettings = settings?.isChosen ?? false;
-  const at = areSettings ? rows.length : rows.findIndex(({ choice }) => choice === chosen);
+  const other = others.findIndex(({ isChosen }) => isChosen);
+  const at = other === -1 ? rows.findIndex(({ choice }) => choice === chosen) : rows.length + other;
   return (
     <fieldset
       className="choices"
@@ -48,7 +59,7 @@ export function RunPicker({ rows, chosen, standings, settings, onChoose, onEnter
         // Of the line: another difficulty of the Sprint is still the same one.
         const line = sprints === undefined ? choice.id : 'sprint';
         const part = (name: string) => `${id}-${line}-${name}`;
-        const isChosen = !areSettings && choice === chosen;
+        const isChosen = other === -1 && choice === chosen;
         const standing = standings.get(choice.id);
         return (
           <Fragment key={line}>
@@ -77,25 +88,25 @@ export function RunPicker({ rows, chosen, standings, settings, onChoose, onEnter
           </Fragment>
         );
       })}
-      {settings === undefined ? null : (
-        <label className="choice">
+      {others.map((row) => (
+        <label key={row.id} className="choice">
           <input
             type="radio"
             name={id}
-            value="settings"
-            checked={areSettings}
-            onChange={settings.onChoose}
-            aria-labelledby={`${id}-settings`}
-            aria-describedby={`${id}-settings-description`}
+            value={row.id}
+            checked={row.isChosen}
+            onChange={row.onChoose}
+            aria-labelledby={`${id}-${row.id}`}
+            aria-describedby={`${id}-${row.id}-description`}
           />
-          <span className="choice-name" id={`${id}-settings`}>
-            {text('start.settings')}
+          <span className="choice-name" id={`${id}-${row.id}`}>
+            {text(otherTexts[row.id].name)}
           </span>
-          <span className="prose choice-description" id={`${id}-settings-description`}>
-            {text('start.settingsAbout')}
+          <span className="prose choice-description" id={`${id}-${row.id}-description`}>
+            {text(otherTexts[row.id].about)}
           </span>
         </label>
-      )}
+      ))}
       <span className="menu-bar" aria-hidden="true" style={{ '--at': at } as CSSProperties} />
     </fieldset>
   );

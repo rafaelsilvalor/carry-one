@@ -17,4 +17,4 @@
 
 **O que não se garante:** em alguns aparelhos, o relógio do navegador para quando o aparelho dorme, e o Sprint para com ele.
 
-**Quando rever:** se houver mais de três dificuldades, ou se a Evolução precisar de uma linha no Início.
+**Quando rever:** se houver mais de três dificuldades.

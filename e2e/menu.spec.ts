@@ -54,6 +54,9 @@ test.describe('the menu of Blue', () => {
     await expect(row(page, 'Training')).toBeChecked();
     await expect(page.locator('.menu-steps i')).toHaveCount(scenario.track.length);
     await page.keyboard.press('ArrowDown');
+    await expect(row(page, 'Progress')).toBeChecked();
+    await expect(page.locator('.menu-tide i')).toHaveCount(scenario.track.length);
+    await page.keyboard.press('ArrowDown');
     await expect(row(page, 'Settings')).toBeChecked();
     await expect(page.locator('.menu-scene')).toHaveCount(0);
     await page.keyboard.press('Enter');
@@ -154,7 +157,7 @@ test.describe('the menu of Blue', () => {
           await page.addInitScript((id) => localStorage.setItem('carry-one.tilt', id), tilt);
           const game = new Game(page, portuguese);
           await game.open();
-          for (let i = 0; i < 5; i++) {
+          for (let i = 0; i < 6; i++) {
             expect.soft(await problemsOf(page), `row ${i}`).toEqual([]);
             await page.keyboard.press('ArrowDown');
           }

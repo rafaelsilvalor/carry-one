@@ -41,13 +41,13 @@
   --upright: none;
   --climb: 0px;
   /* The turn takes the left end of the panel further down. */
-  --row: max(40px, 7.2vh);
-  --chosen-row: max(104px, 18vh);
+  --row: max(36px, 6.2vh);
+  --chosen-row: max(100px, 17vh);
 }
 
 [data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
-  --row: max(32px, 5.6vh);
-  --chosen-row: max(88px, 14vh);
+  --row: max(28px, 4.8vh);
+  --chosen-row: max(84px, 13.5vh);
 }
 
 [data-water][data-tilt='straight'] .start {
@@ -131,7 +131,7 @@
 
 [data-water] .choice .choice-name {
   color: inherit;
-  font-size: min(3.2vw, 6vh);
+  font-size: min(3.2vw, 6vh, var(--row));
   white-space: nowrap;
 }
 
@@ -311,6 +311,46 @@
   font-size: min(19vh, 13vw);
 }
 
+/* A column of blocks for each area, as in the screen that it opens */
+.menu-tide {
+  position: absolute;
+  inset: auto 9vw 9vh 5vw;
+  display: flex;
+  align-items: end;
+  gap: 0.6vw;
+}
+
+.menu-tide div {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.8vh;
+}
+
+.menu-tide i {
+  height: 5vh;
+  background: color-mix(in srgb, var(--color-hit) 14%, transparent);
+  border: 2px solid var(--color-hit);
+}
+
+.menu-tide [data-state='mastered'] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.menu-tide [data-state='tested'] {
+  background: var(--color-hit);
+}
+
+.menu-tide [data-state='here'] {
+  background: var(--band-question-end);
+  border-color: var(--band-question-end);
+}
+
+[data-run='evolution'] .menu-plate {
+  left: 19vw;
+}
+
 /*
  * The difficulties are the scene of the Sprint: a lane for each one, that starts on the edge. They come
  * with the list, which is on the same axis, so only their place changes.
@@ -430,7 +470,7 @@
     font-size 0.22s cubic-bezier(0.2, 1, 0.4, 1);
 }
 
-[data-water] .start:not([data-still]) .menu-steps i {
+[data-water] .start:not([data-still]) :is(.menu-steps, .menu-tide) i {
   animation: menu-rise 0.42s calc(var(--i) * 0.4s / var(--steps)) cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
 }
 
@@ -481,7 +521,8 @@
     outline: 9px double;
   }
 
-  .menu-steps [data-step] {
+  .menu-steps [data-step],
+  .menu-tide [data-state] {
     forced-color-adjust: none;
   }
 }

@@ -87,6 +87,11 @@ describe('the weeks of a level', () => {
     expect(levelIn([run(today - 20, first, 3000), run(today, first, 1000, 1)]).typicalMs).toBe(3000);
   });
 
+  it('never put a time of long ago beside the accuracy of now', () => {
+    const level = levelIn([run(today - 70, first, 3000, 10), run(today, first, 1000, 0, 10)]);
+    expect(level).toMatchObject({ measuredIn: 11, typicalMs: null, percent: 0 });
+  });
+
   it('do not mix the levels', () => {
     const runs = [run(today, first, 1000), run(today, second, 4000)];
     expect([levelIn(runs).typicalMs, levelIn(runs, second).typicalMs]).toEqual([1000, 4000]);
@@ -134,6 +139,18 @@ describe('the gain of time', () => {
   it('is the middle change among the levels, each against itself', () => {
     const runs = [...pair(first, 4000, 2000), ...pair(second, 4000, 3000), ...pair(third, 4000, 3600)];
     expect(of(runs).gain).toEqual({ percent: 25, levels: 3 });
+  });
+
+  it('joins the few answers of several weeks', () => {
+    const few = [first, second, third].flatMap((skill) =>
+      [today - 60, today - 50, today - 40].map((day) => run(day, skill, 4000, 2)).concat([today - 20, today - 10, today].map((day) => run(day, skill, 3000, 2))),
+    );
+    expect(of(few).gain).toEqual({ percent: 25, levels: 3 });
+    expect(of(few).levels[0]?.typicalMs).toBeNull();
+  });
+
+  it('does not lose a point to the division', () => {
+    expect(of([first, second, third].flatMap((skill) => pair(skill, 5000, 2800))).gain?.percent).toBe(44);
   });
 
   it('does not see a harder level as getting slower', () => {
@@ -208,7 +225,7 @@ describe('reading from the device', () => {
 
   it('works with nothing stored', async () => {
     const { evolution, records, hasStarted } = await readEvolution(scenario, [climb], today);
-    expect(evolution).toEqual(of([]));
+    expect(evolution).toEqual(evolutionOf(scenario, nobody, [], today, false));
     expect({ records, hasStarted }).toEqual({ records: [{ record: null, last: [] }], hasStarted: false });
   });
 

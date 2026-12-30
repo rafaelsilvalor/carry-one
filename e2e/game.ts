@@ -191,6 +191,19 @@ export class Game {
     if (this.isClockHeld) await this.wait(1000);
   }
 
+  /** A row of the menu in a theme with water, and in the others a button beside the action. */
+  async openEvolution(): Promise<void> {
+    if (await this.page.locator('.start .menu-bar').isVisible()) {
+      await this.page.getByRole('radio', { name: this.texts.text('evolution.title'), exact: true }).check();
+      await this.playButton.click();
+    } else await this.button('evolution.title').click();
+    const map = this.page.locator('.evolution-map');
+    await this.until(map);
+    await expect(map).toBeVisible();
+    // The new screen ignores a press that comes too early.
+    if (this.isClockHeld) await this.wait(1000);
+  }
+
   /** In the menu of a theme with water, the options are the scene of the last row. */
   async openSettings(): Promise<void> {
     if ((await this.page.locator('.start .menu-scene').count()) > 0) await this.choices.last().click();

@@ -132,6 +132,9 @@ const pairs: readonly { front: ColorRole; behind: readonly ColorRole[]; min: num
   { front: 'ink', behind: ['line', 'text', 'hit', 'miss', 'rung', 'streak'], min: 4.5 },
   // Not a text: the ring of a focused key or button.
   { front: 'rung', behind: ['surface'], min: 3 },
+  // Not a text: the bars of the records, and the mark of what comes back today.
+  { front: 'hit', behind: ['surface'], min: 3 },
+  { front: 'streak', behind: ['surface'], min: 3 },
   // Not a text: it is part of the large question, and the border of controls.
   { front: 'line', behind: ['bg'], min: 3 },
 ];

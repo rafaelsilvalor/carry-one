@@ -12,8 +12,8 @@ export const shownWeeks = 12;
 /** With fewer in a week, one slow answer would move the point too much. */
 export const enoughAnswers = 5;
 
-/** Now is the last weeks, and before is the rest of the ones that are shown. */
-const recentWeeks = 4;
+/** The gain of time compares these, together, with the rest of the shown ones. */
+export const recentWeeks = 4;
 
 /** With fewer levels to compare, one of them would speak for the whole person. */
 const enoughLevels = 3;
@@ -51,7 +51,8 @@ export interface LevelEvolution {
   answered: number;
   /** Always `shownWeeks`, the oldest first. */
   weeks: readonly LevelWeek[];
-  /** Of the last week that has one. */
+  /** The last of `weeks` with enough answers, which the two numbers under it are of. */
+  measuredIn: number | null;
   typicalMs: number | null;
   percent: number | null;
 }
@@ -66,32 +67,47 @@ export interface Evolution {
   gain: { percent: number; levels: number } | null;
 }
 
+/** What the Training says about each level of the track. */
+export type LevelStanding = Pick<LevelEvolution, 'skill' | 'isMastered' | 'isCurrent' | 'passedTest'>;
+
+/** Who never trained is in no level yet, and `hasStarted` is false. */
+export function standingsOf({ track }: TrainingRules, { level, mastered, targetTimes }: TrainingProgress, hasStarted = true): LevelStanding[] {
+  const current = track.findIndex(({ skill }) => skill === level);
+  return track.map(({ skill }, index) => {
+    const isMastered = mastered.includes(skill);
+    return {
+      skill,
+      isMastered,
+      isCurrent: hasStarted && index === current,
+      passedTest: !isMastered && index < current && targetTimes[skill] !== undefined,
+    };
+  });
+}
+
 /**
  * What the person sees about the levels. The mastery comes whole from `progress`, and the answers of any
  * run only give times and accuracy: docs/adr/0003. Without answers it says `null`, never zero.
  * The order of the runs does not matter.
  */
-export function evolutionOf(rules: TrainingRules, progress: TrainingProgress, runs: readonly AnsweredRun[], today: number): Evolution {
+export function evolutionOf(rules: TrainingRules, progress: TrainingProgress, runs: readonly AnsweredRun[], today: number, hasStarted = true): Evolution {
   const answers = answersByLevel(runs, today);
   const due = new Set(dueReviews(progress.reviews, today, rules.reviews));
-  const current = rules.track.findIndex(({ skill }) => skill === progress.level);
-  const levels = rules.track.map(({ skill, refMs }, index): LevelEvolution => {
+  const levels = standingsOf(rules, progress, hasStarted).map((standing, index): LevelEvolution => {
+    const { skill } = standing;
     const own = answers.get(skill);
-    const isMastered = progress.mastered.includes(skill);
     const weeks = Array.from({ length: shownWeeks }, (_, week) => weekOf(own?.weeks[week] ?? []));
+    const measuredIn = weeks.findLastIndex(({ percent }) => percent !== null);
     const review = progress.reviews.queue.find(({ skillTag }) => skillTag === skill);
     return {
-      skill,
+      ...standing,
       number: index + 1,
-      isMastered,
-      isCurrent: progress.level === skill,
-      passedTest: !isMastered && index < current && progress.targetTimes[skill] !== undefined,
-      targetMs: progress.targetTimes[skill] ?? refMs,
+      targetMs: progress.targetTimes[skill] ?? levelOf(rules, skill).refMs,
       reviewIn: review === undefined ? null : due.has(skill) ? 0 : review.dueOn - today,
       answered: own?.count ?? 0,
       weeks,
-      typicalMs: lastOf(weeks, 'typicalMs'),
-      percent: lastOf(weeks, 'percent'),
+      measuredIn: measuredIn === -1 ? null : measuredIn,
+      typicalMs: weeks[measuredIn]?.typicalMs ?? null,
+      percent: weeks[measuredIn]?.percent ?? null,
     };
   });
   const { level, counting, targetTimes } = progress;
@@ -103,7 +119,7 @@ export function evolutionOf(rules: TrainingRules, progress: TrainingProgress, ru
       needed: rules.mastery.up.hitsInTime,
       window: rules.mastery.window,
     },
-    gain: gainOf(levels),
+    gain: gainOf(levels.map(({ skill }) => answers.get(skill)?.weeks ?? [])),
   };
 }
 
@@ -136,6 +152,7 @@ function weekIn(day: number, today: number): number | null {
   return week < 0 ? null : week;
 }
 
+/** Also of more than one week. */
 function weekOf(answers: readonly Answer[]): LevelWeek {
   const hits = answers.filter(({ isCorrect }) => isCorrect);
   return {
@@ -145,19 +162,17 @@ function weekOf(answers: readonly Answer[]): LevelWeek {
   };
 }
 
-function lastOf(weeks: readonly LevelWeek[], what: 'typicalMs' | 'percent'): number | null {
-  return weeks.findLast((week) => week[what] !== null)?.[what] ?? null;
-}
-
 /** Each level against itself, so moving to harder ones does not look like getting slower. */
-function gainOf(levels: readonly LevelEvolution[]): Evolution['gain'] {
-  const ratios = levels.flatMap(({ weeks }) => {
-    const now = lastOf(weeks.slice(-recentWeeks), 'typicalMs');
-    const before = lastOf(weeks.slice(0, -recentWeeks), 'typicalMs');
+function gainOf(levels: readonly (readonly Answer[][])[]): Evolution['gain'] {
+  const ratios = levels.flatMap((weeks) => {
+    // Whole periods: who moves up leaves few answers a week in the levels behind.
+    const now = weekOf(weeks.slice(-recentWeeks).flat()).typicalMs;
+    const before = weekOf(weeks.slice(0, -recentWeeks).flat()).typicalMs;
     return now === null || before === null || before === 0 ? [] : [now / before];
   });
   const ratio = median(ratios);
   if (ratio === null || ratios.length < enoughLevels) return null;
-  const percent = Math.floor(100 - ratio * 100);
+  // Without the noise of the division, which would take a point from an exact 44%.
+  const percent = Math.floor(Number((100 - ratio * 100).toFixed(6)));
   return percent < 1 ? null : { percent, levels: ratios.length };
 }

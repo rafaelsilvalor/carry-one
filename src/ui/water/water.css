@@ -18,7 +18,7 @@
   height: 0;
 }
 
-[data-water] :is(.run, .start, .result, .training-end, .credits) {
+[data-water] :is(.run, .start, .result, .training-end, .credits, .evolution) {
   isolation: isolate;
   /* Until the first frame, and where the browser cannot draw the water. */
   background: linear-gradient(var(--water-top), var(--water-middle) 55%, var(--water-bottom));
@@ -72,20 +72,20 @@
 }
 
 /* The end of a run: everything that is read stays on a panel, with the same edge as the bands. */
-[data-water] :is(.result, .training-end, .credits) {
+[data-water] :is(.result, .training-end, .credits, .evolution) {
   --slope: 0.2126;
   --panel-end: 80vw;
 }
 
-[data-water][data-tilt='deg4'] :is(.result, .training-end, .credits) {
+[data-water][data-tilt='deg4'] :is(.result, .training-end, .credits, .evolution) {
   --slope: 0.105;
 }
 
-[data-water][data-tilt='straight'] :is(.result, .training-end, .credits) {
+[data-water][data-tilt='straight'] :is(.result, .training-end, .credits, .evolution) {
   --slope: 0;
 }
 
-[data-water] :is(.start, .result, .training-end, .credits)::before {
+[data-water] :is(.start, .result, .training-end, .credits, .evolution)::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -103,13 +103,13 @@
   background: var(--color-hit);
 }
 
-[data-water] :is(.start, .result, .training-end, .credits) > .water-edge {
+[data-water] :is(.start, .result, .training-end, .credits, .evolution) > .water-edge {
   position: fixed;
   top: 0;
   left: calc(var(--constants-from, var(--panel-end)) + var(--slope) * 50vh);
 }
 
-[data-water] :is(.start, .result, .training-end, .credits) > .water-edge + .water-edge {
+[data-water] :is(.start, .result, .training-end, .credits, .evolution) > .water-edge + .water-edge {
   top: 100vh;
   left: calc(var(--constants-from, var(--panel-end)) - var(--slope) * 50vh);
 }

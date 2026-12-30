@@ -112,8 +112,12 @@ _Evite_: faixa
 O **Início** de um tema com **água**: as escolhas de um lado e a **cena** do outro. Nos outros temas o Início é uma lista.
 _Evite_: tela inicial
 
+**Evolução** (`evolution`):
+A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana, e os recordes. Ela só lê: nada é guardado para ela.
+_Evite_: estatísticas, painel, progresso
+
 **Cena** (`scene`):
-O desenho do **menu** que mostra até onde a pessoa chegou na escolha marcada: a escada da Escalada ou os níveis do Treino.
+O desenho do **menu** que mostra até onde a pessoa chegou na escolha marcada: a escada da Escalada, os níveis do Treino ou o mapa da Evolução.
 _Evite_: ilustração
 
 **Música** (`music`):

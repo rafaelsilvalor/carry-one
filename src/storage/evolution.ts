@@ -29,7 +29,7 @@ export async function readEvolution(
   const scored = runs.flatMap((run) => (isOfTraining(run) ? [] : [{ order: run.order ?? run.endedAt, result: run.result }]));
   return {
     ...known,
-    evolution: evolutionOf(rules, progress, runs.map((run) => ({ day: pastRun(run).day, answers: run.answers })), today),
+    evolution: evolutionOf(rules, progress, runs.map((run) => ({ day: pastRun(run).day, answers: run.answers })), today, known.hasStarted),
     records: scenarios.map((scenario) => recordsOf(scenario, scored)),
   };
 }

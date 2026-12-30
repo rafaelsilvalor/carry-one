@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import type { TrainingProgress } from '../../core/engine/trainingProgress';
 import type { Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
@@ -19,14 +20,16 @@ import { Water, WaterEdge } from '../water/Water';
 import { downloadFile } from './downloadFile';
 import { exportHistory, importHistory } from './history';
 import './menu.css';
-import { MenuScene } from './MenuScene';
+import { EvolutionScene, MenuScene } from './MenuScene';
 import { rowsOf } from './runs';
-import { RunPicker, type Standing, type Standings } from './RunPicker';
+import { RunPicker, type OtherRow, type Standing, type Standings } from './RunPicker';
 
 interface StandingsRead {
   standings: Standings;
   /** Of the records. The Training says its own when the person goes there. */
   failure: StorageFailure | null;
+  /** Of the Training, for the scene of the progress. It comes after the records. */
+  progress?: { training: TrainingScenario; progress: TrainingProgress; hasStarted: boolean } | undefined;
 }
 
 /** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
@@ -43,11 +46,15 @@ interface Props {
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
+  /** Undefined when the game has no Training, which is what it measures. */
+  onEvolution: (() => void) | undefined;
+  /** Coming back from there, so the menu is where the person left it. */
+  isOnEvolution?: boolean | undefined;
   /** The preferences: language, theme, sound. */
   children: ReactNode;
 }
 
-export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning, onPlay, children }: Props) {
+export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning, onPlay, onEvolution, isOnEvolution = false, children }: Props) {
   const { text } = useI18n();
   const [read, setRead] = useState<StandingsRead | null>(null);
   /** Another number reads them again. */
@@ -58,11 +65,17 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
   const file = useRef<HTMLInputElement>(null);
   const options = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
-  /** Also true while one of the options has the focus, so choosing a theme with a menu does not hide them. */
-  const [isInSettings, setInSettings] = useState(false);
+  /**
+   * A row of the menu that is not a run. Also the settings while one of the options has the focus, so choosing a
+   * theme with a menu does not hide them.
+   */
+  const [other, setOther] = useState<OtherRow['id'] | null>(isOnEvolution ? 'evolution' : null);
+  const isInSettings = other === 'settings';
+  const setInSettings = () => setOther('settings');
   const [isLeaving, setLeaving] = useState(false);
-  const leave = useEffectEvent(onPlay);
   const isMenu = useTheme().water !== undefined;
+  const open = isMenu && other === 'evolution' && onEvolution !== undefined ? onEvolution : onPlay;
+  const leave = useEffectEvent(open);
   const isStill = useMotion()[0].pace === 'still';
 
   useEffect(() => {
@@ -72,10 +85,10 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
       await saveEarlier();
       const { standings, failure } = await readRecords(choices);
       if (!isCurrent) return;
-      setRead((before) => ({ standings: new Map([...(before?.standings ?? []), ...standings]), failure }));
+      setRead((before) => ({ ...before, standings: new Map([...(before?.standings ?? []), ...standings]), failure }));
       // After the records are on the screen: it goes through every run, and takes longer with the years.
-      const levels = await readLevels(choices);
-      if (isCurrent) setRead((now) => now && { ...now, standings: new Map([...now.standings, ...levels]) });
+      const { levels, progress } = await readLevels(choices);
+      if (isCurrent) setRead((now) => now && { ...now, standings: new Map([...now.standings, ...levels]), progress });
     };
     void readAll();
     return () => {
@@ -121,14 +134,14 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
   };
 
   const choose = (choice: Scenario) => {
-    setInSettings(false);
+    setOther(null);
     onChoose(choice);
   };
 
   const onAction = () => {
     if (isMenu && isInSettings) options.current?.querySelector<HTMLElement>('select, button, input')?.focus();
     else if (isMenu && !isStill) setLeaving(true);
-    else onPlay();
+    else open();
   };
 
   /** The arrows also work from the action, which has the focus, and Escape comes back from the options. */
@@ -167,6 +180,10 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
     if (document.activeElement === document.body) playButton.current?.focus({ preventScroll: true });
   };
 
+  const otherRows = (['evolution', 'settings'] as const)
+    .filter((id) => id === 'settings' || onEvolution !== undefined)
+    .map((id): OtherRow => ({ id, isChosen: other === id, onChoose: () => setOther(id) }));
+
   return (
     <main
       ref={page}
@@ -180,7 +197,7 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
       onKeyDown={isMenu ? onMenuKey : undefined}
       onClick={isMenu ? onMenuClick : undefined}
     >
-      {isMenu ? <Menu chosen={chosen} standing={read?.standings.get(chosen.id)} isInSettings={isInSettings} /> : null}
+      {isMenu ? <Menu chosen={chosen} standing={read?.standings.get(chosen.id)} other={other} progress={read?.progress} /> : null}
       <div className="start-main" inert={isLeaving}>
         <div className="screen-body">
           <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
@@ -193,7 +210,7 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
             chosen={chosen}
             standings={read?.standings ?? new Map()}
             onChoose={choose}
-            settings={isMenu ? { isChosen: isInSettings, onChoose: () => setInSettings(true) } : undefined}
+            others={isMenu ? otherRows : []}
             // A real click, so an early press is ignored here too.
             onEnter={() => playButton.current?.click()}
           />
@@ -202,10 +219,15 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
           </p>
         </div>
         <div className="screen-actions">
-          <PlayButton ref={playButton} onPlay={onAction}>{text(isMenu && isInSettings ? 'start.openSettings' : 'start.play')}</PlayButton>
+          <PlayButton ref={playButton} onPlay={onAction}>{text(isMenu && other !== null ? 'start.open' : 'start.play')}</PlayButton>
+          {isMenu || onEvolution === undefined ? null : (
+            <button type="button" className="to-start" onClick={onEvolution}>
+              {text('evolution.title')}
+            </button>
+          )}
         </div>
       </div>
-      <div ref={options} className="start-options" inert={isLeaving} onFocusCapture={() => setInSettings(true)}>
+      <div ref={options} className="start-options" inert={isLeaving} onFocusCapture={setInSettings}>
         {children}
         <button type="button" onClick={() => void onExport()}>
           {text('history.export')}
@@ -227,16 +249,24 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
   );
 }
 
+interface MenuProps {
+  chosen: Scenario;
+  standing: Standing | undefined;
+  other: OtherRow['id'] | null;
+  progress: StandingsRead['progress'];
+}
+
 /** The water of the menu, its edge and the scene of the choice. */
-function Menu({ chosen, standing, isInSettings }: { chosen: Scenario; standing: Standing | undefined; isInSettings: boolean }) {
-  const choice = isInSettings ? 'settings' : chosen.id;
+function Menu({ chosen, standing, other, progress }: MenuProps) {
+  const choice = other ?? chosen.id;
   // Another choice sends another ring.
   const splash = useMemo(() => ({ power: 0.5, choice }), [choice]);
   return (
     <>
       <Water hasCredits isOpen streak={2} splash={splash} />
       <WaterEdge />
-      {isInSettings ? null : <MenuScene chosen={chosen} standing={standing} />}
+      {other === null ? <MenuScene chosen={chosen} standing={standing} /> : null}
+      {other === 'evolution' && progress !== undefined ? <EvolutionScene {...progress} /> : null}
     </>
   );
 }
@@ -264,17 +294,19 @@ async function readRecords(choices: readonly Scenario[]): Promise<StandingsRead>
 }
 
 /** Never rejects: without it, the row goes without a level, and the Training says why. */
-async function readLevels(choices: readonly Scenario[]): Promise<Standings> {
-  const standings = new Map<string, Standing>();
+async function readLevels(choices: readonly Scenario[]): Promise<{ levels: Standings; progress: StandingsRead['progress'] }> {
+  const levels = new Map<string, Standing>();
+  let known: StandingsRead['progress'];
   for (const training of choices.filter(isTraining)) {
     try {
       const { hasStarted, progress } = await loadProgress(training);
-      standings.set(training.id, { kind: 'level', value: hasStarted ? levelNumber(training, progress.level) : null });
+      known = { training, progress, hasStarted };
+      levels.set(training.id, { kind: 'level', value: hasStarted ? levelNumber(training, progress.level) : null });
     } catch {
       // Left out.
     }
   }
-  return standings;
+  return { levels, progress: known };
 }
 
 const isTraining = (scenario: Scenario): scenario is TrainingScenario => scenario.run === 'training';

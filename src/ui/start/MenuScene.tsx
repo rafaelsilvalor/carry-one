@@ -1,5 +1,8 @@
 import type { CSSProperties } from 'react';
-import type { Scenario } from '../../core/scenario/loadScenario';
+import type { TrainingProgress } from '../../core/engine/trainingProgress';
+import type { Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
+import { standingsOf } from '../../core/telemetry/evolution';
+import { columnsOf, stateOf } from '../evolution/evolutionView';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
 import { clockText, secondsLeft } from '../run/sprintView';
@@ -27,6 +30,32 @@ export function MenuScene({ chosen, standing }: Props) {
         ))}
       </div>
       {standing === undefined ? null : <Plate {...standing} steps={steps} />}
+    </div>
+  );
+}
+
+/** The tide of the progress: a block for each level, in the column of its area. The screen has the words. */
+export function EvolutionScene({ training, progress, hasStarted }: { training: TrainingScenario; progress: TrainingProgress; hasStarted: boolean }) {
+  const { text, number } = useI18n();
+  const levels = standingsOf(training, progress, hasStarted);
+  const mastered = number(levels.filter(({ isMastered }) => isMastered).length);
+  return (
+    <div className="menu-scene" data-run="evolution" aria-hidden="true">
+      <div className="menu-tide" style={{ '--steps': levels.length } as CSSProperties}>
+        {columnsOf(levels).map((column, x) => (
+          <div key={column.id}>
+            {column.levels.map((level, y) => (
+              <i key={level.skill} data-state={stateOf(level)} style={{ '--i': 2 * x + y } as CSSProperties} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="menu-plate">
+        <strong style={{ '--length': 3 } as CSSProperties}>
+          <Digits>{mastered}</Digits>
+        </strong>
+        {text('evolution.masteredOf', { levels: levels.length })}
+      </p>
     </div>
   );
 }

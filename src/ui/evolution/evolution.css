@@ -1,0 +1,735 @@
+/*
+ * What the person masters. On a phone, one part under the other, with the map before what it chooses. With
+ * room, the words are on the left, on a panel in a theme with water, and the map or the runs on the right.
+ */
+.evolution {
+  --here: var(--band-question-end, var(--color-streak));
+  --plate: var(--color-surface);
+  --gap: 1rem;
+}
+
+.evolution .screen-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--gap);
+}
+
+.evolution header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+}
+
+.evolution h1 {
+  font-size: 2rem;
+}
+
+.evolution header button {
+  padding: 0;
+  background: none;
+  color: var(--quiet);
+  border: 0;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  font-size: 1.375rem;
+}
+
+.evolution header button[aria-pressed='true'] {
+  color: var(--front);
+  border-color: var(--here);
+}
+
+.evolution-gain {
+  font-size: 1.75rem;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.evolution-mastered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  color: var(--quiet);
+}
+
+.evolution-gain ~ .evolution-mastered {
+  margin-top: 0.35rem;
+}
+
+.evolution-mastered strong {
+  color: var(--front);
+  font-size: 1.5em;
+  line-height: 1;
+}
+
+/* Alone, it is the largest thing on the screen. */
+.evolution-mastered:first-child strong {
+  font-size: 5rem;
+  line-height: 0.85;
+}
+
+/* The map */
+.evolution-map {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: 5px;
+}
+
+.evolution-column {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  container-type: inline-size;
+}
+
+.evolution-column p {
+  padding: 0.3rem 0;
+  background: var(--plate);
+  font-size: 1rem;
+  line-height: 1.3rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.evolution-area {
+  display: none;
+}
+
+.evolution-level {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: max(30px, 1.6em);
+  background: var(--color-bg);
+  color: var(--quiet);
+  border: 2px dashed var(--rule);
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.evolution-level[data-state='tested'] {
+  color: var(--front);
+  border-style: solid;
+  background: var(--color-surface);
+}
+
+.evolution-level[data-state='mastered'] {
+  background: var(--front);
+  color: var(--color-ink);
+  border: 2px solid var(--front);
+}
+
+.evolution-level[data-mastered] > span:not(.sr-only)::after {
+  content: ' ✓' / '';
+  font-size: 0.7em;
+}
+
+.evolution-level[data-state='here'] {
+  background: var(--here);
+  color: var(--color-ink);
+  border: 2px solid var(--here);
+}
+
+.evolution-level[data-state='here'] > span:not(.sr-only)::before {
+  content: '▸' / '';
+}
+
+/* Comes back today: a folded corner */
+.evolution-level[data-review]::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: var(--here);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.evolution-level:is([data-state='here'], [data-state='mastered'])[data-review]::before {
+  background: var(--color-ink);
+}
+
+@media (forced-colors: active) {
+  .evolution-level[data-review]::before {
+    background: CanvasText !important;
+  }
+}
+
+.evolution-level input,
+.evolution-run input {
+  position: absolute;
+  opacity: 0;
+}
+
+.evolution-level:has(:checked) {
+  outline: 4px solid var(--color-hit);
+  outline-offset: 2px;
+  /* Dark on both sides of the ring, which has the color of the water. */
+  box-shadow: 0 0 0 9px var(--color-bg);
+  z-index: 1;
+}
+
+.evolution-level:has(:focus-visible) {
+  outline: 8px double var(--color-hit);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 11px var(--color-bg);
+}
+
+.evolution-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--plate);
+  font-family: var(--font-text);
+  font-size: 0.875rem;
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+  line-height: 1.3;
+  list-style: none;
+}
+
+.evolution-key .evolution-level {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.1rem;
+}
+
+/* The marks that go with the colors of the map */
+.evolution-key [data-state='mastered']::after,
+.evolution-key [data-state='here']::after {
+  content: '✓' / '';
+  display: block;
+  font-size: 0.65rem;
+  font-style: normal;
+  line-height: calc(0.9rem - 4px);
+  text-align: center;
+}
+
+.evolution-key [data-state='here']::after {
+  content: '▸' / '';
+}
+
+.evolution-key [data-state='review'] {
+  border: 0;
+  background: var(--front);
+}
+
+.evolution-key [data-state='review']::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--color-ink);
+}
+
+.evolution-key .evolution-level::before {
+  top: 0;
+  left: 0;
+}
+
+/* The name only where it can be read. */
+@container (min-width: 68px) {
+  .evolution-area {
+    display: inline;
+    font-size: min(1.25rem, 195cqw / var(--length));
+  }
+
+  .evolution-sign {
+    display: none;
+  }
+}
+
+/* The chosen level or run: the band of the question, from the side of the screen */
+.evolution-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+}
+
+.evolution-name {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.evolution :is(.evolution-band, .evolution-run:has(:checked)) {
+  --tip: 14px;
+  --rise: 0px;
+  --lean: 0px;
+  position: relative;
+  isolation: isolate;
+  margin-left: calc(-1 * var(--side));
+  padding: calc(0.75rem + var(--rise)) calc(var(--tip) + var(--lean) + 0.75rem) 0.75rem var(--side);
+  color: var(--band-question-text, var(--color-text));
+}
+
+.evolution :is(.evolution-band, .evolution-run:has(:checked))::before,
+.evolution :is(.evolution-band, .evolution-run:has(:checked))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--here);
+  clip-path: polygon(0 var(--rise), 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+}
+
+.evolution :is(.evolution-band, .evolution-run:has(:checked))::after {
+  right: var(--tip);
+  background: var(--band-question, var(--color-surface));
+}
+
+.evolution-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+}
+
+.evolution-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.evolution-facts dt {
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+}
+
+.evolution-facts dd {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.evolution-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.evolution-views button {
+  border-radius: 0;
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-size-adjust: none;
+}
+
+.evolution-views [aria-pressed='true'] {
+  background: var(--front);
+  color: var(--color-ink);
+  border-color: var(--front);
+}
+
+/* The chart */
+.evolution-chart,
+.evolution-table {
+  font-family: var(--font-text);
+  font-size: 0.875rem;
+  font-size-adjust: none;
+  font-weight: var(--font-text-weight);
+  line-height: 1.2;
+}
+
+.evolution-chart {
+  padding: 0.6rem 3.5rem 0 3.75rem;
+}
+
+.evolution-plot {
+  position: relative;
+  height: 9rem;
+}
+
+.evolution-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.evolution-plot path {
+  fill: none;
+  stroke: var(--color-hit);
+  stroke-width: 3px;
+}
+
+.evolution-line {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
+}
+
+.evolution-line span {
+  position: absolute;
+  right: 100%;
+  padding-right: 0.6rem;
+  color: var(--quiet);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.evolution-line[data-target] {
+  border-top: 2px dashed var(--front);
+}
+
+.evolution-line[data-target] span {
+  right: auto;
+  left: 100%;
+  padding: 0 0 0 0.6rem;
+  color: var(--front);
+}
+
+.evolution-week {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: max(7%, 24px);
+  transform: translateX(-50%);
+}
+
+.evolution-week i {
+  position: absolute;
+  bottom: var(--y);
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: 0 0 -6px -6px;
+  background: var(--color-hit);
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+}
+
+.evolution-tip {
+  position: absolute;
+  bottom: calc(var(--y) + 14px);
+  left: 50%;
+  z-index: 2;
+  visibility: hidden;
+  padding: 0.3rem 0.6rem;
+  background: var(--front);
+  color: var(--color-ink);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.evolution-tip[data-side='left'] {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.evolution-tip[data-side='right'] {
+  left: 0;
+  transform: none;
+}
+
+/* The last value is already above the chart, and the table has all of them. */
+.evolution-week:hover .evolution-tip {
+  visibility: visible;
+}
+
+.evolution-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.6rem;
+  color: var(--quiet);
+}
+
+.evolution-table {
+  max-height: 15rem;
+  overflow: auto;
+}
+
+.evolution-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.evolution-table :is(th, td) {
+  padding: 0.3rem 0.6rem 0.3rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
+  font-weight: inherit;
+  text-align: end;
+  /* In a narrow screen a long word breaks, or the last column would be out of it. */
+  overflow-wrap: anywhere;
+}
+
+.evolution-table :is(th, td):first-child {
+  text-align: start;
+}
+
+.evolution-table thead {
+  color: var(--quiet);
+}
+
+/* The records */
+.evolution-runs {
+  display: grid;
+}
+
+.evolution-run {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 52px;
+  padding: 0.25rem 0;
+  color: var(--quiet);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.evolution-run:hover {
+  color: var(--front);
+}
+
+.evolution-run .evolution-name {
+  font-size: 1.5rem;
+}
+
+.evolution-run:has(:focus-visible) .evolution-name {
+  text-decoration: underline 0.06em;
+  text-underline-offset: 0.14em;
+}
+
+.evolution-last {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--plate);
+}
+
+.evolution-last ol {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evolution-last li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.125rem;
+}
+
+.evolution-last li i {
+  min-width: 2px;
+  height: 1.1em;
+  background: var(--color-hit);
+  border-radius: 0 4px 4px 0;
+}
+
+.evolution-last [data-best] i {
+  background: var(--here);
+}
+
+@media (min-width: 640px) {
+  .evolution .screen-body {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .evolution :is(header, .evolution-sum, .evolution-detail) {
+    grid-column: 1;
+  }
+
+  .evolution .evolution-detail {
+    grid-row: span 2;
+  }
+
+  .evolution-map {
+    grid-area: 1 / 2 / span 3;
+    align-self: end;
+  }
+
+  .evolution-key {
+    grid-area: 4 / 2;
+  }
+
+  .evolution .screen-body:has(.evolution-map) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  .evolution-last {
+    grid-area: 1 / 2 / span 3;
+    align-self: center;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 600px) {
+  .evolution {
+    --gap: min(1.25rem, 2vh);
+    /* Larger on a large screen, so the words keep up with the map. */
+    --word: max(1rem, min(1.8vh, 1.2vw));
+    font-size: calc(1.375 * var(--word));
+  }
+
+  .evolution .screen-body {
+    padding-block: 3vh 2vh;
+  }
+
+  .evolution h1 {
+    font-size: min(calc(2 * var(--word)), 3.6vw);
+  }
+
+  .evolution header {
+    column-gap: min(1.5rem, 1.6vw);
+  }
+
+  .evolution header button {
+    font-size: min(calc(1.375 * var(--word)), 2.6vw);
+  }
+
+  .evolution .prose {
+    max-width: 40em;
+    font-size: var(--word);
+  }
+
+  .evolution :is(.evolution-facts dt, .evolution-views button) {
+    font-size: var(--word);
+  }
+
+  .evolution :is(.evolution-chart, .evolution-table, .evolution-key) {
+    font-size: calc(0.875 * var(--word));
+  }
+
+  .evolution .evolution-facts dd {
+    font-size: calc(1.75 * var(--word));
+  }
+
+  .evolution-gain {
+    font-size: min(calc(2.25 * var(--word)), 3vw);
+  }
+
+  .evolution .evolution-name {
+    font-size: min(calc(2 * var(--word)), 2.5vw);
+  }
+
+  .evolution-map {
+    gap: 8px;
+  }
+
+  .evolution-column {
+    gap: 5px;
+  }
+
+  .evolution-level {
+    height: min(5.9vh, 64px);
+    font-size: min(1.5rem, 3.2vh);
+  }
+
+  .evolution-key .evolution-level {
+    height: 0.9rem;
+  }
+
+  .evolution .play {
+    flex: none;
+    min-height: 0;
+    height: max(52px, 8vh);
+    font-size: min(2rem, 5vh);
+  }
+
+  /* What is left between the words and the action */
+  .evolution-plot {
+    height: clamp(4.5rem, 40vh - 11.25rem, 18rem);
+  }
+
+  .evolution-last {
+    padding: 1.5rem;
+  }
+}
+
+/* Over the water, the same panel as the end of a run. */
+[data-water] .evolution {
+  --panel-end: 48vw;
+  --plate: var(--color-bg);
+  /* The map takes the place of the constants. */
+  --constants-from: 120vw;
+  --low: calc(var(--slope) * 50vh);
+}
+
+[data-water] .evolution .screen-body {
+  grid-template-columns: calc(var(--panel-end) - var(--low) - var(--side) - 1rem) minmax(0, 1fr);
+  column-gap: calc(2 * var(--low) + 2rem);
+  padding-inline: var(--side) 3vw;
+}
+
+[data-water] .evolution :is(.evolution-band, .evolution-run:has(:checked)) {
+  --tip: 24px;
+  /* As far as the edge of the panel at this height, or a little before. */
+  margin-right: calc(-0.9 * var(--low));
+}
+
+[data-water][data-tilt='frame'] .evolution .evolution-band {
+  --rise: 2vh;
+  --lean: 24px;
+}
+
+[data-water]:is([data-tilt='frame'], [data-tilt='deg10'], [data-tilt='deg4']) .evolution .evolution-run:has(:checked) {
+  --lean: 14px;
+}
+
+[data-water]:is([data-tilt='deg10'], [data-tilt='deg4']) .evolution .evolution-band {
+  --lean: calc(var(--slope) * 6rem);
+}
+
+[data-water] .evolution-level[data-state='tested'] {
+  background: var(--color-hit);
+  color: var(--color-ink);
+  border-color: var(--color-hit);
+}
+
+[data-water] .evolution .screen-actions {
+  /* As wide as the panel is at its lower end, where a long page goes under it. */
+  width: calc(var(--panel-end) - var(--low));
+  padding: 1vh 0 2vh var(--side);
+}
+
+[data-water] .evolution .play {
+  background: var(--color-hit);
+  color: var(--color-ink);
+}
+
+[data-water] .evolution .play:hover {
+  background: var(--front);
+}
+
+/* Colors are the ones of the person: the borders and the marks say the rest. */
+@media (forced-colors: active) {
+  .evolution-level[data-state='here'] {
+    border-style: double;
+    border-width: 6px;
+  }
+
+  .evolution-plot path {
+    stroke: CanvasText;
+  }
+
+  .evolution-week i,
+  .evolution-last li i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .evolution :is(.evolution-band, .evolution-run:has(:checked), header button[aria-pressed='true'], .evolution-views [aria-pressed='true']) {
+    outline: 3px solid;
+    outline-offset: -3px;
+  }
+}

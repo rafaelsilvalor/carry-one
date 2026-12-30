@@ -6,6 +6,7 @@ import type { Look } from '../storage/answerFormat';
 import { calendarDay } from '../storage/calendarDay';
 import { readChoiceId, readSprintId, saveChoiceId, saveSprintId } from '../storage/settings';
 import { CreditsScreen } from './credits/CreditsScreen';
+import { EvolutionScreen } from './evolution/EvolutionScreen';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
 import { MusicPicker } from './music/MusicPicker';
@@ -28,18 +29,21 @@ import { loadTraining } from './training/trainingView';
 import { MotionPicker } from './water/MotionPicker';
 
 type Screen =
-  | { name: 'start'; isReturning: boolean }
+  | { name: 'start'; isReturning: boolean; isOnEvolution?: boolean }
   | { name: 'run'; scenario: ClimbScenario | SprintScenario; seed: string; day: number; look: Look | undefined }
   | { name: 'result'; run: EndedClimb | EndedSprint; keeping: Keeping | null }
   | { name: 'training'; training: TrainingScenario }
+  | { name: 'evolution'; training: TrainingScenario }
   | { name: 'credits' };
 
-const trackOf: Record<Exclude<Screen['name'], 'run'>, TrackName> = { start: 'menu', credits: 'menu', result: 'result', training: 'training' };
+const trackOf: Record<Exclude<Screen['name'], 'run'>, TrackName> = { start: 'menu', credits: 'menu', result: 'result', training: 'training', evolution: 'result' };
 
 const { climbs, sprints, errors } = loadRuns(scenarioFiles);
 const training = loadTraining(scenarioFiles);
+/** What can set a record. */
+const recordRuns = [...climbs, ...sprints];
 /** The Training comes last, so the first visit starts on the easiest climb. */
-const choices: readonly Scenario[] = [...climbs, ...sprints, ...(training === undefined ? [] : [training])];
+const choices: readonly Scenario[] = [...recordRuns, ...(training === undefined ? [] : [training])];
 if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
@@ -87,6 +91,8 @@ export function App() {
           onChoose={choose}
           isReturning={screen.isReturning}
           onPlay={() => play(chosen)}
+          onEvolution={training === undefined ? undefined : () => setScreen({ name: 'evolution', training })}
+          isOnEvolution={screen.isOnEvolution}
         >
           <LanguagePicker />
           <ThemePicker />
@@ -124,6 +130,15 @@ export function App() {
           keeping={screen.keeping}
           onPlay={() => play(screen.run.scenario)}
           onStart={toStart}
+        />
+      );
+    case 'evolution':
+      return (
+        <EvolutionScreen
+          training={screen.training}
+          runs={recordRuns}
+          onTrain={() => setScreen({ name: 'training', training: screen.training })}
+          onStart={() => setScreen({ name: 'start', isReturning: true, isOnEvolution: true })}
         />
       );
     case 'credits':
