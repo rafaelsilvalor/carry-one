@@ -41,6 +41,12 @@ export class Game {
     return game;
   }
 
+  /** For another way to play a page whose clock is already held. */
+  withHeldClock(): this {
+    this.isClockHeld = true;
+    return this;
+  }
+
   /** The time only passes with `wait`, so a feedback stays on the screen and a slow machine loses no points. */
   async openWithHeldClock(address = ''): Promise<void> {
     const morning = new Date('2026-01-05T09:00:00Z').getTime();
@@ -78,10 +84,10 @@ export class Game {
   /** With the clock held, lets just enough time pass. */
   protected async until(place: Locator): Promise<void> {
     if (!this.isClockHeld) return expect(place).toBeAttached();
-    await expect(async () => {
-      if ((await place.count()) === 0) await this.wait(100);
-      expect(await place.count()).toBe(1);
-    }).toPass({ intervals: [0], timeout: 10_000 });
+    // Not with `toPass`, whose own work took longer than the game in a test of a hundred questions.
+    const end = Date.now() + 10_000;
+    while ((await place.count()) !== 1 && Date.now() < end) await this.wait(100);
+    await expect(place).toHaveCount(1);
   }
 
   /** The radio button of a climb, by the name in its file. */
