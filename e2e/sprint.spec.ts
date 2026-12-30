@@ -2,40 +2,9 @@ import hard from '../scenarios/sprint-hard.json' with { type: 'json' };
 import light from '../scenarios/sprint-light.json' with { type: 'json' };
 import medium from '../scenarios/sprint-medium.json' with { type: 'json' };
 import { expect, test } from './fixtures';
-import { Game } from './game';
 import { brokenTexts } from './inspect';
+import { SprintGame, sprints } from './sprintGame';
 import { portuguese } from './texts';
-
-const sprints = [light, medium, hard];
-
-class SprintGame extends Game {
-  readonly line = this.page.getByRole('radio', { name: this.texts.text('sprint.title'), exact: true });
-  readonly clock = this.run.locator('.run-clock .sr-only');
-
-  difficulty({ name }: (typeof sprints)[number]) {
-    return this.page.getByRole('radiogroup', { name: this.texts.text('sprint.difficulty') }).getByRole('radio', { name: name.en, exact: true });
-  }
-
-  async choose(sprint: (typeof sprints)[number]): Promise<void> {
-    await this.line.click({ force: true });
-    await this.difficulty(sprint).click({ force: true });
-    await expect(this.difficulty(sprint)).toBeChecked();
-  }
-
-  /** The seconds that the clock shows. */
-  async left(): Promise<number> {
-    const [minutes = NaN, seconds = NaN] = ((await this.clock.textContent()) ?? '').split(':').map(Number);
-    return minutes * 60 + seconds;
-  }
-
-  /** Lets the time go until the clock shows so many seconds. */
-  async waitUntil(left: number): Promise<void> {
-    await this.skip((await this.left() - left) * 1000);
-    // The clock is drawn again after the timer.
-    await this.wait(20);
-    expect(await this.left()).toBe(left);
-  }
-}
 
 for (const chosenTheme of ['mix', 'blue']) {
   test.describe(`with ${chosenTheme}`, () => {
@@ -75,6 +44,38 @@ for (const chosenTheme of ['mix', 'blue']) {
     });
   });
 }
+
+test('plays the two minutes to the end, and finds the record after a reload', async ({ page }) => {
+  const game = new SprintGame(page);
+  await game.openWithHeldClock();
+  await game.choose(light);
+  await game.play();
+  let [hits, answers] = [0, 0];
+  // As a person does: some seconds for each question, and one mistake.
+  while ((await game.question()) !== '' && (await game.left()) > 8) {
+    await game.skip(4000);
+    const kind = answers === 5 ? 'wrong' : 'right';
+    await game.answer(kind);
+    answers++;
+    if (kind === 'right') hits++;
+  }
+  expect(answers).toBeGreaterThan(light.answersForBonus);
+  const points = await game.points();
+  await game.waitUntil(1);
+  await game.wait(1000);
+  await game.isEnded();
+  await expect(game.result.getByRole('heading')).toHaveText(game.texts.text('result.time'));
+  await expect(game.result).toContainText(game.texts.text('result.hitsOf', { hits, answers }));
+  const sum = await game.sum();
+  expect(sum.points).toBe(points);
+  expect(sum.bonus).toBeGreaterThan(0);
+  expect(sum.total).toBe(sum.points + sum.bonus);
+  await expect(game.standing).toHaveText(game.texts.text('result.firstRecord'));
+
+  await game.reload();
+  await expect(game.difficulty(light)).toBeChecked();
+  await expect(game.difficulty(light)).toHaveAccessibleDescription(`${game.texts.text('start.record')} ${game.texts.number(sum.total)}`);
+});
 
 test('is chosen and played with the keys only', async ({ page }) => {
   const game = new SprintGame(page);

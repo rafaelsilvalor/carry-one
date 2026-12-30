@@ -332,15 +332,19 @@ test.describe('shows every screen whole', () => {
   ]) {
     test.describe(`at ${viewport.width}x${viewport.height}`, () => {
       test.use({ viewport });
-      for (const { name, texts, letters, isLight } of [
+      for (const { name, texts, letters, isLight, chosenTheme = 'mix' } of [
         { name: 'in English', texts: english, letters: '100%' },
         { name: 'in Portuguese', texts: portuguese, letters: '100%' },
         { name: 'with texts 40% longer', texts: longTexts, letters: '100%' },
         { name: 'in Portuguese with letters twice as large', texts: portuguese, letters: '200%' },
         { name: 'in a light theme', texts: english, letters: '100%', isLight: true },
+        { name: 'in Blue and in English', texts: english, letters: '100%', chosenTheme: 'blue' },
+        { name: 'in Blue and in Portuguese', texts: portuguese, letters: '100%', chosenTheme: 'blue' },
+        { name: 'in Blue with texts 40% longer', texts: longTexts, letters: '100%', chosenTheme: 'blue' },
+        { name: 'in Blue and in Portuguese with letters twice as large', texts: portuguese, letters: '200%', chosenTheme: 'blue' },
       ]) {
         test.describe(name, () => {
-          test.use({ locale: texts === portuguese ? 'pt-BR' : 'en-US' });
+          test.use({ locale: texts === portuguese ? 'pt-BR' : 'en-US', chosenTheme });
 
           test('and, in English, with no serious accessibility problem', async ({ page }) => {
             const game = new PlacementTest(page, texts);

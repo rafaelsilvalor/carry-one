@@ -118,6 +118,21 @@
   width: calc(var(--panel-end) - var(--slope) * 50vh);
 }
 
+/* Three parts and two, as in the other themes, and one under the other where the letters are too large for that. */
+[data-water] .result .screen-body {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+[data-water] .result .screen-body > * {
+  flex: 2 1 4.6em;
+  min-width: 0;
+}
+
+[data-water] .result .screen-body > .result-score {
+  flex: 3 1 6.9em;
+}
+
 /* On a large screen the words grow with it, as the ones of the menu do. */
 [data-water] :is(.result, .training-home, .placement) {
   font-size: max(2rem, min(3.8vh, 2.5vw));
@@ -169,7 +184,6 @@
  * the panel is at its lower end, where a long page goes under them.
  */
 [data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions {
-  flex-wrap: nowrap;
   gap: 0.5rem;
   width: calc(var(--panel-end) - var(--slope) * 50vh);
   padding: 1vh 1rem 2.6vh var(--side);
