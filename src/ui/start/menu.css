@@ -19,7 +19,7 @@
   position: relative;
   height: 100dvh;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
 }
 
@@ -320,6 +320,8 @@
   top: 43vh;
   left: calc(var(--panel-end) + 4vw);
   z-index: 1;
+  /* Nothing covers them here, so nothing has to scroll. */
+  scroll-margin: 0;
   grid-template-columns: 1fr;
   gap: 1.4vh;
   width: 34vw;
@@ -470,8 +472,13 @@
     outline-offset: -4px;
   }
 
-  .level:has(:checked) {
+  :is(.levels, [data-water] .levels) .level:has(:checked) {
     outline: 4px solid;
+    outline-offset: -4px;
+  }
+
+  :is(.levels, [data-water] .levels) .level:has(:checked:focus-visible) {
+    outline: 9px double;
   }
 
   .menu-steps [data-step] {

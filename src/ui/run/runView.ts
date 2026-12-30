@@ -101,7 +101,12 @@ export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEve
   if (view.phase === 'question') return updateQuestion(view, event);
 
   // A digit here cannot answer a question that nobody has seen, so it neither skips nor is kept.
-  // The time can end under a feedback, which stays until it has been read.
+  // The time can end under a feedback, which stays until it has been read. The run ends at once, to be saved.
+  if (event.type === 'time') {
+    return view.run.state === 'playing' && kind.isTimeOver?.(view.run, event.elapsedMs)
+      ? { ...view, run: kind.leave(view.run, event.elapsedMs) }
+      : view;
+  }
   if (event.type === 'feedbackOver') return nextOf(view, event.elapsedMs);
   const skips = event.type === 'confirm' && view.run.state === 'playing' && event.at - view.since >= skipAfterMs;
   return skips ? nextOf(view, event.elapsedMs) : view;

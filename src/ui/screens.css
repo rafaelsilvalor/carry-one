@@ -149,10 +149,20 @@ html:has(.screen) {
   }
 }
 
+/* Three side by side: the record may take two lines, and has them before it is read. */
+@media (max-width: 559px) {
+  .level-standing {
+    min-height: 2.3em;
+  }
+}
+
 /* With little height, only the chosen one shows what it is, as in the menu of a theme with water. */
 @media (max-width: 559px) and (max-height: 720px), (max-height: 420px) {
   .choice:not(:has(:checked)) .choice-description {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }
@@ -243,6 +253,9 @@ html:has(.screen) {
 /* Its difficulties show the record of each one. A screen reader still has this. */
 .choice:has(+ .levels) .choice-standing {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
   clip-path: inset(50%);
 }
 

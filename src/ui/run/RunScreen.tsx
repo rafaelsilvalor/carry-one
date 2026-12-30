@@ -115,6 +115,9 @@ export function RunScreen<Run extends AnyRun>({
   const feedback = view.phase === 'feedback' ? view : null;
   const asked = view.phase === 'question' ? view.run.question : null;
   const ended = view.phase === 'ended' ? view.run : null;
+  // The time can end the run under a feedback, which is still the same one.
+  const given = feedback?.given ?? null;
+  const moment = feedback?.moment ?? null;
 
   // The first frame draws the question, and the second says that it is on the screen. A hidden tab
   // has no frames, so a question that arrives there only starts to count when the person comes back.
@@ -132,7 +135,7 @@ export function RunScreen<Run extends AnyRun>({
 
   // Not one long timer from the start: a hidden page delays it, and coming back must not show an old question.
   useEffect(() => {
-    if (durationMs === undefined || asked === null) return;
+    if (durationMs === undefined || ended !== null) return;
     let timer: ReturnType<typeof setTimeout>;
     const check = () => {
       clearTimeout(timer);
@@ -147,22 +150,21 @@ export function RunScreen<Run extends AnyRun>({
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [asked, durationMs, readElapsed]);
+  }, [asked, ended, durationMs, readElapsed]);
 
   // A streak shouts like a new rung, so it also sounds like one.
   const playMoment = useEffectEvent((moment: Moment) => play(moment === 'streak' ? 'rung' : moment));
   useEffect(() => {
-    if (feedback === null) return;
-    playMoment(feedback.moment);
-  }, [feedback]);
+    if (given !== null && moment !== null) playMoment(moment);
+  }, [given, moment]);
 
   const isHelping = MistakeHelp !== undefined && feedback?.moment === 'miss';
   const isWaiting = isHelping || (MistakeHelp !== undefined && isLeaving);
   useEffect(() => {
-    if (feedback === null || isWaiting) return;
-    const timer = setTimeout(() => dispatch({ type: 'feedbackOver', elapsedMs: readElapsed() }), holdMs[feedback.moment]);
+    if (given === null || moment === null || isWaiting) return;
+    const timer = setTimeout(() => dispatch({ type: 'feedbackOver', elapsedMs: readElapsed() }), holdMs[moment]);
     return () => clearTimeout(timer);
-  }, [feedback, isWaiting, readElapsed]);
+  }, [given, moment, isWaiting, readElapsed]);
 
   const goOn = () => {
     const now = performance.now();
@@ -230,7 +232,7 @@ export function RunScreen<Run extends AnyRun>({
     return { power: feedback.moment !== 'hit' ? 1.8 : praise(i18n, feedback).isGreat ? 1.5 : 0.45 };
     // Only another answer is another splash.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feedback]);
+  }, [given]);
 
   if (view.phase === 'ended') return null;
   const question = view.phase === 'question' ? view.run.question : view.given.question;

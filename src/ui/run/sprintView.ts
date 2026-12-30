@@ -27,7 +27,10 @@ export function clockText(seconds: number): string {
 /** When a screen reader says the time: few enough not to talk over the questions. */
 const spokenAt = [60, 30, 10];
 
-/** The last of those moments that has passed. `null` before the first, and when the run starts with less than it. */
+/** Then the text goes away, or it would say another time than the clock beside it. */
+const spokenFor = 3;
+
+/** The moment that has just come. `null` in between, and when the run starts with that time or less. */
 export function spokenSeconds(durationMs: number, left: number): number | null {
-  return spokenAt.findLast((seconds) => left <= seconds && seconds * 1000 < durationMs) ?? null;
+  return spokenAt.find((seconds) => left <= seconds && left > seconds - spokenFor && seconds * 1000 < durationMs) ?? null;
 }

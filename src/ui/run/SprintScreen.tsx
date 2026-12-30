@@ -13,7 +13,7 @@ interface Props {
   scenario: SprintScenario;
   /** Give the screen a `key` with the seed: another seed is another run. */
   seed: string;
-  /** As in `ClimbScreen`: as soon as an answer ends the run, still under its feedback. */
+  /** As soon as the time ends the run, also under the feedback of the last answer. */
   onFinish(run: EndedSprint): void;
   /** Once, after the last feedback, when the time is over or on leaving. */
   onEnd(run: EndedSprint): void;

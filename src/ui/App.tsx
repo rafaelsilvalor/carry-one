@@ -4,7 +4,7 @@ import type { EndedSprint } from '../core/engine/sprint';
 import type { ClimbScenario, Scenario, SprintScenario, TrainingScenario } from '../core/scenario/loadScenario';
 import type { Look } from '../storage/answerFormat';
 import { calendarDay } from '../storage/calendarDay';
-import { readChoiceId, saveChoiceId } from '../storage/settings';
+import { readChoiceId, readSprintId, saveChoiceId, saveSprintId } from '../storage/settings';
 import { CreditsScreen } from './credits/CreditsScreen';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
@@ -52,9 +52,12 @@ export function App() {
   useEffect(() => playTrack(track), [playTrack, track]);
   const chosen = chooseScenario(choices, choiceId);
   /** The difficulty that the line of the Sprint opens, also after another choice. */
-  const [sprintId, setSprintId] = useState(choiceId);
+  const [sprintId, setSprintId] = useState(readSprintId);
   const choose = ({ id, run }: Scenario) => {
-    if (run === 'sprint') setSprintId(id);
+    if (run === 'sprint') {
+      saveSprintId(id);
+      setSprintId(id);
+    }
     saveChoiceId(id);
     setChoiceId(id);
   };

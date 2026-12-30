@@ -40,7 +40,12 @@ describe('the end of the time', () => {
 
   it('waits for the feedback on the screen, and then brings no other question', () => {
     const feedback = give(opened(), false, over - 1000);
-    expect(after(feedback, { type: 'time', elapsedMs: over })).toBe(feedback);
+    expect(after(feedback, { type: 'time', elapsedMs: over - 1 })).toBe(feedback);
+    // The run is whole at once, to be saved, and the same feedback goes on.
+    const whole = after(feedback, { type: 'time', elapsedMs: over });
+    expect(whole).toMatchObject({ phase: 'feedback', moment: 'miss', run: { result: { outcome: 'time', mistakes: 1, countsForRecord: true } } });
+    expect(after(whole, { type: 'time', elapsedMs: over + 9 })).toBe(whole);
+    expect(after(whole, { type: 'feedbackOver', elapsedMs: over + 1200 })).toMatchObject({ phase: 'ended', run: whole.run });
     expect(after(feedback, { type: 'feedbackOver', elapsedMs: over + 1200 })).toMatchObject({ phase: 'ended', run: { result: { outcome: 'time', mistakes: 1 } } });
     const skipped = after(feedback, { type: 'confirm', at: over + 10, elapsedMs: over + 10, source: 'physical_keyboard' });
     expect(skipped).toMatchObject({ phase: 'ended', run: { result: { outcome: 'time' } } });
@@ -72,8 +77,10 @@ describe('the clock', () => {
 
   it('is said few times, and never at the start', () => {
     const said = Array.from({ length: 121 }, (_, i) => spokenSeconds(over, 120 - i));
-    expect([...new Set(said)]).toEqual([null, 60, 30, 10]);
+    expect(said.filter((seconds, i) => seconds !== said[i - 1])).toEqual([null, 60, null, 30, null, 10, null]);
     expect(said[60]).toBe(60);
+    // Back from another tab with 35 seconds, it does not say 60.
+    expect(spokenSeconds(over, 35)).toBeNull();
     expect(spokenSeconds(60_000, 60)).toBeNull();
     expect(spokenSeconds(60_000, 30)).toBe(30);
   });

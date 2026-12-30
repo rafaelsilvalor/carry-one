@@ -4,6 +4,7 @@ const LOCALE_KEY = 'carry-one.locale';
 const SOUND_KEY = 'carry-one.sound';
 const MUSIC_KEY = 'carry-one.music';
 const CHOICE_KEY = 'carry-one.climb';
+const SPRINT_KEY = 'carry-one.sprint';
 const THEME_KEY = 'carry-one.theme';
 const TILT_KEY = 'carry-one.tilt';
 const MOTION_KEY = 'carry-one.motion';
@@ -38,13 +39,22 @@ export function saveMusic({ isOn, volume }: { isOn: boolean; volume: number }): 
   save(MUSIC_KEY, `${isOn ? 'on' : 'off'} ${volume}`);
 }
 
-/** The last climb chosen, or the Training. It may no longer exist in the game. */
+/** The last climb or Sprint chosen, or the Training. It may no longer exist in the game. */
 export function readChoiceId(): string | null {
   return read(CHOICE_KEY);
 }
 
 export function saveChoiceId(id: string): void {
   save(CHOICE_KEY, id);
+}
+
+/** The last difficulty chosen for the Sprint, which stays while another run is chosen. It may no longer exist. */
+export function readSprintId(): string | null {
+  return read(SPRINT_KEY);
+}
+
+export function saveSprintId(id: string): void {
+  save(SPRINT_KEY, id);
 }
 
 /** The last theme chosen. It may no longer exist in the game. */

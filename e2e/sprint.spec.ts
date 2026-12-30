@@ -62,6 +62,7 @@ for (const chosenTheme of ['mix', 'blue']) {
       await expect(game.result).toContainText(game.texts.text('result.fewForBonus', { answers: light.answersForBonus }));
       await expect(game.result).toContainText(`Sprint ${medium.name.en}`);
       await expect(game.standing).toHaveText(game.texts.text('result.firstRecord'));
+      for (const key of ['result.typicalTime', 'result.weakPoint'] as const) await expect(game.result).toContainText(game.texts.text(key));
       const { total, bonus } = await game.sum();
       expect(bonus).toBe(0);
 
@@ -98,6 +99,8 @@ test('remembers the difficulty while another run is chosen', async ({ page }) =>
   await game.choose(hard);
   await game.choices.first().click();
   await expect(page.getByRole('radiogroup')).toHaveCount(0);
+  await game.reload();
+  await expect(game.choices.first().getByRole('radio')).toBeChecked();
   await game.line.click({ force: true });
   await expect(game.difficulty(hard)).toBeChecked();
 });
@@ -214,5 +217,50 @@ test.describe('by touch, on the narrowest phone', () => {
     await game.skip(121_000);
     await game.isEnded();
     expect(await brokenTexts(page)).toEqual([]);
+  });
+});
+
+test('saves the whole run when the time ends under the last feedback, even if the page closes there', async ({ page }) => {
+  const game = new SprintGame(page);
+  await game.openWithHeldClock();
+  await game.choose(light);
+  await game.play();
+  await game.answer('right');
+  await game.question();
+  await game.waitUntil(1);
+  await game.answer('wrong');
+  await game.wait(1200);
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await expect(game.clock).toHaveText('0:00');
+  await game.reload();
+  await expect(game.difficulty(light)).toHaveAccessibleDescription(new RegExp(`^${game.texts.text('start.record')} \\d`));
+});
+
+test('celebrates a new record in the same difficulty', async ({ page }) => {
+  const game = new SprintGame(page);
+  await game.openWithHeldClock();
+  await game.choose(light);
+  for (const hits of [1, 3]) {
+    await game.play();
+    for (let i = 0; i < hits; i++) await game.answer('right');
+    await game.question();
+    await game.skip(121_000);
+    await game.isEnded();
+  }
+  await expect(game.standing).toContainText(game.texts.text('result.newRecord'));
+});
+
+test.describe('with forced colors', () => {
+  test.use({ chosenTheme: 'blue', contextOptions: { forcedColors: 'active' } });
+
+  test('tells the chosen difficulty apart, also with the focus on it', async ({ page }) => {
+    const game = new SprintGame(page);
+    await game.open();
+    await game.choose(light);
+    const outlines = () => page.locator('.level').evaluateAll((all) => all.map((level) => getComputedStyle(level).outlineStyle));
+    expect((await outlines()).slice(1)).toEqual(['none', 'none']);
+    await page.keyboard.press('ArrowRight');
+    await expect(game.difficulty(medium)).toBeFocused();
+    expect(await outlines()).toEqual(['none', 'double', 'none']);
   });
 });
