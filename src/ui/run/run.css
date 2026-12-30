@@ -70,11 +70,16 @@
   grid-column: 1 / -1;
 }
 
-:is(.run-sound, .run-leave) {
+:is(.run-music, .run-sound, .run-leave) {
   width: 48px;
   height: 48px;
   padding: 0;
   color: var(--color-muted);
+}
+
+/* A narrow phone has no room for one more. There, the start turns it off. */
+.run-music {
+  display: none;
 }
 
 /* The points and the streak only stand out between one question and the next. */
@@ -275,13 +280,21 @@
     grid-area: auto;
   }
 
-  :is(.run-sound, .run-leave) {
+  :is(.run-music, .run-sound, .run-leave) {
     width: 36px;
   }
 }
 
 /* Wide enough for one row of twelve keys: a phone on its side, a tablet or a computer. */
 @media (min-width: 560px) {
+  .run {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .run-music {
+    display: block;
+  }
+
   .run-corner {
     grid-template-columns: auto auto 1fr;
     column-gap: 32px;
@@ -325,7 +338,7 @@
     font-size: min(1.5rem, 3.2vw);
   }
 
-  :is(.run-sound, .run-leave) {
+  :is(.run-music, .run-sound, .run-leave) {
     width: 64px;
     height: 64px;
     font-size: 1.25rem;

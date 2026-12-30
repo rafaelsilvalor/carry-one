@@ -142,6 +142,13 @@ html:has(.screen) {
   padding-bottom: 0.1em;
 }
 
+/* A short phone keeps the room for its three lines of options. */
+@media (max-width: 559px) and (max-height: 720px) {
+  .start h1 {
+    font-size: min(216cqw / var(--length), 8vh);
+  }
+}
+
 /* Each choice is a band from side to side, like the action below. The chosen one is lit. */
 .choices {
   min-width: 0;
@@ -254,6 +261,19 @@ html:has(.screen) {
 
 .start-options :is(button, select):hover {
   color: var(--front);
+}
+
+/* The volume next to its button, on the same line. */
+.start-music {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.start-music input {
+  width: 6rem;
+  min-height: 44px;
+  accent-color: var(--front);
 }
 
 /* A line as tall as the other options, and only the box itself is small. */

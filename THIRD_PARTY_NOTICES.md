@@ -21,6 +21,15 @@ The fonts below are part of the game that is built and published.
 | `src/ui/fonts/archivo-condensed-latin.woff2`, `src/ui/fonts/archivo-latin.woff2` | [The Archivo Project Authors](https://github.com/Omnibus-Type/Archivo) | [SIL OFL 1.1](src/ui/fonts/OFL-archivo.txt) | from the npm package `@fontsource-variable/archivo` 6.0.1; the width was fixed at 75 and at 100, with part of the weights |
 | `src/ui/fonts/stix-two-text-constants.woff2` | [The STIX Fonts Project Authors](https://github.com/stipub/stixfonts) | [SIL OFL 1.1](src/ui/fonts/OFL-stix-two.txt) | from the npm package `@fontsource/stix-two-text` 6.0.1; only the letters of `src/ui/water/constants.ts`, joined in one file |
 
+The music below is part of the game that is built and published. The game shows the same in its Credits screen. All of it was cut to repeat without a seam, made quieter and saved as MP3 at 112 kbps (`docs/adr/0028`).
+
+| File | Work | Author | License | Changes |
+| --- | --- | --- | --- | --- |
+| `src/ui/music/menu.mp3` | [Sailor Vee](https://www.silvermansound.com/free-music/sailor-vee) | Shane Ivers, Silverman Sound Studios | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the first 131 seconds |
+| `src/ui/music/climb.mp3` | [Move Like This](https://ccmixter.org/files/jlbrock44/33397) | spinningmerkaba, with Snowflake, Alex Beroza and Texas Radio Fish | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | the version without the voice, the first 151 seconds |
+| `src/ui/music/training.mp3` | [Night Jazz](https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/night-jazz/) | Ketsa | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the first 121 seconds |
+| `src/ui/music/result.mp3` | [Whitecube plan](https://ccmixter.org/files/bigbonobo_combo/24080) | bigbonobo_combo, with SackJo22, Mauro Durão, Daniel Cambier and Janett Guruge | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 74 seconds from the middle |
+
 The code below is part of the game that is built and published.
 
 | Package | Author | License | Changes |

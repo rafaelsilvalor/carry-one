@@ -2,6 +2,7 @@
 // flashes in the wrong language. The prefix is there because GitHub Pages shares the origin.
 const LOCALE_KEY = 'carry-one.locale';
 const SOUND_KEY = 'carry-one.sound';
+const MUSIC_KEY = 'carry-one.music';
 const CHOICE_KEY = 'carry-one.climb';
 const THEME_KEY = 'carry-one.theme';
 const TILT_KEY = 'carry-one.tilt';
@@ -25,6 +26,16 @@ export function readSoundOn(): boolean {
 
 export function saveSoundOn(isOn: boolean): void {
   save(SOUND_KEY, isOn ? 'on' : 'off');
+}
+
+/** On, and lower than the sounds of the answers, until someone changes it. The volume goes from 5 to 100. */
+export function readMusic(): { isOn: boolean; volume: number } {
+  const [, state, volume] = /^(on|off) (\d{1,3})$/.exec(read(MUSIC_KEY) ?? '') ?? [];
+  return { isOn: state !== 'off', volume: volume === undefined ? 60 : Math.min(100, Math.max(5, Number(volume))) };
+}
+
+export function saveMusic({ isOn, volume }: { isOn: boolean; volume: number }): void {
+  save(MUSIC_KEY, `${isOn ? 'on' : 'off'} ${volume}`);
 }
 
 /** The last climb chosen, or the Training. It may no longer exist in the game. */

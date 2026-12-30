@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { climbSeconds, constants, floatingAt, swayAt } from '../src/ui/water/constants';
-import { creditBag, credits, type Credit } from '../src/ui/water/credits';
+import { creditBag, credits, type Credit } from '../src/ui/credits/credits';
 import { motionText, paces, readMotionText } from '../src/ui/water/motion';
 
 describe('the constants in the water', () => {

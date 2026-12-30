@@ -6,6 +6,7 @@ import training from '../scenarios/training.json';
 import { readChoiceId, saveChoiceId } from '../src/storage/settings';
 import { App } from '../src/ui/App';
 import { I18nProvider } from '../src/ui/i18n/I18nProvider';
+import { MusicProvider } from '../src/ui/music/MusicProvider';
 import { SoundProvider } from '../src/ui/sound/SoundProvider';
 import { ThemeProvider } from '../src/ui/theme/ThemeProvider';
 import { scenarioFiles } from '../src/ui/scenarioFiles';
@@ -74,9 +75,9 @@ describe('the saved climb', () => {
     const page = renderToStaticMarkup(
       <I18nProvider>
         <ThemeProvider themes={[]}>
-          <SoundProvider sounds={undefined}>
+          <SoundProvider sounds={undefined}><MusicProvider>
             <App />
-          </SoundProvider>
+          </MusicProvider></SoundProvider>
         </ThemeProvider>
       </I18nProvider>,
     );

@@ -116,6 +116,10 @@ _Evite_: tela inicial
 O desenho do **menu** que mostra até onde a pessoa chegou na escolha marcada: a escada da Escalada ou os níveis do Treino.
 _Evite_: ilustração
 
+**Música** (`music`):
+O que toca em cada tela enquanto a pessoa quiser, com botão e volume só dela.
+_Evite_: som, que é a resposta a um acerto ou a um erro; faixa, que é a forma atrás da conta
+
 **Água** (`water`):
 A parte opcional da **forma** com as cores do fundo em movimento. Ela enche a **listra** com os acertos seguidos e esvazia no erro.
 _Evite_: mar, fundo animado

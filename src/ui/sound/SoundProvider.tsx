@@ -1,11 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { readSoundOn, saveSoundOn } from '../../storage/settings';
 import type { SoundName, Theme } from '../theme/format';
+import { gestures } from './gestures';
 import { createSoundPlayer } from './player';
 import { SoundContext, type Sound } from './useSound';
-
-/** Not pointerdown: for a finger, the browser only counts the gesture when it lifts. */
-const gestures = ['pointerup', 'touchend', 'click', 'keydown'] as const;
 
 interface Props {
   /** The sounds of the theme in use. Undefined, without any theme, is silence. */

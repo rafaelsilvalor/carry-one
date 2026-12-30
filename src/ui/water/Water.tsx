@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import { useI18n } from '../i18n/useI18n';
 import { useTheme } from '../theme/useTheme';
 import { climbSeconds, floatingAt, swayAt, type Constant, type Floating } from './constants';
-import { creditBag, type Credit } from './credits';
+import { creditBag, type Credit } from '../credits/credits';
 import { useMotion } from './motion';
 import { constantFont, paintScene, placeOf, visible, type Edge } from './stripeCanvas';
 import './water.css';

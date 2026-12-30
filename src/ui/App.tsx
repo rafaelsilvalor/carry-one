@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
 import type { ClimbScenario, TrainingScenario } from '../core/scenario/loadScenario';
 import type { Look } from '../storage/answerFormat';
 import { calendarDay } from '../storage/calendarDay';
 import { readChoiceId, saveChoiceId } from '../storage/settings';
+import { CreditsScreen } from './credits/CreditsScreen';
 import { useI18n } from './i18n/useI18n';
 import { LanguagePicker } from './LanguagePicker';
+import { MusicPicker } from './music/MusicPicker';
+import type { TrackName } from './music/tracks';
+import { useMusic } from './music/useMusic';
 import { randomId } from './randomId';
 import { keepRun, type Keeping } from './result/keepRun';
 import { ResultScreen } from './result/ResultScreen';
@@ -25,7 +29,10 @@ type Screen =
   | { name: 'start'; isReturning: boolean }
   | { name: 'run'; climb: ClimbScenario; seed: string; day: number; look: Look | undefined }
   | { name: 'result'; run: EndedClimb; keeping: Keeping | null }
-  | { name: 'training'; training: TrainingScenario };
+  | { name: 'training'; training: TrainingScenario }
+  | { name: 'credits' };
+
+const trackOf: Record<Screen['name'], TrackName> = { start: 'menu', credits: 'menu', run: 'climb', result: 'result', training: 'training' };
 
 const { climbs, errors } = loadClimbs(scenarioFiles);
 const training = loadTraining(scenarioFiles);
@@ -38,6 +45,8 @@ export function App() {
   const { look } = useTheme();
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
   const [choiceId, setChoiceId] = useState(readChoiceId);
+  const { play: playTrack } = useMusic();
+  useEffect(() => playTrack(trackOf[screen.name]), [playTrack, screen.name]);
   const chosen = chooseScenario(choices, choiceId);
   const choose = ({ id }: PlayableScenario) => {
     saveChoiceId(id);
@@ -74,6 +83,10 @@ export function App() {
           <TiltPicker />
           <MotionPicker />
           <SoundToggle />
+          <MusicPicker />
+          <button type="button" onClick={() => setScreen({ name: 'credits' })}>
+            {text('credits.title')}
+          </button>
         </StartScreen>
       );
     case 'run':
@@ -95,6 +108,8 @@ export function App() {
           onStart={toStart}
         />
       );
+    case 'credits':
+      return <CreditsScreen onStart={toStart} />;
     case 'training':
       return <TrainingFlow scenario={screen.training} onStart={toStart} />;
   }

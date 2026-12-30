@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import blue from '../themes/blue.json' with { type: 'json' };
 import { tilts, type Tilt } from '../src/ui/theme/tilts';
-import { credits } from '../src/ui/water/credits';
+import { credits } from '../src/ui/credits/credits';
 import { expect, test } from './fixtures';
 import { Game } from './game';
 import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';

@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
 import { useI18n, type I18n } from '../i18n/useI18n';
+import { MusicToggle } from '../music/MusicToggle';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
 import { ignorePressMs } from '../useEarlyPressGuard';
@@ -220,6 +221,7 @@ export function RunScreen<Run extends AnyRun>({
       <Water streak={view.run.streak} isAsking={asked !== null} splash={splash} />
       <h1 className="sr-only">{text('app.name')}</h1>
       <div className="run-corner">{corner(view)}</div>
+      <MusicToggle className="run-music" compact />
       <SoundToggle className="run-sound" compact />
       <button
         type="button"
