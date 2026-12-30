@@ -39,13 +39,14 @@ export function brokenTexts(page: Page): Promise<string[]> {
     });
     const texts: { name: string; lines: DOMRect[]; isSticky: boolean }[] = [];
 
+    const isClippedAway = (element: Element | null): boolean =>
+      element !== null && (getComputedStyle(element).clipPath === 'inset(50%)' || isClippedAway(element.parentElement));
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
       if (!parent || !node.textContent?.trim() || parent.closest('.sr-only, [hidden], script, option')) continue;
       // It keeps its place, and nobody sees it.
-      const { visibility, clipPath } = getComputedStyle(parent);
-      if (visibility === 'hidden' || clipPath === 'inset(50%)') continue;
+      if (getComputedStyle(parent).visibility === 'hidden' || isClippedAway(parent)) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const box = range.getBoundingClientRect();

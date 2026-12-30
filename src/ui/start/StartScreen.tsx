@@ -147,9 +147,16 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
 
   /** A click on what is already chosen opens it. */
   const wasChosen = useRef(false);
-  const onMenuClick = ({ target, detail }: MouseEvent) => {
-    if (detail === 1 && wasChosen.current && target instanceof HTMLElement && target.closest('.choice')) playButton.current?.click();
+  const onMenuClick = (event: MouseEvent) => {
+    const { target, detail } = event;
+    if (detail === 1 && wasChosen.current && target instanceof HTMLElement && target.closest('.choice')) {
+      // Or the label would take the focus back from the options.
+      event.preventDefault();
+      playButton.current?.click();
+    }
     wasChosen.current = false;
+    // A click on the water leaves the keyboard nowhere.
+    if (document.activeElement === document.body) playButton.current?.focus({ preventScroll: true });
   };
 
   return (
@@ -166,7 +173,7 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
       onClick={isMenu ? onMenuClick : undefined}
     >
       {isMenu ? <Menu chosen={chosen} standing={read?.standings.get(chosen.id)} isInSettings={isInSettings} /> : null}
-      <div className="start-main">
+      <div className="start-main" inert={isLeaving}>
         <div className="screen-body">
           <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
             {text('app.name')}
@@ -190,7 +197,7 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
           <PlayButton ref={playButton} onPlay={onAction}>{text(isMenu && isInSettings ? 'start.openSettings' : 'start.play')}</PlayButton>
         </div>
       </div>
-      <div ref={options} className="start-options" onFocusCapture={() => setInSettings(true)}>
+      <div ref={options} className="start-options" inert={isLeaving} onFocusCapture={() => setInSettings(true)}>
         {children}
         <button type="button" onClick={() => void onExport()}>
           {text('history.export')}

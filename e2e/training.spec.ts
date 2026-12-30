@@ -525,13 +525,14 @@ test('says to a screen reader the level, each answer, the level that changed and
   await expect(said).toContainText(`${text('training.up')}: ${text('skill.sub_1d')}.`);
 });
 
-test('speaks Portuguese', async ({ browser }) => {
-  const context = await browser.newContext({ locale: 'pt-BR' });
-  const page = await context.newPage();
-  const game = new TrainingGame(page, portuguese);
-  await openAt(game, 'sub_1d', 3);
-  await expect(game.heading).toHaveText('Você está no nível 2 Subtração com resultado de um algarismo');
-  await context.close();
+test.describe('in Portuguese', () => {
+  test.use({ locale: 'pt-BR' });
+
+  test('speaks it', async ({ page }) => {
+    const game = new TrainingGame(page, portuguese);
+    await openAt(game, 'sub_1d', 3);
+    await expect(game.heading).toHaveText('Você está no nível 2 Subtração com resultado de um algarismo');
+  });
 });
 
 test.describe('on a phone', () => {

@@ -65,6 +65,9 @@ test.describe('the menu of Blue', () => {
     await game.choices.nth(2).click();
     await expect(row(page, 'Training')).toBeChecked();
     await expect(page.locator('.menu-cover')).toHaveCount(0);
+    await game.choices.last().click();
+    await game.choices.last().click();
+    await expect(page.getByLabel('Language')).toBeFocused();
     await game.choices.first().click();
     await expect(row(page, 'Add and subtract')).toBeChecked();
     await game.choices.first().click();
@@ -103,6 +106,20 @@ test.describe('the menu of Blue', () => {
     }
     await expect.poll(() => page.locator('.water-names a').count()).toBeGreaterThan(1);
     await expect(row(page, 'Add and subtract')).toBeChecked();
+    // The keyboard still works after it.
+    await page.keyboard.press('ArrowDown');
+    await expect(row(page, 'Every area')).toBeChecked();
+  });
+
+  test('keeps the choice while the water covers it', async ({ page }) => {
+    const game = new Game(page);
+    await game.openWithHeldClock();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.menu-cover')).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await expect(row(page, 'Add and subtract')).toBeChecked();
+    await game.wait(400);
+    await expect(game.run).toBeVisible();
   });
 
   test('opens at once with the motion still', async ({ page }) => {
@@ -119,6 +136,8 @@ test.describe('the menu of Blue', () => {
       { width: 1366, height: 641 },
       { width: 1280, height: 800 },
       { width: 1920, height: 1080 },
+      { width: 2560, height: 1440 },
+      { width: 3840, height: 2160 },
     ]) {
       test.describe(`with ${tilt} at ${viewport.width}x${viewport.height}`, () => {
         test.use({ viewport, locale: 'pt-BR', contextOptions: { reducedMotion: 'reduce' } });

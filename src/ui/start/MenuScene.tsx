@@ -14,8 +14,8 @@ interface Props {
 export function MenuScene({ chosen, standing }: Props) {
   const isClimb = chosen.run === 'climb';
   const steps = isClimb ? chosen.rungs.length : chosen.track.length;
-  // Before the first run, the person is on the first step.
-  const reached = (isClimb ? standing?.rung : standing?.value) ?? 1;
+  // Before the first run, the person is on the first step. Without the reading, nobody knows.
+  const reached = standing === undefined ? 0 : ((isClimb ? standing.rung : standing.value) ?? 1);
   return (
     // Another choice is another scene, which comes in piece by piece.
     <div key={chosen.id} className="menu-scene" data-run={chosen.run} aria-hidden="true">

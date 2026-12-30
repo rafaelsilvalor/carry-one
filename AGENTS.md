@@ -75,7 +75,7 @@ O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como 
 - Nenhum texto de tela no código: tudo em `locales/<idioma>.json`. Idioma novo é um arquivo novo, sem mudar código.
 - Nome e descrição de cenários e temas também são traduzíveis: `{ "pt-BR": "...", "en": "..." }`. Se faltar o idioma, usa o inglês.
 - Formate números com `Intl.NumberFormat`, nunca à mão.
-- Tema muda cores, tipografia, sons, intensidade dos efeitos e faixas (`docs/adr/0025`), nunca regras. O padrão é a Mistura, escura e de alto contraste.
+- Tema muda cores, tipografia, sons, intensidade dos efeitos e faixas (`docs/adr/0025`), nunca regras. O padrão é a Mistura, escura e de alto contraste, e na primeira visita em um computador é o Azul (`docs/adr/0027`).
 - Use `tabular-nums` em contas, tempos e placares.
 - Durante a conta, nada pisca nem muda de lugar. Pontos e sequência só ganham destaque entre uma conta e outra. Relógio, só no Sprint.
 - Tudo funciona no teclado físico e no numérico da tela, no computador e no celular, e respeita `prefers-reduced-motion`.
