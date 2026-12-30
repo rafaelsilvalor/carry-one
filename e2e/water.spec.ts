@@ -4,8 +4,9 @@ import { tilts, type Tilt } from '../src/ui/theme/tilts';
 import { credits } from '../src/ui/credits/credits';
 import { expect, test } from './fixtures';
 import { Game } from './game';
-import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems, textsOverWater } from './inspect';
+import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems, textsOverWater, useLetters } from './inspect';
 import { visitScreens } from './screens';
+import { english, portuguese } from './texts';
 import { runAt, TrainingGame } from './trainingGame';
 
 test.use({ chosenTheme: 'blue' });
@@ -233,6 +234,31 @@ test.describe('with less motion on the device', () => {
       await game.wait(3000);
       await expect(page.locator('.placement-end')).toBeVisible();
       await inspect('end of the test');
+    });
+  }
+
+  for (const texts of [english, portuguese]) {
+    test.describe(`in ${texts.text('language.name')}`, () => {
+      test.use({ locale: texts.locale, viewport: { width: 1280, height: 600 } });
+
+      for (const tilt of tilts) {
+        test(`keeps the action whole under every report of a file, before the font of the theme comes, with ${tilt}`, async ({ page }) => {
+          await choose(page, { tilt });
+          const game = new Game(page, texts);
+          await game.open();
+          await useLetters(page, 'wide');
+          for (const [key, file] of [
+            ['history.notJson', '{'],
+            ['history.invalid', '{"schema": 1, "runs": [{}]}'],
+            ['history.otherSchema', '{"schema": 99}'],
+            ['history.emptyFile', '{"schema": 1, "runs": []}'],
+          ] as const) {
+            await game.import({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+            await expect(game.report).toContainText(texts.text(key));
+            expect.soft(await bandProblems(page), key).toEqual([]);
+          }
+        });
+      }
     });
   }
 

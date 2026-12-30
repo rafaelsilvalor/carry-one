@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
@@ -202,4 +203,18 @@ export async function textsOverWater(page: Page): Promise<string[]> {
     }
     return found;
   }, picture);
+}
+
+/**
+ * As when the fonts of the theme come too late, on a device with letters as narrow as Calibri or as wide as
+ * Verdana. With the letters of this machine, a test would only fail on another one.
+ */
+export async function useLetters(page: Page, width: 'narrow' | 'wide'): Promise<void> {
+  const font = readFileSync('src/ui/fonts/archivo-latin.woff2').toString('base64');
+  await page.addStyleTag({
+    content: `
+      @font-face { font-family: 'Other letters'; src: url(data:font/woff2;base64,${font}); font-weight: 500 800; size-adjust: ${{ narrow: 90, wide: 114 }[width]}% }
+      :root { --font-text: 'Other letters' !important; --font-display: 'Other letters' !important }`,
+  });
+  await page.evaluate(() => Promise.all([500, 800].map((weight) => document.fonts.load(`${weight} 16px 'Other letters'`))));
 }

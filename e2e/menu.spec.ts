@@ -32,6 +32,27 @@ test.describe('on the first visit', () => {
   });
 });
 
+// They only show if they come before the first screen, so the page asks for them before the game does.
+for (const { chosen, width, fonts } of [
+  { chosen: null, width: 1280, fonts: ['archivo-condensed-latin', 'archivo-latin'] },
+  { chosen: null, width: 375, fonts: ['big-shoulders-display-latin'] },
+  { chosen: 'blue', width: 375, fonts: ['archivo-condensed-latin', 'archivo-latin'] },
+  { chosen: 'mix', width: 1280, fonts: ['big-shoulders-display-latin'] },
+  { chosen: 'gone', width: 1280, fonts: ['archivo-condensed-latin', 'archivo-latin'] },
+]) {
+  test.describe(`with ${chosen ?? 'no theme'} chosen, ${width} wide`, () => {
+    test.use({ chosenTheme: chosen, viewport: { width, height: 800 } });
+
+    test('asks at once for the letters of the theme that opens', async ({ page }) => {
+      await new Game(page).open();
+      const asked = await page.locator('link[rel="preload"][as="font"]').evaluateAll((links) =>
+        (links as HTMLLinkElement[]).filter(({ media }) => matchMedia(media).matches).map(({ href }) => /([a-z-]+)-[^/]*$/.exec(href)?.[1]),
+      );
+      expect(asked).toEqual(fonts);
+    });
+  });
+}
+
 test.describe('the menu of Blue', () => {
   test.use({ chosenTheme: 'blue' });
 

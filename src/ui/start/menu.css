@@ -11,9 +11,10 @@
   --axis: skewX(-12deg);
   /* Straight letters on a leaning edge. */
   --upright: skewX(12deg);
-  --row: max(40px, 8.6vh);
-  --chosen-row: max(112px, 22vh);
-  --text-start: 7vw;
+  /* On a tablet held up, the width is what limits them: with taller rows, the last ones lean out of the screen. */
+  --row: max(40px, min(8.6vh, 7vw));
+  --chosen-row: max(112px, min(22vh, 18vw));
+  --text-start: max(7vw, calc(var(--slope) * 36vh));
   /* Only for straight letters: how much the top of the bar rises, as in the band of the question. */
   --climb: min(4vw, 7vh);
   position: relative;
@@ -25,8 +26,8 @@
 
 /* Room for what went wrong, or for how an import ended. */
 [data-water] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
-  --row: max(34px, 6.8vh);
-  --chosen-row: max(92px, 16vh);
+  --row: max(34px, min(6.8vh, 7vw));
+  --chosen-row: max(92px, min(16vh, 18vw));
 }
 
 [data-water][data-tilt='deg4'] .start {
@@ -41,13 +42,13 @@
   --upright: none;
   --climb: 0px;
   /* The turn takes the left end of the panel further down. */
-  --row: max(36px, 6.2vh);
-  --chosen-row: max(92px, 17vh);
+  --row: max(36px, min(6.2vh, 7vw));
+  --chosen-row: max(92px, min(17vh, 18vw));
 }
 
 [data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
-  --row: max(28px, 4.8vh);
-  --chosen-row: max(84px, 13.5vh);
+  --row: max(28px, min(4.8vh, 7vw));
+  --chosen-row: max(84px, min(13.5vh, 18vw));
 }
 
 [data-water][data-tilt='straight'] .start {
@@ -90,6 +91,12 @@
   margin-left: var(--text-start);
 }
 
+/* Three lines of it leave the action whole in a low window. */
+[data-water] .start .start-report {
+  font-size: max(1rem, min(1.125rem, 2.6vh));
+  line-height: 1.25;
+}
+
 [data-water] .start h1 {
   padding: 0;
   font-size: max(1.75rem, 5.6vh);
@@ -130,6 +137,7 @@
 }
 
 [data-water] .choice .choice-name {
+  --whole-name: calc((44vw - var(--text-start)) / (var(--length) * 0.44));
   color: inherit;
   font-size: min(3.2vw, 6vh, var(--row));
   white-space: nowrap;
@@ -140,12 +148,13 @@
 }
 
 [data-water] .choice:has(:checked) .choice-name {
-  font-size: min(5.2vw, 11.5vh);
+  /* A longer name is smaller, or it would go over the scene. */
+  font-size: min(5.2vw, 11.5vh, var(--whole-name));
 }
 
 /* Two lines go under it, and a taller bar would take the action out of the screen. */
 [data-water][data-tilt='deg10'] .choice:has(:checked) .choice-name {
-  font-size: min(5.2vw, 8vh);
+  font-size: min(5.2vw, 8vh, var(--whole-name));
 }
 
 [data-water] .choice-description {
@@ -203,8 +212,9 @@
 [data-water] .start .play {
   flex: none;
   min-height: 0;
-  height: max(48px, 8vh);
-  --lean: calc(var(--slope) * max(48px, 8vh));
+  --tall: max(48px, min(8vh, 7vw));
+  height: var(--tall);
+  --lean: calc(var(--slope) * var(--tall));
   padding: 0 calc(1.1em + var(--lean)) 0 1.1em;
   background: var(--color-hit);
   color: var(--color-ink);
@@ -290,6 +300,8 @@
   position: absolute;
   top: 13vh;
   left: 4vw;
+  /* With very large letters it takes two lines, and stays on the screen. */
+  max-width: 30vw;
   padding: 0.35em 1em 0.45em 0.7em;
   background: var(--color-bg);
 }

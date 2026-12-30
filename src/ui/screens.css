@@ -147,6 +147,11 @@ html:has(.screen) {
   .start h1 {
     font-size: min(216cqw / var(--length), 8vh);
   }
+
+  /* Also with the widest letters of a device. */
+  .start .start-options {
+    font-size: 0.875rem;
+  }
 }
 
 /* Three side by side: the record may take two lines, and has them before it is read. */
@@ -592,6 +597,11 @@ html:has(.screen) {
 
   .start .choice input {
     margin-top: calc((2.25rem * 1.1 - 2rem) / 2);
+  }
+
+  /* Two lines of it are no taller than the name and one line of the description, so nothing moves when it comes. */
+  .start .choice-standing {
+    font-size: 1.75rem;
   }
 
   .start .play {

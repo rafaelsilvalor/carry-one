@@ -2,6 +2,7 @@ import addSub from '../scenarios/climb-add-sub.json' with { type: 'json' };
 import allAreas from '../scenarios/climb-all-areas.json' with { type: 'json' };
 import { expect, test } from './fixtures';
 import { Game } from './game';
+import { useLetters } from './inspect';
 import { portuguese } from './texts';
 
 test('offers the easiest climb on the first visit, and says each one to a screen reader', async ({ page }) => {
@@ -144,12 +145,22 @@ test.describe('in Portuguese, with the longer names', () => {
       await page.evaluate(() => document.fonts.ready);
       const places = () => game.choices.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect));
       const records = page.locator('.choice-standing');
+      const write = (written: string) =>
+        records.evaluateAll((cells, text) => {
+          for (const cell of cells) cell.textContent = text;
+        }, written);
       await expect(records.first()).toBeEmpty();
-      const waiting = await places();
-      await records.evaluateAll((cells, written) => {
-        for (const cell of cells) cell.textContent = written;
-      }, portuguese.text('start.noRecord'));
-      expect(await places()).toEqual(waiting);
+      const isStill = async (letters: string) => {
+        const waiting = await places();
+        await write(portuguese.text('start.noRecord'));
+        expect(await places(), letters).toEqual(waiting);
+        await write('');
+      };
+      await isStill('of this device');
+      for (const letters of ['narrow', 'wide'] as const) {
+        await useLetters(page, letters);
+        await isStill(letters);
+      }
     });
   }
 });

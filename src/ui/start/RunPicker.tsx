@@ -60,6 +60,7 @@ export function RunPicker({ rows, chosen, standings, others = [], onChoose, onEn
         const line = sprints === undefined ? choice.id : 'sprint';
         const part = (name: string) => `${id}-${line}-${name}`;
         const isChosen = other === -1 && choice === chosen;
+        const name = sprints === undefined ? pick(choice.name) : text('sprint.title');
         const standing = standings.get(choice.id);
         return (
           <Fragment key={line}>
@@ -74,8 +75,8 @@ export function RunPicker({ rows, chosen, standings, others = [], onChoose, onEn
               aria-labelledby={part('name')}
               aria-describedby={`${part('description')} ${part('standing')}`}
             />
-            <span className="choice-name" id={part('name')}>
-              {sprints === undefined ? pick(choice.name) : text('sprint.title')}
+            <span className="choice-name" id={part('name')} style={lengthOf(name)}>
+              {name}
             </span>
             <span className="prose choice-description" id={part('description')}>
               {pick(choice.description)}
@@ -99,7 +100,7 @@ export function RunPicker({ rows, chosen, standings, others = [], onChoose, onEn
             aria-labelledby={`${id}-${row.id}`}
             aria-describedby={`${id}-${row.id}-description`}
           />
-          <span className="choice-name" id={`${id}-${row.id}`}>
+          <span className="choice-name" id={`${id}-${row.id}`} style={lengthOf(text(otherTexts[row.id].name))}>
             {text(otherTexts[row.id].name)}
           </span>
           <span className="prose choice-description" id={`${id}-${row.id}-description`}>
@@ -111,6 +112,9 @@ export function RunPicker({ rows, chosen, standings, others = [], onChoose, onEn
     </fieldset>
   );
 }
+
+/** For a name that has to fit in one line. */
+const lengthOf = (name: string) => ({ '--length': name.length }) as CSSProperties;
 
 /** The difficulties of the Sprint, each with its record. They only show with the Sprint chosen, so the list stays short. */
 function Difficulties({ sprints, chosen, standings, onChoose }: Pick<Props, 'chosen' | 'standings' | 'onChoose'> & { sprints: readonly SprintScenario[] }) {

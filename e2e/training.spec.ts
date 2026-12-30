@@ -6,6 +6,7 @@ import { readMistake } from '../src/core/validators/readMistake';
 import { pickText } from '../src/ui/i18n/translator';
 import { rewrittenPieces, solvedPieces, textOf } from '../src/ui/training/mistakeHelpView';
 import { expect, test } from './fixtures';
+import { useLetters } from './inspect';
 import { english, portuguese } from './texts';
 import { fillStorage, freeSpace, holdStorage, numberOf, runAt, scenario, storedTraining, TrainingGame } from './trainingGame';
 
@@ -611,12 +612,19 @@ for (const { width, height, hasOptions = true } of [
         await expect(game.choices).toHaveCount(4);
         await expect(game.choices.last()).toContainText(pickText(scenario.description, texts.locale));
         await expect(game.choices.last()).toContainText(texts.text('start.noLevel'));
-        const action = (await game.playButton.boundingBox())?.y ?? 0;
-        for (const row of await game.choices.all()) {
-          const box = await row.boundingBox();
-          expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(action);
+        const isWhole = async (letters: string) => {
+          const action = (await game.playButton.boundingBox())?.y ?? 0;
+          for (const row of await game.choices.all()) {
+            const box = await row.boundingBox();
+            expect((box?.y ?? 0) + (box?.height ?? Infinity), letters).toBeLessThanOrEqual(action);
+          }
+          if (hasOptions) await expect(game.button('history.import'), letters).toBeInViewport({ ratio: 1 });
+        };
+        await isWhole('of this device');
+        for (const letters of ['narrow', 'wide'] as const) {
+          await useLetters(page, letters);
+          await isWhole(letters);
         }
-        if (hasOptions) await expect(game.button('history.import')).toBeInViewport({ ratio: 1 });
       });
     });
   }

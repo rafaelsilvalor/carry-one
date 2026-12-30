@@ -14,9 +14,22 @@
         // The first visit, or a blocked storage.
       }
     </script>
-    <!-- The first theme of each size of screen: src/ui/theme/tilts.ts. -->
-    <link rel="preload" href="/src/ui/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 799.98px), (max-height: 599.98px)" />
-    <link rel="preload" href="/src/ui/fonts/archivo-condensed-latin.woff2" as="font" type="font/woff2" crossorigin media="(min-width: 800px) and (min-height: 600px)" />
+    <!-- The letters of the first theme of each size of screen: src/ui/theme/tilts.ts. -->
+    <link rel="preload" href="/src/ui/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin data-theme="mix" media="(max-width: 799.98px), (max-height: 599.98px)" />
+    <link rel="preload" href="/src/ui/fonts/archivo-condensed-latin.woff2" as="font" type="font/woff2" crossorigin data-theme="blue" media="(min-width: 800px) and (min-height: 600px)" />
+    <link rel="preload" href="/src/ui/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin data-theme="blue" media="(min-width: 800px) and (min-height: 600px)" />
+    <script>
+      // Or of the theme that the person chose. Later than this, they would not show in this visit: src/ui/fonts/fonts.css.
+      try {
+        const chosen = localStorage.getItem('carry-one.theme');
+        const links = [...document.querySelectorAll('link[data-theme]')];
+        if (links.some(({ dataset }) => dataset.theme === chosen)) {
+          for (const link of links) link.media = link.dataset.theme === chosen ? 'all' : 'not all';
+        }
+      } catch {
+        // A blocked storage.
+      }
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
