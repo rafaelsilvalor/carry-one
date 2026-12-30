@@ -1,5 +1,5 @@
 import type { TrainingRules } from '../scenario/format';
-import type { Attempt } from '../telemetry/attempt';
+import { isDirect, type Attempt, type TrainingAttempt } from '../telemetry/attempt';
 import type { LevelAnswer } from './mastery';
 import type { SkillTag } from './question';
 import { noReviews, recordAnswer } from './reviews';
@@ -33,7 +33,7 @@ export interface PastPlacement extends Past<Pick<Attempt, 'skillTag' | 'isCorrec
   targetTimes: TrainingProgress['targetTimes'];
 }
 
-export interface PastTraining extends Past<Pick<Attempt, 'skillTag'> & LevelAnswer> {
+export interface PastTraining extends Past<Pick<TrainingAttempt, 'skillTag' | 'kept'> & LevelAnswer> {
   kind: 'training';
   before: Pick<TrainingProgress, 'level' | 'mastered'>;
   after: Pick<TrainingProgress, 'level' | 'mastered' | 'counting'>;
@@ -89,8 +89,8 @@ export function progressFrom(rules: TrainingRules, { runs, offers }: TrainingHis
  */
 function measuredMastered({ mastery }: TrainingRules, { after, moves, answers, offers }: PastTraining): SkillTag[] {
   const left = moves.filter(({ direction }) => direction === 'up').map(({ from }) => from);
-  // A move empties the count, so a full one was measured here if the run has any answer of the level.
-  const isFull = after.counting.length >= mastery.window && answers.some(({ attempt }) => attempt.skillTag === after.level);
+  // A move empties the count, so a full one was measured here if the run has any answer that counts for the level.
+  const isFull = after.counting.length >= mastery.window && answers.some(({ attempt }) => attempt.skillTag === after.level && isDirect(attempt));
   const measured = isFull ? [...left, after.level] : left;
   // Runs of training@1 have offers for any level.
   return [...measured.filter((level) => after.mastered.includes(level)), ...offers.map(({ level }) => level)];
@@ -142,10 +142,11 @@ function placedBy({ track }: TrainingRules, run: PastPlacement): Path | null {
   return to === -1 ? null : { from: beforeTrack, to, counting: [] };
 }
 
+/** Only the ones that count for the mastery. */
 function answersIn(level: SkillTag | undefined, run: PastTraining | PastPlacement): LevelAnswer[] {
   if (run.kind === 'placement') return [];
   return run.answers
-    .filter(({ attempt }) => attempt.skillTag === level)
+    .filter(({ attempt }) => attempt.skillTag === level && isDirect(attempt))
     .map(({ attempt: { isCorrect, latencyMs } }) => ({ isCorrect, latencyMs }));
 }
 

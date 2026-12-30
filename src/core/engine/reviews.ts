@@ -1,4 +1,4 @@
-import type { Attempt } from '../telemetry/attempt';
+import { isDirect, type TrainingAttempt } from '../telemetry/attempt';
 import type { SkillTag } from './question';
 
 export interface ReviewRules {
@@ -38,10 +38,13 @@ export interface ReviewContext {
   rules: ReviewRules;
 }
 
-/** Call it for every answer of every run: the ones that change nothing return the same reviews. */
+/**
+ * Call it for every answer of every run: the ones that change nothing return the same reviews. Any mistake
+ * counts, and only a direct hit passes a review.
+ */
 export function recordAnswer(
   reviews: Reviews,
-  { skillTag, isCorrect }: Pick<Attempt, 'skillTag' | 'isCorrect'>,
+  { skillTag, isCorrect, kept }: Pick<TrainingAttempt, 'skillTag' | 'isCorrect' | 'kept'>,
   { today, inTraining, rules }: ReviewContext,
 ): Reviews {
   const queue = reviews.queue.filter((review) => review.skillTag !== skillTag);
@@ -51,7 +54,7 @@ export function recordAnswer(
   }
 
   const review = reviews.queue.find((queued) => queued.skillTag === skillTag);
-  if (!inTraining || review === undefined || !isDue(review, today, rules)) return reviews;
+  if (!inTraining || !isDirect({ kept }) || review === undefined || !isDue(review, today, rules)) return reviews;
   const hits = review.hits + 1;
   if (hits < rules.hits) return { queue: [...queue, { ...review, hits }], firm };
   const passed = review.passed + 1;

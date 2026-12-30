@@ -1,6 +1,6 @@
 import type { RulesVersion } from '../scenario/fingerprint';
 import type { TrainingScenario } from '../scenario/loadScenario';
-import type { Attempt } from '../telemetry/attempt';
+import type { KeptNumber, TrainingAttempt } from '../telemetry/attempt';
 import { gradeAnswer } from '../validators/gradeAnswer';
 import type { Answer } from './climb';
 import type { Question } from './question';
@@ -22,12 +22,14 @@ export interface TrainingAnswer extends Answer {
    * decides what to leave out, such as the time the page was hidden.
    */
   elapsedMs: number;
+  /** As in `TrainingAttempt`. Empty is the same as missing. */
+  kept?: readonly KeptNumber[] | undefined;
 }
 
 export interface AnsweredInTraining extends AskedInTraining {
   /** Zero in a mistake. */
   points: number;
-  attempt: Attempt;
+  attempt: TrainingAttempt;
 }
 
 export interface TrainingStart {
@@ -93,14 +95,15 @@ export function startTraining(scenario: TrainingScenario, { seed, today, progres
 export function answerTraining(run: Training, given: TrainingAnswer): Training {
   if (run.state === 'ended') return run;
   const { scenario, seed, today, startedFrom, part, question } = run;
-  const { typed, latencyMs, firstKeyMs, inputSource, elapsedMs } = given;
+  const { typed, latencyMs, firstKeyMs, inputSource, elapsedMs, kept = [] } = given;
   const grade = gradeAnswer(question, typed);
   if (grade === null) return run;
 
   const { points: levelPoints, refMs } = levelOf(scenario, question.skillTag);
   const streak = grade.isCorrect ? run.streak + 1 : 0;
   const points = grade.isCorrect ? hitPoints(scenario.scoring, { points: levelPoints, refMs, latencyMs, streak }) : 0;
-  const attempt = { skillTag: question.skillTag, typed, latencyMs, firstKeyMs, inputSource, ...grade };
+  const answered = { skillTag: question.skillTag, typed, latencyMs, firstKeyMs, inputSource, ...grade };
+  const attempt: TrainingAttempt = kept.length === 0 ? answered : { ...answered, kept };
   const { progress, move, measured } = recordInTraining(scenario, run.progress, attempt, today);
   const next: Common = {
     scenario,

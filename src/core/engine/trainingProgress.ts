@@ -1,5 +1,5 @@
 import type { TrainingRules } from '../scenario/format';
-import type { Attempt } from '../telemetry/attempt';
+import { isDirect, type TrainingAttempt } from '../telemetry/attempt';
 import { checkMastery, type LevelAnswer } from './mastery';
 import type { SkillTag } from './question';
 import { noReviews, recordAnswer, type Reviews } from './reviews';
@@ -52,17 +52,17 @@ export function levelOf({ track }: TrainingRules, skill: SkillTag): TrainingRule
   return { ...found, index };
 }
 
-/** An answer of the Training. Every one counts for the reviews, and only those of `level` for its mastery. */
+/** An answer of the Training. Every one counts for the reviews, and only the direct ones of `level` for its mastery. */
 export function recordInTraining(
   rules: TrainingRules,
   before: TrainingProgress,
-  attempt: Pick<Attempt, 'skillTag' | 'isCorrect' | 'latencyMs'>,
+  attempt: Pick<TrainingAttempt, 'skillTag' | 'isCorrect' | 'latencyMs' | 'kept'>,
   today: number,
 ): RecordedAnswer {
   const reviews = recordAnswer(before.reviews, attempt, { today, inTraining: true, rules: rules.reviews });
   const progress = { ...before, reviews };
   const { level } = progress;
-  if (attempt.skillTag !== level) return { progress, move: null, measured: null };
+  if (attempt.skillTag !== level || !isDirect(attempt)) return { progress, move: null, measured: null };
 
   const { refMs, index } = levelOf(rules, level);
   const targetTime = progress.targetTimes[level] ?? refMs;

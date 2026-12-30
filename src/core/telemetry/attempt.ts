@@ -1,4 +1,5 @@
 import type { SkillTag } from '../engine/question';
+import type { Tool } from '../engine/tools';
 
 export type ErrorType =
   | 'missed_carry'
@@ -27,3 +28,21 @@ export type Grade = { isCorrect: true; errorType: null } | { isCorrect: false; e
 
 /** One answered question. */
 export type Attempt = AnsweredQuestion & Grade;
+
+/** A number that the person left on the screen on the way to the answer. Nobody says whether it is right. */
+export interface KeptNumber {
+  value: number;
+  /** The one in use at that moment. */
+  tool: Tool;
+}
+
+/** Only the Training lets the person keep numbers. */
+export type TrainingAttempt = Attempt & {
+  /** Every one, in the order it was kept, also those taken off later. Missing in a direct answer. */
+  kept?: readonly KeptNumber[] | undefined;
+};
+
+/** Whether the person went straight to the answer. Only then it says what the person masters: docs/adr/0034. */
+export function isDirect({ kept = [] }: Pick<TrainingAttempt, 'kept'>): boolean {
+  return kept.length === 0;
+}

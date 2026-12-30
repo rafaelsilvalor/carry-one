@@ -1,5 +1,5 @@
 import type { TrainingRules } from '../scenario/format';
-import type { Attempt } from '../telemetry/attempt';
+import { isDirect, type TrainingAttempt } from '../telemetry/attempt';
 import type { Question, SkillTag } from './question';
 import { questionList } from './questionList';
 import { createRandom } from './random';
@@ -22,7 +22,7 @@ export interface QuestionContext {
   today: number;
   progress: TrainingProgress;
   /** Every answer of this run, the oldest first. */
-  answers: readonly (AskedInTraining & { attempt: Attempt })[];
+  answers: readonly (AskedInTraining & { attempt: TrainingAttempt })[];
 }
 
 /** Each question is drawn from its own number, and not from a list per level: docs/adr/0019. */
@@ -52,6 +52,10 @@ function levelFor(part: MixPart, { rules, seed, today, progress, answers }: Ques
     case 'recentMistakes': {
       // A mistake of the Climb can be in a level that this track does not have.
       const due = dueReviews(progress.reviews, today, rules.reviews).filter((tag) => rules.track.some(({ skill }) => skill === tag));
+      // A hit with kept numbers does not pass a review, so its level lets the others go first.
+      const timesHelped = (tag: SkillTag) =>
+        answers.filter(({ part, attempt }) => part === 'recentMistakes' && attempt.skillTag === tag && attempt.isCorrect && !isDirect(attempt)).length;
+      due.sort((a, b) => timesHelped(a) - timesHelped(b));
       return waitingToReturn(answers)[0] ?? due[0] ?? null;
     }
     case 'warmUp': {
