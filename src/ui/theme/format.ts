@@ -56,9 +56,9 @@ const shape = z.strictObject({
   bands: z.strictObject({
     question: band,
     answer: band,
-    /** The wide stripe on the right of the page, under everything. */
-    back: color,
   }),
+  /** The wide one on the right of the page, under everything. */
+  stripe: color,
 });
 
 const themeFormat = z.strictObject({
@@ -102,7 +102,7 @@ export interface ThemeError extends Omit<FormatError, 'reason'> {
   themeId: string;
   reason: FormatError['reason'] | 'low_contrast';
   /** Only for `low_contrast`: what is behind the color in `path`, and the contrast they have. */
-  background?: ColorRole | `shape.bands.${string}`;
+  background?: ColorRole | `shape.${string}`;
   ratio?: number;
 }
 
@@ -136,7 +136,7 @@ export function readTheme(data: unknown, themeId: string): Theme | ThemeError[] 
 }
 
 /** What passes over the stripe of a shape: the corners, the ring of their focus and the note under the answer. */
-const overBack = ['text', 'muted', 'hit', 'miss', 'rung'] as const;
+const overStripe = ['text', 'muted', 'hit', 'miss', 'rung'] as const;
 
 function contrastErrors({ id, colors, shape }: Theme): ThemeError[] {
   const check = (path: string, value: string, background: NonNullable<ThemeError['background']>, behind: string, min: number) => {
@@ -150,11 +150,11 @@ function contrastErrors({ id, colors, shape }: Theme): ThemeError[] {
     behind.flatMap((background) => check(`colors.${front}`, colors[front], background, colors[background], min)),
   );
   if (shape === undefined) return errors;
-  const { question, answer, back } = shape.bands;
+  const { question, answer } = shape.bands;
   return [
     ...errors,
     ...check('shape.bands.question.text', question.text, 'shape.bands.question.fill', question.fill, 4.5),
     ...check('shape.bands.answer.text', answer.text, 'shape.bands.answer.fill', answer.fill, 4.5),
-    ...overBack.flatMap((front) => check(`colors.${front}`, colors[front], 'shape.bands.back', back, 4.5)),
+    ...overStripe.flatMap((front) => check(`colors.${front}`, colors[front], 'shape.stripe', shape.stripe, 4.5)),
   ];
 }

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { tilts, type Tilt } from '../src/ui/theme/tilts';
+import { banded } from '../tests/themes';
 import { expect, test } from './fixtures';
 import { Game } from './game';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
@@ -39,14 +40,13 @@ function storedLooks(page: Page): Promise<unknown[]> {
 }
 
 test('leans 4° at first, changes at once and never shows the old one on the next visit', async ({ page }) => {
-  // Every tilt that the page has had, from before the game loads.
+  // Every tilt that the page has had with the game on it: null is a start drawn before its tilt.
   await page.addInitScript(() => {
     const seen: (string | null)[] = [];
     Object.assign(window, { seen });
-    new MutationObserver(() => seen.push(document.documentElement.getAttribute('data-tilt'))).observe(document, {
-      attributeFilter: ['data-tilt'],
-      subtree: true,
-    });
+    new MutationObserver(() => {
+      if (document.querySelector('.screen')) seen.push(document.documentElement.getAttribute('data-tilt'));
+    }).observe(document, { attributeFilter: ['data-tilt'], childList: true, subtree: true });
   });
   const seen = () => page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)]);
   const game = new Game(page);
@@ -82,9 +82,86 @@ test('keeps in each run what was on the screen when it started', async ({ page }
   await game.goToTraining();
   await game.train();
   await game.answer('right');
+  // Saved after the answer, and again at the end.
+  await expect.poll(async () => (await storedLooks(page)).length).toBe(3);
+  await game.leave();
   // The first of the Training was imported, and has none.
   const looks = [{ theme: 'mix' }, undefined, { theme: 'banded', tilt: 'frame' }];
   await expect.poll(async () => new Set(await storedLooks(page))).toEqual(new Set(looks));
+});
+
+/** The degrees that the numbers turn, and the pixels that the edge of the stripe moves to the left in each one down. */
+const axes: Record<Tilt, { turn: number; slope: number }> = {
+  deg4: { turn: 4, slope: 0.105 },
+  deg10: { turn: 10, slope: 0.2126 },
+  frame: { turn: 0, slope: 0.2126 },
+  straight: { turn: 0, slope: 0 },
+};
+
+for (const tilt of tilts) {
+  test(`ends both bands on the edge of the stripe with ${tilt}`, async ({ page }) => {
+    await choose(page, tilt);
+    const game = new Game(page);
+    await game.open(address);
+    await game.play();
+    const turn = await game.run.locator('.run-stage').evaluate((stage) => {
+      const { a, b } = new DOMMatrix(getComputedStyle(stage).transform);
+      return (-Math.atan2(b, a) * 180) / Math.PI;
+    });
+    expect(turn).toBeCloseTo(axes[tilt].turn, 3);
+
+    const picture = (await page.screenshot()).toString('base64');
+    const { bands, stripe } = banded.shape;
+    const edges = await page.evaluate(findEdges, { picture, tips: [bands.question.end, bands.answer.end], stripe });
+    for (const rows of edges) {
+      expect(rows.length).toBeGreaterThan(60);
+      // One pixel or two mix both colors.
+      expect(Math.max(...rows.map(({ gap }) => gap))).toBeLessThanOrEqual(2);
+    }
+    const [first, last] = [edges[0]?.at(0), edges[1]?.at(-1)];
+    if (!first || !last) throw new Error('No edge');
+    expect((first.x - last.x) / (last.y - first.y)).toBeCloseTo(axes[tilt].slope, 1.5);
+  });
+}
+
+/** For each tip, the rows of the picture that cross it: where it ends, and how far the stripe is from there. */
+async function findEdges({ picture, tips, stripe }: { picture: string; tips: string[]; stripe: string }) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${picture}`;
+  await image.decode();
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  const context = canvas.getContext('2d');
+  if (context === null) throw new Error('No canvas');
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, image.width, image.height);
+  const colorAt = (x: number, y: number) => {
+    const start = (y * image.width + x) * 4;
+    return `#${[...data.slice(start, start + 3)].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+  };
+  return tips.map((tip) => {
+    const rows: { x: number; y: number; gap: number }[] = [];
+    for (let y = 0; y < image.height; y++) {
+      const colors = Array.from({ length: image.width }, (_, x) => colorAt(x, y));
+      const x = colors.lastIndexOf(tip);
+      if (x === -1) continue;
+      const next = colors.indexOf(stripe, x);
+      rows.push({ x, y, gap: next === -1 ? Infinity : next - x - 1 });
+    }
+    // At 10° the lower side of the tip rises 7 pixels to the right, so its last rows end before the edge.
+    return rows.slice(4, -10);
+  });
+}
+
+test.describe('with forced colors', () => {
+  test.use({ contextOptions: { forcedColors: 'active' } });
+
+  test('still marks the place of the answer', async ({ page }) => {
+    await choose(page);
+    const game = new Game(page);
+    await game.open(address);
+    await game.play();
+    await expect(game.run.locator('.run-answer')).toHaveCSS('border-bottom-width', '4px');
+  });
 });
 
 test.describe('on a phone', () => {
@@ -104,6 +181,7 @@ test.describe('on a phone', () => {
 
 for (const viewport of [
   { width: 800, height: 600 },
+  { width: 1280, height: 600 },
   { width: 1280, height: 800 },
   { width: 1920, height: 1080 },
 ]) {
@@ -162,6 +240,24 @@ async function problemsOf(page: Page): Promise<string[]> {
       const { top, bottom } = inkOf(element);
       if (top < corner - 1) problems.push(`${selector} is under the corners`);
       if (bottom > floor + 1) problems.push(`${selector} is over the keys`);
+    }
+    // The upper right end of the first band, where the turn takes it, against the points.
+    const question = document.querySelector<HTMLElement>('.run-question');
+    const points = document.querySelector('.run-points');
+    if (question && points) {
+      const { transform, transformOrigin } = getComputedStyle(stage);
+      const { right, top } = getComputedStyle(question, '::before');
+      const [x = 0, y = 0] = transformOrigin.split(' ').map(parseFloat);
+      const place = { x: stage.clientWidth - parseFloat(right) - x, y: question.offsetTop + parseFloat(top) - y };
+      const end = new DOMMatrix(transform).transformPoint(place);
+      const area = stage.getBoundingClientRect();
+      const middle = { x: area.left + area.width / 2, y: area.top + area.height / 2 };
+      // The turn keeps the middle of the box only when it is also the origin, so it is found again.
+      const center = new DOMMatrix(transform).transformPoint({ x: stage.clientWidth / 2 - x, y: stage.clientHeight / 2 - y });
+      const endX = middle.x + end.x - center.x;
+      const endY = middle.y + end.y - center.y;
+      const text = inkOf(points);
+      if (!(endX < text.left || endY > text.bottom)) problems.push(`the band is under the points: ${endX}, ${endY}`);
     }
     stage.style.transform = 'none';
     for (const selector of ['.run-question', '.run-answer']) {

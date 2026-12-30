@@ -1,40 +1,11 @@
 /*
  * The shape of a theme: a band behind the question, another behind the answer and a stripe on the
- * right. Everything leans on one axis. `data-tilt` is only on the page when the theme has a shape and
+ * right. Everything is on one axis: the tips of both bands end on the edge of the stripe, one line from
+ * the top of the page to the bottom. `data-tilt` is only on the page when the theme has a shape and
  * the screen has room: src/ui/theme/tilts.ts.
  */
 [data-tilt] .run {
-  /* The question, the answer and their bands turn together, and the stripe follows. */
-  --turn: 0deg;
-  --lean: 0deg;
-  --stripe-turn: var(--turn);
-  --stripe-lean: var(--lean);
-  position: relative;
   isolation: isolate;
-}
-
-[data-tilt='deg4'] .run {
-  --turn: -4deg;
-  --lean: -10deg;
-}
-
-[data-tilt='deg10'] .run {
-  --turn: -10deg;
-  --lean: -22deg;
-}
-
-[data-tilt='frame'] .run {
-  --stripe-turn: -10deg;
-  --stripe-lean: -22deg;
-}
-
-[data-tilt] .run::before {
-  content: '';
-  position: absolute;
-  inset: -50% -50% -50% 76%;
-  z-index: -1;
-  background: var(--band-back);
-  transform: rotate(var(--stripe-turn)) skewX(var(--stripe-lean));
 }
 
 /* A band that passes under the corners or the keys never covers them. */
@@ -51,14 +22,35 @@
   /* Smaller than without bands: the text ends before the tip, and the turn needs height. */
   --size: min(29cqh, 16cqw);
   --start: 8cqw;
+  --line: calc(var(--size) * 1.02);
+  --between: calc(var(--size) * 0.12);
+  /* From the right side to the edge of the stripe, at the top of the answer. */
+  --edge: 18cqw;
+  --tip: 3cqw;
+  /* Only for straight numbers: how far left the edge goes for each pixel down, and how much the top rises. */
+  --slope: 0;
+  --climb: 0px;
   grid-template-columns: 100%;
   justify-items: stretch;
-  transform: rotate(var(--turn)) skewX(var(--lean));
   transform-origin: 35% 50%;
+}
+
+/* The whole stage turns, with the numbers. */
+[data-tilt='deg4'] .run-stage {
+  transform: rotate(-4deg) skewX(-10deg);
 }
 
 [data-tilt='deg10'] .run-stage {
   --size: min(25cqh, 15cqw);
+  /* Turned this much, a longer band would reach the points above. */
+  --edge: 24cqw;
+  transform: rotate(-10deg) skewX(-22deg);
+}
+
+/* The numbers stay straight, and only the edges lean. */
+[data-tilt='frame'] .run-stage {
+  --slope: 0.2126;
+  --climb: min(5cqw, 10cqh);
 }
 
 [data-tilt] .run-question[data-kind='chain'] {
@@ -71,25 +63,47 @@
   padding-left: var(--start);
 }
 
-[data-tilt] .run-note {
-  padding-left: var(--start);
-}
-
-/* The tip is a longer band under the other. Both start out of the screen, wherever the turn takes them. */
-[data-tilt] :is(.run-question, .run-answer)::before,
-[data-tilt] :is(.run-question, .run-answer)::after {
-  content: '';
-  position: absolute;
-  inset: 0 21cqw 0 -100cqw;
-  z-index: -1;
-}
-
-[data-tilt] :is(.run-question, .run-answer)::before {
-  right: 18cqw;
-}
-
 [data-tilt] .run-question {
   color: var(--band-question-text);
+}
+
+[data-tilt] .run-answer {
+  margin-top: var(--between);
+  border-bottom: 0;
+  color: var(--band-answer-text);
+}
+
+[data-tilt] .run[data-moment='hit'] .run-answer {
+  color: var(--color-ink);
+}
+
+/* The tip, and the band over it. Both start out of the screen, wherever the turn takes them. */
+[data-tilt] :is(.run-question, .run-answer)::before,
+[data-tilt] :is(.run-question, .run-answer)::after {
+  --height: var(--line);
+  content: '';
+  position: absolute;
+  inset: 0 var(--edge) 0 -100cqw;
+  z-index: -1;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--slope) * var(--height)) 100%, 0 100%);
+}
+
+[data-tilt] .run-question::before,
+[data-tilt] .run-question::after {
+  --height: calc(var(--line) + var(--climb));
+  top: calc(-1 * var(--climb));
+  right: calc(var(--edge) - var(--slope) * (var(--height) + var(--between)));
+}
+
+[data-tilt] :is(.run-question, .run-answer)::after {
+  margin-right: var(--tip);
+}
+
+/* From the left side of the screen, and not from out of it, or it would climb before it is seen. */
+[data-tilt='frame'] .run-question::before,
+[data-tilt='frame'] .run-question::after {
+  left: 0;
+  clip-path: polygon(0 var(--climb), 100% 0, calc(100% - var(--slope) * var(--height)) 100%, 0 100%);
 }
 
 [data-tilt] .run-question::before {
@@ -100,12 +114,6 @@
   background: var(--band-question);
 }
 
-[data-tilt] .run-answer {
-  margin-top: calc(var(--size) * 0.12);
-  border-bottom: 0;
-  color: var(--band-answer-text);
-}
-
 [data-tilt] .run-answer::before {
   background: var(--band-answer-end);
 }
@@ -114,30 +122,37 @@
   background: var(--band-answer);
 }
 
-[data-tilt] .run[data-moment='hit'] .run-answer {
-  color: var(--color-ink);
-}
-
 [data-tilt] .run[data-moment='hit'] .run-answer::after {
   background: var(--color-hit);
 }
 
-/* Straight numbers: only the edges of the bands lean, and the upper one climbs to the right. */
-[data-tilt='frame'] :is(.run-question, .run-answer)::before,
-[data-tilt='frame'] :is(.run-question, .run-answer)::after {
+[data-tilt] .run-note {
+  position: relative;
+  padding-left: var(--start);
+}
+
+/* The stripe is here because the note is always right under the answer, and turns with it. */
+[data-tilt] .run-note::before {
+  --at-the-note: calc(100cqw - var(--edge) - var(--slope) * var(--line));
+  content: '';
+  position: absolute;
+  top: -150vh;
   left: 0;
-  clip-path: polygon(0 var(--climb), 100% 0, calc(100% - var(--size) * 0.45) 100%, 0 100%);
+  z-index: -1;
+  width: 200vw;
+  height: 300vh;
+  background: var(--band-stripe);
+  clip-path: polygon(
+    calc(var(--at-the-note) + var(--slope) * 150vh) 0,
+    100% 0,
+    100% 100%,
+    calc(var(--at-the-note) - var(--slope) * 150vh) 100%
+  );
 }
 
-[data-tilt='frame'] .run-stage {
-  --climb: 0px;
-}
-
-[data-tilt='frame'] .run-question {
-  --climb: 5cqw;
-}
-
-[data-tilt='frame'] .run-question::before,
-[data-tilt='frame'] .run-question::after {
-  top: calc(-1 * var(--climb));
+/* The bands lose their colors, so the line marks the place of the answer again. */
+@media (forced-colors: active) {
+  [data-tilt] .run-answer {
+    border-bottom: 4px solid;
+  }
 }

@@ -35,7 +35,7 @@ export const banded = {
     bands: {
       question: { fill: '#ffffff', text: '#071a63', end: '#ff2d55' },
       answer: { fill: '#0b37b8', text: '#ffffff', end: '#7fe3ff' },
-      back: '#0d2b3f',
     },
+    stripe: '#0d2b3f',
   },
 };

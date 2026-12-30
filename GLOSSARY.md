@@ -94,12 +94,16 @@ Um arquivo só de dados com a aparência e os sons. Nunca muda regras.
 _Evite_: skin
 
 **Forma** (`shape`):
-A parte opcional de um **tema** com as cores das **faixas** e as **inclinações** que a pessoa pode escolher.
+A parte opcional de um **tema** com as cores das **faixas** e da **listra** e as **inclinações** que a pessoa pode escolher.
 _Evite_: layout, desenho
 
 **Faixa** (`band`):
 A cor larga atrás da **conta** ou da resposta, que sai do lado esquerdo da tela.
 _Evite_: barra, placa
+
+**Listra** (`stripe`):
+A cor larga do lado direito da tela, atrás de tudo. As **faixas** terminam na borda dela.
+_Evite_: faixa
 
 **Inclinação** (`tilt`):
 O jeito como as **faixas** inclinam, com ou sem os números. Na tela, chama-se "Ângulo".

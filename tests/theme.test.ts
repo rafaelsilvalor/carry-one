@@ -147,7 +147,7 @@ describe('the shape of a theme', () => {
     [['tilts'], [], 'shape.tilts', { reason: 'below_min', limit: 1 }],
     [['tilts'], ['deg4', 'deg4'], 'shape.tilts[1]', { reason: 'repeated' }],
     [['tilts', 0], 'deg45', 'shape.tilts[0]', { reason: 'not_allowed' }],
-    [['bands', 'back'], 'red', 'shape.bands.back', { reason: 'wrong_format' }],
+    [['stripe'], 'red', 'shape.stripe', { reason: 'wrong_format' }],
     [['bands', 'answer', 'height'], 2, 'shape.bands.answer.height', { reason: 'unknown_key' }],
   ])('is refused with %j = %j', (path, value, pathText, expected) => {
     expect(errorsOf(withValue(banded, ['shape', ...path], value), 'banded')).toEqual([
@@ -165,7 +165,7 @@ describe('the shape of a theme', () => {
   });
 
   it('needs 4.5:1 for each text that passes over the stripe', () => {
-    const errors = errorsOf(withValue(banded, ['shape', 'bands', 'back'], '#ffffff'), 'banded');
+    const errors = errorsOf(withValue(banded, ['shape', 'stripe'], '#ffffff'), 'banded');
     expect(errors.map(({ path }) => path)).toEqual(['text', 'muted', 'hit', 'miss', 'rung'].map((role) => `colors.${role}`));
   });
 
@@ -227,7 +227,7 @@ describe('applying a theme', () => {
       '--band-answer': '#0b37b8',
       '--band-answer-text': '#ffffff',
       '--band-answer-end': '#7fe3ff',
-      '--band-back': '#0d2b3f',
+      '--band-stripe': '#0d2b3f',
     });
   });
 

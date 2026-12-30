@@ -68,9 +68,9 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 
 Opcional. `shape` põe uma faixa atrás da conta e outra atrás da resposta, em telas a partir de 800 × 600. Sem o campo, a tela não tem faixas. O exemplo completo é `banded`, em `tests/themes.ts`.
 
-- `tilts` lista as inclinações que a pessoa pode escolher, e a primeira vale antes da escolha: `deg4`, `deg10`, `frame` (números retos, bordas inclinadas) e `straight`. Com duas ou mais, o Início mostra "Ângulo". Ofereça sempre `straight`, para quem se incomoda com a tela inclinada (a olho).
+- `tilts` lista as inclinações que a pessoa pode escolher, e a primeira vale antes da escolha: `deg4`, `deg10`, `frame` (números retos, bordas inclinadas) e `straight`. Com duas ou mais, o Início mostra "Ângulo". Ponha `deg4` primeiro e ofereça as quatro, a não ser que o card peça outra coisa. `straight` nunca sai, para quem se incomoda com a tela inclinada (a olho).
 - `bands.question` e `bands.answer` têm `fill`, a cor da faixa, `text`, com 4,5 sobre `fill`, e `end`, a ponta, que não leva texto.
-- `bands.back` é a listra do fundo, à direita. `text`, `muted`, `hit`, `miss` e `rung` passam sobre ela, com 4,5.
+- `stripe` é a listra do fundo, à direita. `text`, `muted`, `hit`, `miss` e `rung` passam sobre ela, com 4,5.
 
 Outra inclinação ou outro desenho muda o código, e `docs/adr/0024-a-theme-can-have-a-shape.md` diz por quê.
 
