@@ -63,7 +63,7 @@ interface Props<Run extends AnyRun> {
   /** Only the first one counts. Give the screen a `key` with the seed: another seed is another run. */
   start(): RunView<Run>;
   leaveTexts: LeaveTexts;
-  /** The quiet lines beside the buttons. They must not change while a question is on the screen. */
+  /** The quiet lines beside the buttons. While a question is on the screen, only a clock may change, in its own place. */
   corner(view: Exclude<RunView<Run>, { phase: 'ended' }>, readElapsed: () => number): ReactNode;
   /** In milliseconds, for a run that ends with time. Then nothing stops the clock, not even a hidden page. */
   durationMs?: number;
