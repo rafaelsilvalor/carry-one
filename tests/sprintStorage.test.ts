@@ -8,7 +8,8 @@ import { leaveSprint, type EndedSprint, type Sprint } from '../src/core/engine/s
 import { calendarDay } from '../src/storage/calendarDay';
 import { exportRuns, hasCompleteRuns, importRuns, readRecord, saveRun } from '../src/storage/runs';
 import { sprintEntry, type StoredSprint } from '../src/storage/sprintFormat';
-import { readProgress } from '../src/storage/training';
+import { offerEntry, readProgress } from '../src/storage/training';
+import { keyOf } from '../src/storage/trainingFormat';
 import { readRecordReached, readRecordTotal } from '../src/ui/recordTotal';
 import { keepRun } from '../src/ui/result/keepRun';
 import { play } from './climbs';
@@ -122,16 +123,20 @@ describe('the record of a Sprint', () => {
 });
 
 describe('what was already on the device', () => {
-  it('stays the same when the game with the Sprint opens it', async () => {
+  it('stays the same when the game with the Sprint opens it, the Training included', async () => {
     const before = climbOf('old', 7);
+    const offer = offerEntry({ seed: 'old' }, { level: 'add_1d', targetTime: 1500 });
     const database = await openBefore();
-    const writing = database.transaction('runs', 'readwrite');
+    const writing = database.transaction(['runs', 'training'], 'readwrite');
     writing.objectStore('runs').add(before);
+    writing.objectStore('training').add(offer, keyOf(offer));
     await new Promise((resolve) => (writing.oncomplete = resolve));
     database.close();
     await saveRun(entry('a', played(3)));
     expect(await readRecord(climb)).toEqual(before);
     expect(await recordId()).toBe('a');
+    expect(JSON.parse(await exported())).toMatchObject({ runs: [before], training: [offer] });
+    expect((await readProgress(training)).progress.targetTimes).toEqual({ add_1d: 1500 });
   });
 
   it('is not opened by a page from before, which would take a Sprint for a damaged run', async () => {
@@ -151,6 +156,11 @@ describe('a file', () => {
     expect(await importRuns(text)).toEqual({ ok: true, added: 0, unchanged: 2, conflicting: [] });
     expect(await readRecord(scenario)).toEqual(entry('a', played(3)));
     expect(await exported()).toBe(text);
+  });
+
+  it('has a Sprint that could not be saved: it may be the only copy', async () => {
+    const { text } = await exportRuns(today, [entry('held', played(3))]);
+    expect(JSON.parse(text)).toMatchObject({ sprints: [{ id: 'held' }] });
   });
 
   it.each([1, 2, 3, 4])('from before the Sprint still comes in: schema %i', async (schema) => {
@@ -183,5 +193,25 @@ describe('the Training, after a Sprint', () => {
     const { progress, hasStarted } = await readProgress(training, [entry('a', played(0, 1))]);
     expect(progress.reviews.queue).toHaveLength(1);
     expect(hasStarted).toBe(false);
+  });
+
+  it('has a mistake after an older one, even when the clock went back', async () => {
+    const late = 90 * 86_400_000;
+    await saveRun({ ...entry('ahead', played(0, 1), late), day: day + 60 });
+    await saveRun(entry('back', played(0, 1), late - 60 * 86_400_000));
+    const { progress } = await readProgress(training);
+    expect(progress.reviews.queue).toEqual([expect.objectContaining({ dueOn: day + 1 })]);
+  });
+
+  it('does not pass a review with a right answer', async () => {
+    const run = played(8);
+    const [first] = run.answers;
+    const missed = { ...entry('missed', played(0, 1), 1000), day: day - 5 };
+    await saveRun(missed);
+    await saveRun(entry('hits', run, 2000));
+    const { progress } = await readProgress(training);
+    // The same seed, so the first question is of the same level.
+    expect(run.answers.filter(({ question }) => question.skillTag === first?.question.skillTag).length).toBeGreaterThan(1);
+    expect(progress.reviews.queue).toEqual([{ skillTag: first?.question.skillTag, passed: 0, hits: 0, dueOn: day - 4 }]);
   });
 });
