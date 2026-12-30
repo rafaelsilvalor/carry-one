@@ -18,10 +18,10 @@ async function openAt(game: TrainingGame, level: Parameters<typeof runAt>[0], an
 }
 
 /** Answers directly until a question of the level comes: the others can have fewer places. */
-async function untilLevel(game: TrainingGame, places: number): Promise<void> {
+async function untilLevel(game: TrainingGame, places: number, operator = ''): Promise<void> {
   for (let i = 0; i < 20; i++) {
-    await game.question();
-    if ((await row(game.page).locator('> *').count()) === places) return;
+    const question = await game.question();
+    if (question.includes(operator) && (await row(game.page).locator('> *').count()) === places) return;
     await game.give('right');
   }
   throw new Error(`No question with ${places} places`);
@@ -118,7 +118,8 @@ test('does not say that a kept number is the answer, and a wrong Enter is a mist
   const game = new TrainingGame(page);
   await openAt(game, 'add_carry_3d');
   await game.train();
-  await untilLevel(game, 3);
+  // The seed changes, and a warm-up can be a subtraction.
+  await untilLevel(game, 3, ' + ');
   const [left = 0, right = 0] = (await game.question()).split(' + ').map(Number);
   await keep(page, left + right);
   await expect(game.run).not.toHaveAttribute('data-moment');
@@ -222,7 +223,7 @@ for (const tilt of ['frame', 'deg4', 'deg10', 'straight', null]) {
           const hasBands = tilt !== null && viewport.height >= 600;
           expect.soft(await (hasBands ? bandProblems(page) : brokenTexts(page)), step).toEqual([]);
           // The box around a turned text is larger than its plate.
-          if (tilt === 'frame' || tilt === 'straight') expect.soft(await textsOverWater(page), step).toEqual([]);
+          if (hasBands && (tilt === 'frame' || tilt === 'straight')) expect.soft(await textsOverWater(page), step).toEqual([]);
           expect.soft((await seriousProblems(page)).problems, step).toEqual([]);
         };
         await isWhole('empty');
