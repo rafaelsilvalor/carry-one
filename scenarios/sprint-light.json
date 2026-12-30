@@ -3,7 +3,7 @@
   "id": "sprint-light",
   "version": 1,
   "author": "Rafael",
-  "name": { "pt-BR": "Sprint leve", "en": "Easy Sprint" },
+  "name": { "pt-BR": "Leve", "en": "Easy" },
   "description": { "pt-BR": "Dois minutos de contas curtas.", "en": "Two minutes of short questions." },
   "difficulty": 1,
   "run": "sprint",

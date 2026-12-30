@@ -30,7 +30,7 @@ describe('the moment of an answer', () => {
     const moments: string[] = [];
     while (view.run.moves.length === 0) {
       if (view.phase === 'ended') throw new Error('The run has ended');
-      if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver' });
+      if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver', elapsedMs: 0 });
       if (view.phase !== 'question') throw new Error('No question');
       const right = isHit || view.run.question.skillTag !== level;
       for (const digit of String(view.run.question.answerSpec.value + (right ? 0 : 1))) view = updateView(view, { type: 'digit', digit, at: 0 });
@@ -57,7 +57,7 @@ describe('the moment of an answer', () => {
     const counting = Array.from({ length: 19 }, (_, i) => ({ isCorrect: i < 12, latencyMs: 1000 }));
     let view: RunView<Training> = openTraining(scenario, { seed: 'seed-1', today, progress: at('sub_1d', { counting }) });
     while (view.phase !== 'ended' && view.run.moves.length === 0) {
-      if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver' });
+      if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver', elapsedMs: 0 });
       if (view.phase !== 'question') throw new Error('No question');
       for (const digit of String(view.run.question.answerSpec.value)) view = updateView(view, { type: 'digit', digit, at: 0 });
       view = updateView(view, { type: 'confirm', at: 1000, elapsedMs: 1000, source: 'physical_keyboard' });

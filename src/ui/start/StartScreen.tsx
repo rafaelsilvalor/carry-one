@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import type { ClimbScenario, TrainingScenario } from '../../core/scenario/loadScenario';
+import type { Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -17,10 +17,10 @@ import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { useMotion } from '../water/motion';
 import { Water, WaterEdge } from '../water/Water';
 import { downloadFile } from './downloadFile';
-import type { PlayableScenario } from './climbs';
 import { exportHistory, importHistory } from './history';
 import './menu.css';
 import { MenuScene } from './MenuScene';
+import { rowsOf } from './runs';
 import { RunPicker, type Standing, type Standings } from './RunPicker';
 
 interface StandingsRead {
@@ -35,9 +35,11 @@ const waitingMs = 200;
 const coverMs = 320;
 
 interface Props {
-  choices: readonly PlayableScenario[];
-  chosen: PlayableScenario;
-  onChoose(choice: PlayableScenario): void;
+  choices: readonly Scenario[];
+  chosen: Scenario;
+  /** The id of the difficulty that the Sprint opens, when another run is chosen. */
+  lastSprint: string | null;
+  onChoose(choice: Scenario): void;
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
@@ -45,7 +47,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, children }: Props) {
+export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning, onPlay, children }: Props) {
   const { text } = useI18n();
   const [read, setRead] = useState<StandingsRead | null>(null);
   /** Another number reads them again. */
@@ -118,7 +120,7 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
     playButton.current?.focus({ preventScroll: true });
   };
 
-  const choose = (choice: PlayableScenario) => {
+  const choose = (choice: Scenario) => {
     setInSettings(false);
     onChoose(choice);
   };
@@ -134,12 +136,17 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
     const { target, key } = event;
     // Until the next frame, what became inert still has the focus.
     if (isLeaving || !(target instanceof HTMLElement)) return;
+    const isDifficulty = target.closest('.levels') !== null;
     const isInOptions = options.current?.contains(target) ?? false;
     if (key === 'Escape' && isInOptions) return playButton.current?.focus({ preventScroll: true });
-    const step = { ArrowDown: 1, ArrowUp: -1 }[key];
-    if (step === undefined || isInOptions || target instanceof HTMLInputElement) return;
+    const across = { ArrowRight: 1, ArrowLeft: -1 }[key];
+    const step = across ?? { ArrowDown: 1, ArrowUp: -1 }[key];
+    if (step === undefined || isInOptions) return;
+    // Up and down go through the list, and the sides through the difficulties of the Sprint.
+    const rows = [...(page.current?.querySelectorAll<HTMLInputElement>(across === undefined ? '.choice input' : '.levels input') ?? [])];
+    const isOwn = target instanceof HTMLInputElement && isDifficulty === (across !== undefined);
+    if (rows.length === 0 || (isOwn && rows.includes(target))) return;
     event.preventDefault();
-    const rows = [...(page.current?.querySelectorAll<HTMLInputElement>('.choice input') ?? [])];
     const next = rows[(rows.findIndex(({ checked }) => checked) + step + rows.length) % rows.length];
     // From here on the arrows are the ones of the browser, which also says the new choice aloud.
     next?.focus({ preventScroll: true });
@@ -182,7 +189,7 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
           {/* Before the list, or the action would cover it on a small phone. */}
           {read?.failure ? <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} /> : null}
           <RunPicker
-            choices={choices}
+            rows={rowsOf(choices, chosen, lastSprint)}
             chosen={chosen}
             standings={read?.standings ?? new Map()}
             onChoose={choose}
@@ -221,7 +228,7 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
 }
 
 /** The water of the menu, its edge and the scene of the choice. */
-function Menu({ chosen, standing, isInSettings }: { chosen: PlayableScenario; standing: Standing | undefined; isInSettings: boolean }) {
+function Menu({ chosen, standing, isInSettings }: { chosen: Scenario; standing: Standing | undefined; isInSettings: boolean }) {
   const choice = isInSettings ? 'settings' : chosen.id;
   // Another choice sends another ring.
   const splash = useMemo(() => ({ power: 0.5, choice }), [choice]);
@@ -240,14 +247,14 @@ function isChoiceByKey({ target, detail }: MouseEvent): boolean {
 }
 
 /** It never rejects: what can be read shows, also when the rest cannot. */
-async function readRecords(choices: readonly PlayableScenario[]): Promise<StandingsRead> {
+async function readRecords(choices: readonly Scenario[]): Promise<StandingsRead> {
   const standings = new Map<string, Standing>();
   let failure: StorageFailure | null = null;
   await Promise.all(
-    choices.filter(isClimb).map(async (climb) => {
+    choices.filter((choice) => !isTraining(choice)).map(async (scenario) => {
       try {
-        const record = await readRecordReached(climb);
-        standings.set(climb.id, { kind: 'record', value: record?.total ?? null, rung: record?.rung });
+        const record = await readRecordReached(scenario);
+        standings.set(scenario.id, { kind: 'record', value: record?.total ?? null, rung: record?.rung });
       } catch (error) {
         failure = failureOf(error);
       }
@@ -257,7 +264,7 @@ async function readRecords(choices: readonly PlayableScenario[]): Promise<Standi
 }
 
 /** Never rejects: without it, the row goes without a level, and the Training says why. */
-async function readLevels(choices: readonly PlayableScenario[]): Promise<Standings> {
+async function readLevels(choices: readonly Scenario[]): Promise<Standings> {
   const standings = new Map<string, Standing>();
   for (const training of choices.filter(isTraining)) {
     try {
@@ -270,5 +277,4 @@ async function readLevels(choices: readonly PlayableScenario[]): Promise<Standin
   return standings;
 }
 
-const isClimb = (scenario: PlayableScenario): scenario is ClimbScenario => scenario.run === 'climb';
-const isTraining = (scenario: PlayableScenario): scenario is TrainingScenario => scenario.run === 'training';
+const isTraining = (scenario: Scenario): scenario is TrainingScenario => scenario.run === 'training';

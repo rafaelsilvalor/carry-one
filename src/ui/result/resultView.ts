@@ -1,5 +1,6 @@
 import type { EndedClimb } from '../../core/engine/climb';
 import type { ClimbResult } from '../../core/engine/climbResult';
+import type { EndedSprint } from '../../core/engine/sprint';
 import { describePrompt, type Message, type SkillTag } from '../../core/engine/question';
 import type { MessageKey } from '../i18n/translator';
 import type { ScreenText } from '../screenText';
@@ -17,7 +18,7 @@ export interface Performance {
 }
 
 /** `null` without answers: there is nothing to say about the run. */
-export function performanceOf({ result, answers }: EndedClimb): Performance | null {
+export function performanceOf({ result, answers }: EndedClimb | EndedSprint): Performance | null {
   const { hits, mistakes, medianMs, weakPoint } = result;
   if (medianMs === null || weakPoint === null) return null;
   const inWeakPoint = answers.filter(({ question }) => question.skillTag === weakPoint);
@@ -41,7 +42,7 @@ export interface Standing {
 }
 
 /** `record` is the highest total before this run, or `null` when there was none. */
-export function standingOf({ countsForRecord, total }: ClimbResult, record: number | null): Standing {
+export function standingOf({ countsForRecord, total }: Pick<ClimbResult, 'countsForRecord' | 'total'>, record: number | null): Standing {
   const quiet = (...texts: ScreenText[]): Standing => ({ isNewRecord: false, texts });
   if (!countsForRecord) return quiet({ key: 'result.leftRecord' });
   if (record === null) return total > 0 ? quiet({ key: 'result.firstRecord' }) : quiet();
@@ -51,4 +52,15 @@ export function standingOf({ countsForRecord, total }: ClimbResult, record: numb
     isNewRecord: true,
     texts: [{ key: 'result.newRecord' }, { key: 'result.previousRecord', values: { record } }],
   };
+}
+
+/** How many answers the bonus of a Sprint asks for, when the run had fewer. */
+export function missingForBonus(run: EndedClimb | EndedSprint): number | null {
+  if (!isSprint(run)) return null;
+  const { answersForBonus } = run.scenario;
+  return run.answers.length < answersForBonus ? answersForBonus : null;
+}
+
+export function isSprint(run: EndedClimb | EndedSprint): run is EndedSprint {
+  return run.scenario.run === 'sprint';
 }

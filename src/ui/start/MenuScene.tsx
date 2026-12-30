@@ -1,17 +1,19 @@
 import type { CSSProperties } from 'react';
+import type { Scenario } from '../../core/scenario/loadScenario';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
-import type { PlayableScenario } from './climbs';
+import { clockText, secondsLeft } from '../run/sprintView';
 import type { Standing } from './RunPicker';
 
 interface Props {
-  chosen: PlayableScenario;
+  chosen: Scenario;
   /** Undefined until it is read. */
   standing: Standing | undefined;
 }
 
 /** What the person has done in the chosen run, drawn on the water. The row of the choice says the same in words. */
 export function MenuScene({ chosen, standing }: Props) {
+  if (chosen.run === 'sprint') return <Stopwatch durationMs={chosen.durationMs} />;
   const isClimb = chosen.run === 'climb';
   const steps = isClimb ? chosen.rungs.length : chosen.track.length;
   // Before the first run, the person is on the first step. Without the reading, nobody knows.
@@ -25,6 +27,19 @@ export function MenuScene({ chosen, standing }: Props) {
         ))}
       </div>
       {standing === undefined ? null : <Plate {...standing} steps={steps} />}
+    </div>
+  );
+}
+
+/** How long the run is. The difficulties, with their records, come under it from the list: they can be chosen. */
+function Stopwatch({ durationMs }: { durationMs: number }) {
+  return (
+    <div className="menu-scene" data-run="sprint" aria-hidden="true">
+      <p className="menu-plate">
+        <strong style={{ '--length': 3 } as CSSProperties}>
+          <Digits>{clockText(secondsLeft(durationMs, 0))}</Digits>
+        </strong>
+      </p>
     </div>
   );
 }

@@ -4,7 +4,7 @@
   "version": 1,
   "extends": "sprint-light@1",
   "author": "Rafael",
-  "name": { "pt-BR": "Sprint médio", "en": "Medium Sprint" },
+  "name": { "pt-BR": "Média", "en": "Medium" },
   "description": { "pt-BR": "Dois minutos de tabuada, divisão e dois algarismos.", "en": "Two minutes of times tables, division and two digits." },
   "difficulty": 2,
   "levels": [

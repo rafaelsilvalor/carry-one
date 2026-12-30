@@ -22,7 +22,7 @@ describe('the corner', () => {
   const answered = (count: number) => {
     let view = openPlacement(scenario, 'seed-1');
     for (let i = 0; i < count; i += 1) {
-      if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver' });
+      if (view.phase === 'feedback') view = updateView(view, { type: 'feedbackOver', elapsedMs: 0 });
       if (view.phase !== 'question') throw new Error('No question');
       for (const digit of String(view.run.question.answerSpec.value)) view = updateView(view, { type: 'digit', digit, at: 0 });
       view = updateView(view, { type: 'confirm', at: 1000, elapsedMs: 1000, source: 'physical_keyboard' });
@@ -39,7 +39,7 @@ describe('the corner', () => {
     const last = answered(5);
     expect(last).toMatchObject({ phase: 'feedback', moment: 'hit' });
     expect(placeIn(last)).toEqual({ level: 1, question: 5 });
-    const next = updateView(last, { type: 'feedbackOver' });
+    const next = updateView(last, { type: 'feedbackOver', elapsedMs: 0 });
     if (next.phase === 'ended') throw new Error('The test has ended');
     expect(placeIn(next)).toEqual({ level: 2, question: 1 });
   });

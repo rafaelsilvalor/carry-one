@@ -1,15 +1,13 @@
 import type { ScenarioError } from '../../core/scenario/errors';
 import { loadScenario, type ClimbScenario, type Scenario, type SprintScenario } from '../../core/scenario/loadScenario';
 
-/** What the start screen can open. The Sprint has an engine, and still no screen. */
-export type PlayableScenario = Exclude<Scenario, SprintScenario>;
-
 /**
- * The climbs among the scenario files, from the easiest to the hardest. A bad file only takes
- * itself out, with the ones that inherit from it, and says why. Other kinds of run stay out.
+ * The climbs and the sprints among the scenario files, each from the easiest to the hardest. A bad file only takes
+ * itself out, with the ones that inherit from it, and says why. The Training stays out.
  */
-export function loadClimbs(files: readonly unknown[]): { climbs: ClimbScenario[]; errors: ScenarioError[] } {
+export function loadRuns(files: readonly unknown[]): { climbs: ClimbScenario[]; sprints: SprintScenario[]; errors: ScenarioError[] } {
   const climbs: ClimbScenario[] = [];
+  const sprints: SprintScenario[] = [];
   const errors: ScenarioError[] = [];
   for (const id of new Set(files.map(idOf))) {
     if (id === undefined) {
@@ -18,18 +16,31 @@ export function loadClimbs(files: readonly unknown[]): { climbs: ClimbScenario[]
     }
     const loaded = loadScenario(files, id);
     if (!loaded.ok) errors.push(...loaded.errors);
-    else if (isClimb(loaded.scenario)) climbs.push(loaded.scenario);
+    else if (loaded.scenario.run === 'climb') climbs.push(loaded.scenario);
+    else if (loaded.scenario.run === 'sprint') sprints.push(loaded.scenario);
   }
-  return { climbs: climbs.sort((a, b) => a.difficulty - b.difficulty), errors };
+  const byDifficulty = (a: Scenario, b: Scenario) => a.difficulty - b.difficulty;
+  return { climbs: climbs.sort(byDifficulty), sprints: sprints.sort(byDifficulty), errors };
+}
+
+/** One line of the start. All the sprints share one, and `choice` is the difficulty that it opens. */
+export interface Row {
+  choice: Scenario;
+  sprints?: readonly SprintScenario[];
+}
+
+/** `lastSprint` is the difficulty that the person chose before, if any. */
+export function rowsOf(choices: readonly Scenario[], chosen: Scenario, lastSprint: string | null): Row[] {
+  const sprints = choices.filter((choice) => choice.run === 'sprint');
+  const [first] = sprints;
+  if (first === undefined) return choices.map((choice) => ({ choice }));
+  const choice = chosen.run === 'sprint' ? chosen : (sprints.find(({ id }) => id === lastSprint) ?? first);
+  return choices.flatMap((other): Row[] => (other === first ? [{ choice, sprints }] : other.run === 'sprint' ? [] : [{ choice: other }]));
 }
 
 /** The wanted scenario, or the first one. Undefined only when there is none at all. */
-export function chooseScenario(choices: readonly PlayableScenario[], wantedId: string | null): PlayableScenario | undefined {
+export function chooseScenario(choices: readonly Scenario[], wantedId: string | null): Scenario | undefined {
   return choices.find(({ id }) => id === wantedId) ?? choices[0];
-}
-
-function isClimb(scenario: Scenario): scenario is ClimbScenario {
-  return scenario.run === 'climb';
 }
 
 function idOf(file: unknown): string | undefined {

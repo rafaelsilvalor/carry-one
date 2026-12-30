@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
-import type { ClimbScenario, TrainingScenario } from '../core/scenario/loadScenario';
+import type { EndedSprint } from '../core/engine/sprint';
+import type { ClimbScenario, Scenario, SprintScenario, TrainingScenario } from '../core/scenario/loadScenario';
 import type { Look } from '../storage/answerFormat';
 import { calendarDay } from '../storage/calendarDay';
 import { readChoiceId, saveChoiceId } from '../storage/settings';
@@ -14,9 +15,10 @@ import { randomId } from './randomId';
 import { keepRun, type Keeping } from './result/keepRun';
 import { ResultScreen } from './result/ResultScreen';
 import { ClimbScreen } from './run/ClimbScreen';
+import { SprintScreen } from './run/SprintScreen';
 import { scenarioFiles } from './scenarioFiles';
 import { SoundToggle } from './sound/SoundToggle';
-import { chooseScenario, loadClimbs, type PlayableScenario } from './start/climbs';
+import { chooseScenario, loadRuns } from './start/runs';
 import { StartScreen } from './start/StartScreen';
 import { ThemePicker } from './theme/ThemePicker';
 import { TiltPicker } from './theme/TiltPicker';
@@ -27,17 +29,17 @@ import { MotionPicker } from './water/MotionPicker';
 
 type Screen =
   | { name: 'start'; isReturning: boolean }
-  | { name: 'run'; climb: ClimbScenario; seed: string; day: number; look: Look | undefined }
-  | { name: 'result'; run: EndedClimb; keeping: Keeping | null }
+  | { name: 'run'; scenario: ClimbScenario | SprintScenario; seed: string; day: number; look: Look | undefined }
+  | { name: 'result'; run: EndedClimb | EndedSprint; keeping: Keeping | null }
   | { name: 'training'; training: TrainingScenario }
   | { name: 'credits' };
 
-const trackOf: Record<Screen['name'], TrackName> = { start: 'menu', credits: 'menu', run: 'climb', result: 'result', training: 'training' };
+const trackOf: Record<Exclude<Screen['name'], 'run'>, TrackName> = { start: 'menu', credits: 'menu', result: 'result', training: 'training' };
 
-const { climbs, errors } = loadClimbs(scenarioFiles);
+const { climbs, sprints, errors } = loadRuns(scenarioFiles);
 const training = loadTraining(scenarioFiles);
 /** The Training comes last, so the first visit starts on the easiest climb. */
-const choices: readonly PlayableScenario[] = training === undefined ? climbs : [...climbs, training];
+const choices: readonly Scenario[] = [...climbs, ...sprints, ...(training === undefined ? [] : [training])];
 if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
@@ -46,18 +48,22 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
   const [choiceId, setChoiceId] = useState(readChoiceId);
   const { play: playTrack } = useMusic();
-  useEffect(() => playTrack(trackOf[screen.name]), [playTrack, screen.name]);
+  const track = screen.name === 'run' ? screen.scenario.run : trackOf[screen.name];
+  useEffect(() => playTrack(track), [playTrack, track]);
   const chosen = chooseScenario(choices, choiceId);
-  const choose = ({ id }: PlayableScenario) => {
+  /** The difficulty that the line of the Sprint opens, also after another choice. */
+  const [sprintId, setSprintId] = useState(choiceId);
+  const choose = ({ id, run }: Scenario) => {
+    if (run === 'sprint') setSprintId(id);
     saveChoiceId(id);
     setChoiceId(id);
   };
   const toStart = () => setScreen({ name: 'start', isReturning: true });
-  const play = (scenario: PlayableScenario) =>
+  const play = (scenario: Scenario) =>
     setScreen(
       scenario.run === 'training'
         ? { name: 'training', training: scenario }
-        : { name: 'run', climb: scenario, seed: randomId(2), day: calendarDay(new Date()), look },
+        : { name: 'run', scenario, seed: randomId(2), day: calendarDay(new Date()), look },
     );
 
   if (chosen === undefined) {
@@ -74,6 +80,7 @@ export function App() {
         <StartScreen
           choices={choices}
           chosen={chosen}
+          lastSprint={sprintId}
           onChoose={choose}
           isReturning={screen.isReturning}
           onPlay={() => play(chosen)}
@@ -90,10 +97,18 @@ export function App() {
         </StartScreen>
       );
     case 'run':
-      return (
+      return screen.scenario.run === 'sprint' ? (
+        <SprintScreen
+          key={screen.seed}
+          scenario={screen.scenario}
+          seed={screen.seed}
+          onFinish={(run) => keepRun(run, screen.day, screen.look)}
+          onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run, screen.day, screen.look) })}
+        />
+      ) : (
         <ClimbScreen
           key={screen.seed}
-          scenario={screen.climb}
+          scenario={screen.scenario}
           seed={screen.seed}
           onFinish={(run) => keepRun(run, screen.day, screen.look)}
           onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run, screen.day, screen.look) })}

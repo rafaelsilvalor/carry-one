@@ -66,7 +66,7 @@
   grid-area: 1 / 2;
 }
 
-:is(.run-mistakes, .run-level) {
+:is(.run-mistakes, .run-level, .run-clock) {
   grid-column: 1 / -1;
 }
 
@@ -306,7 +306,7 @@
     justify-self: end;
   }
 
-  :is(.run-mistakes, .run-level) {
+  :is(.run-mistakes, .run-level, .run-clock) {
     grid-column: 2;
   }
 

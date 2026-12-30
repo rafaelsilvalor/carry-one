@@ -10,13 +10,13 @@ import { MusicProvider } from '../src/ui/music/MusicProvider';
 import { SoundProvider } from '../src/ui/sound/SoundProvider';
 import { ThemeProvider } from '../src/ui/theme/ThemeProvider';
 import { scenarioFiles } from '../src/ui/scenarioFiles';
-import { chooseScenario, loadClimbs } from '../src/ui/start/climbs';
+import { chooseScenario, loadRuns } from '../src/ui/start/runs';
 
-const idsOf = (files: readonly unknown[]) => loadClimbs(files).climbs.map(({ id }) => id);
+const idsOf = (files: readonly unknown[]) => loadRuns(files).climbs.map(({ id }) => id);
 
 describe('the climbs of the start', () => {
   it('come from the files of the game, without any refused', () => {
-    const { climbs, errors } = loadClimbs(scenarioFiles);
+    const { climbs, errors } = loadRuns(scenarioFiles);
     expect(errors).toEqual([]);
     expect(climbs.map(({ id }) => id)).toEqual(expect.arrayContaining([addSub.id, allAreas.id]));
     expect(new Set(climbs.map(({ run }) => run))).toEqual(new Set(['climb']));
@@ -27,7 +27,7 @@ describe('the climbs of the start', () => {
   });
 
   it('leave out another kind of run', () => {
-    const { climbs, errors } = loadClimbs([training, allAreas, addSub]);
+    const { climbs, errors } = loadRuns([training, allAreas, addSub]);
     expect(errors).toEqual([]);
     expect(climbs.map(({ id }) => id)).toEqual([addSub.id, allAreas.id]);
   });
@@ -38,14 +38,14 @@ describe('the climbs of the start', () => {
     ['without an id', { ...addSub, id: undefined }, ''],
     ['that is not even an object', 'broken', ''],
   ])('stay when there is a file %s', (_problem, file, scenarioId) => {
-    const { climbs, errors } = loadClimbs([file, addSub, allAreas]);
+    const { climbs, errors } = loadRuns([file, addSub, allAreas]);
     expect(climbs.map(({ id }) => id)).toEqual([addSub.id, allAreas.id]);
     expect(errors).toEqual([expect.objectContaining({ scenarioId })]);
   });
 });
 
 describe('the chosen climb', () => {
-  const { climbs } = loadClimbs([addSub, allAreas]);
+  const { climbs } = loadRuns([addSub, allAreas]);
 
   it.each([
     ['the wanted one', allAreas.id, allAreas.id],

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { EndedClimb } from '../../core/engine/climb';
+import type { EndedSprint } from '../../core/engine/sprint';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import { Digits } from '../run/Digits';
@@ -11,10 +12,10 @@ import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { useSpeaking } from '../useSpeaking';
 import { Water, WaterEdge } from '../water/Water';
 import type { Keeping, Kept } from './keepRun';
-import { performanceOf, standingOf, type Performance, type Standing } from './resultView';
+import { isSprint, missingForBonus, performanceOf, standingOf, type Performance, type Standing } from './resultView';
 
 interface Props {
-  run: EndedClimb;
+  run: EndedClimb | EndedSprint;
   /** From `keepRun`: `null` when there was nothing to save. */
   keeping: Keeping | null;
   onPlay(): void;
@@ -43,6 +44,7 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
 
   const { result } = run;
   const performed = performanceOf(run);
+  const bonusFrom = missingForBonus(run);
   // A run left in the middle does not need the record to know that it sets none.
   const record = result.countsForRecord ? kept?.record : null;
   const standing = performed === null || record === undefined ? null : standingOf(result, record);
@@ -79,6 +81,9 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
         </div>
         <div className="result-details">
           {performed === null ? null : <Details run={run} performed={performed} />}
+          {performed !== null && bonusFrom !== null ? (
+            <p className="prose result-notice">{text('result.fewForBonus', { answers: bonusFrom })}</p>
+          ) : null}
           {kept !== null && kept.failure !== null && keeping !== null ? (
             <StorageProblem what="result.saveFailed" failure={kept.failure} onRetry={() => retry(keeping)} />
           ) : null}
@@ -144,9 +149,9 @@ function RecordLine({ standing }: { standing: Standing | null }) {
   );
 }
 
-function Details({ run, performed }: { run: EndedClimb; performed: Performance }) {
+function Details({ run, performed }: { run: EndedClimb | EndedSprint; performed: Performance }) {
   const { text, number, message, pick } = useI18n();
-  const { result, scenario } = run;
+  const { result } = run;
   const { percent, seconds, weakPoint } = performed;
   const facts = [
     [text('result.accuracy'), text('result.percent', { percent })],
@@ -163,13 +168,25 @@ function Details({ run, performed }: { run: EndedClimb; performed: Performance }
           </dd>
         </div>
       ))}
-      {/* The climb goes in the line of its rung: one more line would push the weak point behind the action on a phone. */}
+      {/* The name of the run goes in this line: one more line would push the weak point behind the action on a phone. */}
       <div>
-        <dt>{text('result.rung')}</dt>
-        <dd>
-          <Digits>{text('result.rungOf', { rung: result.rung, rungs: scenario.rungs.length })}</Digits>
-        </dd>
-        <dd className="climb-played">{pick(scenario.name)}</dd>
+        {isSprint(run) ? (
+          <>
+            <dt>{text('result.hits')}</dt>
+            <dd>
+              <Digits>{text('result.hitsOf', { hits: result.hits, answers: result.hits + result.mistakes })}</Digits>
+            </dd>
+            <dd className="climb-played">{text('sprint.title')} {pick(run.scenario.name)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>{text('result.rung')}</dt>
+            <dd>
+              <Digits>{text('result.rungOf', { rung: run.result.rung, rungs: run.scenario.rungs.length })}</Digits>
+            </dd>
+            <dd className="climb-played">{pick(run.scenario.name)}</dd>
+          </>
+        )}
       </div>
       <div className="weak-point">
         <dt>{text('result.weakPoint')}</dt>

@@ -290,6 +290,76 @@
   line-height: 0.95;
 }
 
+/* How long a Sprint is, over its difficulties */
+[data-run='sprint'] .menu-plate {
+  top: 11vh;
+}
+
+[data-run='sprint'] .menu-plate strong {
+  font-size: min(19vh, 13vw);
+}
+
+/*
+ * The difficulties are the scene of the Sprint: a lane for each one, that starts on the edge. They come
+ * with the list, which is on the same axis, so only their place changes.
+ */
+[data-water] .levels {
+  position: fixed;
+  top: 43vh;
+  left: calc(var(--panel-end) + 4vw);
+  z-index: 1;
+  grid-template-columns: 1fr;
+  gap: 1.4vh;
+  width: 34vw;
+  padding: 0;
+  background: none;
+}
+
+[data-water] .level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: max(48px, 12vh);
+  padding: 0 1.4vw;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 0;
+  box-shadow: none;
+}
+
+[data-water] .level:has(:checked) {
+  width: 112%;
+  background: var(--band-question-end);
+  color: var(--color-ink);
+}
+
+[data-water] .level :is(.level-name, .level-standing strong) {
+  color: inherit;
+}
+
+[data-water] :is(.level-name, .level-standing) {
+  transform: var(--upright);
+}
+
+[data-water] .level-name {
+  font-size: min(3.4vw, 6.4vh);
+}
+
+[data-water] .level-standing {
+  min-height: 0;
+  font-size: max(1rem, min(1.7vw, 2.8vh));
+}
+
+[data-water] .level:has(:focus-visible) {
+  outline: none;
+}
+
+[data-water] .level:has(:focus-visible) .level-name {
+  text-decoration: underline 0.06em;
+  text-underline-offset: 0.12em;
+}
+
 /* The options are the scene of their own row. */
 [data-water] .start-options {
   position: absolute;
@@ -354,6 +424,11 @@
   animation-name: menu-reach;
 }
 
+[data-water] .start:not([data-still]) .level {
+  transition: width 0.22s cubic-bezier(0.2, 1, 0.4, 1);
+  animation: menu-plate 0.3s 0.08s cubic-bezier(0.2, 1, 0.4, 1) backwards;
+}
+
 [data-water] .start:not([data-still]) .menu-plate {
   animation: menu-plate 0.3s 0.12s cubic-bezier(0.2, 1, 0.4, 1) backwards;
 }
@@ -381,6 +456,10 @@
   [data-water] .choice:has(:checked) {
     outline: 4px solid;
     outline-offset: -4px;
+  }
+
+  .level:has(:checked) {
+    outline: 4px solid;
   }
 
   .menu-steps [data-step] {

@@ -27,6 +27,7 @@ The music below is part of the game that is built and published. The game shows 
 | --- | --- | --- | --- | --- |
 | `src/ui/music/menu.mp3` | [Sailor Vee](https://www.silvermansound.com/free-music/sailor-vee) | Shane Ivers, Silverman Sound Studios | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the first 131 seconds |
 | `src/ui/music/climb.mp3` | [Move Like This](https://ccmixter.org/files/jlbrock44/33397) | spinningmerkaba, with Snowflake, Alex Beroza and Texas Radio Fish | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | the version without the voice, the first 151 seconds |
+| `src/ui/music/sprint.mp3` | [Dig Daggity Dog](https://ccmixter.org/files/jlbrock44/34664) | spinningmerkaba | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | the first 133 seconds |
 | `src/ui/music/training.mp3` | [Night Jazz](https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/night-jazz/) | Ketsa | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the first 121 seconds |
 | `src/ui/music/result.mp3` | [Whitecube plan](https://ccmixter.org/files/bigbonobo_combo/24080) | bigbonobo_combo, with SackJo22, Mauro Durão, Daniel Cambier and Janett Guruge | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 74 seconds from the middle |
 

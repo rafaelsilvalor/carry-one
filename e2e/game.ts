@@ -70,6 +70,11 @@ export class Game {
     await this.page.clock.runFor(ms);
   }
 
+  /** Much time at once: each timer that is due goes off once, and the frames in between are not drawn. */
+  async skip(ms: number): Promise<void> {
+    await this.page.clock.fastForward(ms);
+  }
+
   /** With the clock held, lets just enough time pass. */
   protected async until(place: Locator): Promise<void> {
     if (!this.isClockHeld) return expect(place).toBeAttached();

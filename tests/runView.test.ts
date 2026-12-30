@@ -42,7 +42,7 @@ function give(view: RunView, isHit: boolean): RunView {
 }
 
 function playing(...hits: boolean[]): RunView {
-  return hits.reduce((view, isHit) => after(give(view, isHit), { type: 'feedbackOver' }), opened());
+  return hits.reduce((view, isHit) => after(give(view, isHit), { type: 'feedbackOver', elapsedMs: 0 }), opened());
 }
 
 describe('typing', () => {
@@ -83,7 +83,7 @@ describe('time', () => {
   });
 
   it('does not count the feedback', () => {
-    const next = after(opened(), shown(0), digit('9', 10), confirm(20), { type: 'feedbackOver' });
+    const next = after(opened(), shown(0), digit('9', 10), confirm(20), { type: 'feedbackOver', elapsedMs: 0 });
     const view = after(next, shown(5000), digit('9', 5100), confirm(5300));
     expect(lastAttempt(view)).toMatchObject({ latencyMs: 300, firstKeyMs: 100 });
   });
@@ -110,7 +110,7 @@ describe('feedback', () => {
   it('ignores digits and erasing, which cannot be for a question not seen yet', () => {
     const view = give(opened(), false);
     expect(after(view, digit('5', 99_000), { type: 'erase' })).toBe(view);
-    expect(typedIn(after(view, digit('5'), { type: 'feedbackOver' }))).toBe('');
+    expect(typedIn(after(view, digit('5'), { type: 'feedbackOver', elapsedMs: 0 }))).toBe('');
   });
 
   it('is skipped by a confirmation, but not by the second tap of a double one', () => {
@@ -131,7 +131,7 @@ describe('the end', () => {
     const last = give(playing(false, false), false);
     expect(last.phase).toBe('feedback');
     expect(after(last, confirm(99_000))).toBe(last);
-    expect(after(last, { type: 'feedbackOver' })).toMatchObject({
+    expect(after(last, { type: 'feedbackOver', elapsedMs: 0 })).toMatchObject({
       phase: 'ended',
       run: { result: { outcome: 'mistakes', mistakes: 3 } },
     });
@@ -141,13 +141,13 @@ describe('the end', () => {
     const count = scenario.rungs.length * scenario.levelUp.hits;
     const last = give(playing(...Array<boolean>(count - 1).fill(true)), true);
     expect(last).toMatchObject({ phase: 'feedback', moment: 'hit' });
-    expect(after(last, { type: 'feedbackOver' })).toMatchObject({ phase: 'ended', run: { result: { outcome: 'top' } } });
+    expect(after(last, { type: 'feedbackOver', elapsedMs: 0 })).toMatchObject({ phase: 'ended', run: { result: { outcome: 'top' } } });
   });
 
   it('comes at once on leaving, and nothing changes it', () => {
     const view = after(playing(true), { type: 'leave', elapsedMs: 0 });
     expect(view).toMatchObject({ phase: 'ended', run: { result: { outcome: 'left', countsForRecord: false } } });
-    expect(after(view, shown(), digit('1'), confirm(), { type: 'feedbackOver' }, { type: 'leave', elapsedMs: 0 })).toBe(view);
+    expect(after(view, shown(), digit('1'), confirm(), { type: 'feedbackOver', elapsedMs: 0 }, { type: 'leave', elapsedMs: 0 })).toBe(view);
   });
 });
 

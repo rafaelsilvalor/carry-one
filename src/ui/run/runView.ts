@@ -46,6 +46,8 @@ export interface RunKind<Run extends AnyRun> {
   /** Returns the same run when nothing was typed. */
   answer(run: Run, given: TimedAnswer): Run;
   leave(run: Run, elapsedMs: number): Ended<Run>;
+  /** Only in a run that ends with time: whether it is over. */
+  isTimeOver?(run: Run, elapsedMs: number): boolean;
   /** `run` already has the answer, and `before` is without it. */
   momentOf(run: Run, given: Given<Run>, before: Run): Moment;
 }
@@ -72,7 +74,9 @@ export type RunEvent =
   | { type: 'digit'; digit: string; at: number }
   | { type: 'erase' }
   | { type: 'confirm'; at: number; elapsedMs: number; source: Answer['inputSource'] }
-  | { type: 'feedbackOver' }
+  | { type: 'feedbackOver'; elapsedMs: number }
+  /** Sent when the time of the run may be over. The run decides. */
+  | { type: 'time'; elapsedMs: number }
   | { type: 'leave'; elapsedMs: number };
 
 export function viewOf<Run extends AnyRun>(kind: RunKind<Run>, run: Run): RunView<Run> {
@@ -97,9 +101,15 @@ export function updateView<Run extends AnyRun>(view: RunView<Run>, event: RunEve
   if (view.phase === 'question') return updateQuestion(view, event);
 
   // A digit here cannot answer a question that nobody has seen, so it neither skips nor is kept.
-  if (event.type === 'feedbackOver') return viewOf(kind, view.run);
+  // The time can end under a feedback, which stays until it has been read.
+  if (event.type === 'feedbackOver') return nextOf(view, event.elapsedMs);
   const skips = event.type === 'confirm' && view.run.state === 'playing' && event.at - view.since >= skipAfterMs;
-  return skips ? viewOf(kind, view.run) : view;
+  return skips ? nextOf(view, event.elapsedMs) : view;
+}
+
+/** What comes after a feedback: the next question, unless there is no time left for one. */
+function nextOf<Run extends AnyRun>({ kind, run }: RunView<Run>, elapsedMs: number): RunView<Run> {
+  return viewOf(kind, kind.isTimeOver?.(run, elapsedMs) ? kind.leave(run, elapsedMs) : run);
 }
 
 function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunEvent): RunView<Run> {
@@ -119,6 +129,8 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
       return view.typed === '' ? view : { ...view, typed: view.typed.slice(0, -1) };
     case 'confirm':
       return confirm(view, event);
+    case 'time':
+      return view.kind.isTimeOver?.(view.run, event.elapsedMs) ? nextOf(view, event.elapsedMs) : view;
     default:
       return view;
   }
@@ -137,6 +149,8 @@ function confirm<Run extends AnyRun>(
     inputSource: source,
     elapsedMs,
   });
+  // An answer after the time ends the run without being in it, and there is nothing to say about it.
+  if (isEnded(run) && run.answers.length === view.run.answers.length) return viewOf(kind, run);
   const given: Given<Run> | undefined = run.answers.at(-1);
   if (run === view.run || given === undefined) return view;
   return { kind, phase: 'feedback', run, given, moment: kind.momentOf(run, given, view.run), since: at };

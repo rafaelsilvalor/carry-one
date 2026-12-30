@@ -4,7 +4,7 @@
   "version": 1,
   "extends": "sprint-light@1",
   "author": "Rafael",
-  "name": { "pt-BR": "Sprint difícil", "en": "Hard Sprint" },
+  "name": { "pt-BR": "Difícil", "en": "Hard" },
   "description": { "pt-BR": "Dois minutos de contas com vários passos.", "en": "Two minutes of questions with several steps." },
   "difficulty": 3,
   "levels": [

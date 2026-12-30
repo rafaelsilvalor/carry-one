@@ -74,4 +74,17 @@ export async function visitScreens(game: Game, inspect: (screen: string) => Prom
   await game.import({ name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from('{"schema": 1, "runs": []}') });
   await expect(game.report).toHaveText(game.texts.text('history.emptyFile'));
   await inspect('accepted import');
+
+  await page.locator('.choice', { has: page.getByRole('radio', { name: game.texts.text('sprint.title'), exact: true }) }).click();
+  await page.locator('.level').last().click();
+  await inspect('start with a Sprint chosen');
+  await game.play();
+  await inspect('question of a Sprint');
+  await game.answer('right');
+  await inspect('hit in a Sprint');
+  await game.answer('wrong');
+  await inspect('miss in a Sprint');
+  await game.skip(125_000);
+  await game.isEnded();
+  await inspect('result of a Sprint');
 }

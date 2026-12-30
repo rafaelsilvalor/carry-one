@@ -37,7 +37,7 @@ import {
   type RunView,
 } from './runView';
 import { useHeldEnter } from './useHeldEnter';
-import { useTimeInView } from './useTimeInView';
+import { useRunClock } from './useRunClock';
 
 /** What the feedback says about a right answer. */
 export interface Praise {
@@ -64,7 +64,9 @@ interface Props<Run extends AnyRun> {
   start(): RunView<Run>;
   leaveTexts: LeaveTexts;
   /** The quiet lines beside the buttons. They must not change while a question is on the screen. */
-  corner(view: Exclude<RunView<Run>, { phase: 'ended' }>): ReactNode;
+  corner(view: Exclude<RunView<Run>, { phase: 'ended' }>, readElapsed: () => number): ReactNode;
+  /** In milliseconds, for a run that ends with time. Then nothing stops the clock, not even a hidden page. */
+  durationMs?: number;
   praise(i18n: I18n, feedback: Feedback<Run>): Praise;
   /**
    * What comes in the place of the keys after a mistake. With it, the mistake waits for `onContinue`
@@ -87,6 +89,7 @@ export function RunScreen<Run extends AnyRun>({
   start,
   leaveTexts,
   corner,
+  durationMs,
   praise,
   mistakeHelp: MistakeHelp,
   onAnswer,
@@ -98,7 +101,7 @@ export function RunScreen<Run extends AnyRun>({
   const [view, dispatch] = useReducer(updateView<Run>, null, start);
   const leaving = useRef<HTMLDialogElement>(null);
   const [isLeaving, setIsLeaving] = useState(false);
-  const readElapsed = useTimeInView();
+  const { read: readElapsed, start: startClock } = useRunClock(durationMs !== undefined);
   const isEnterHeld = useHeldEnter();
   const helpedUntil = useRef(-Infinity);
 
@@ -118,10 +121,33 @@ export function RunScreen<Run extends AnyRun>({
   useEffect(() => {
     if (asked === null) return;
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => dispatch({ type: 'shown', at: performance.now() }));
+      frame = requestAnimationFrame(() => {
+        const at = performance.now();
+        startClock(at);
+        dispatch({ type: 'shown', at });
+      });
     });
     return () => cancelAnimationFrame(frame);
-  }, [asked]);
+  }, [asked, startClock]);
+
+  // Not one long timer from the start: a hidden page delays it, and coming back must not show an old question.
+  useEffect(() => {
+    if (durationMs === undefined || asked === null) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      clearTimeout(timer);
+      const elapsedMs = readElapsed();
+      dispatch({ type: 'time', elapsedMs });
+      // At least a little, because a timer can come a fraction of a millisecond early.
+      if (elapsedMs < durationMs) timer = setTimeout(check, Math.max(1, durationMs - elapsedMs));
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [asked, durationMs, readElapsed]);
 
   // A streak shouts like a new rung, so it also sounds like one.
   const playMoment = useEffectEvent((moment: Moment) => play(moment === 'streak' ? 'rung' : moment));
@@ -134,16 +160,16 @@ export function RunScreen<Run extends AnyRun>({
   const isWaiting = isHelping || (MistakeHelp !== undefined && isLeaving);
   useEffect(() => {
     if (feedback === null || isWaiting) return;
-    const timer = setTimeout(() => dispatch({ type: 'feedbackOver' }), holdMs[feedback.moment]);
+    const timer = setTimeout(() => dispatch({ type: 'feedbackOver', elapsedMs: readElapsed() }), holdMs[feedback.moment]);
     return () => clearTimeout(timer);
-  }, [feedback, isWaiting]);
+  }, [feedback, isWaiting, readElapsed]);
 
   const goOn = () => {
     const now = performance.now();
     // Before this, the press was still the one that answered.
     if (feedback === null || now - feedback.since < skipAfterMs || isEnterHeld()) return;
     helpedUntil.current = now;
-    dispatch({ type: 'feedbackOver' });
+    dispatch({ type: 'feedbackOver', elapsedMs: readElapsed() });
   };
 
   // Typing gives another view, but the run only changes with an answer or on leaving.
@@ -175,6 +201,7 @@ export function RunScreen<Run extends AnyRun>({
     else if (isDigit) {
       // Whoever types on the keyboard will press Enter to answer, not to press a focused button.
       focused?.blur();
+      startClock(at);
       dispatch({ type: 'digit', digit: event.key, at });
     } else if (focused) return;
     else dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'physical_keyboard' });
@@ -192,8 +219,11 @@ export function RunScreen<Run extends AnyRun>({
     if (at - helpedUntil.current < ignorePressMs) return;
     if (key === 'erase') dispatch({ type: 'erase' });
     else if (key === 'confirm') dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'on_screen_keypad' });
-    else dispatch({ type: 'digit', digit: key, at });
-  }, [readElapsed]);
+    else {
+      startClock(at);
+      dispatch({ type: 'digit', digit: key, at });
+    }
+  }, [readElapsed, startClock]);
 
   const splash = useMemo(() => {
     if (feedback === null || feedback.moment === 'miss') return null;
@@ -220,7 +250,7 @@ export function RunScreen<Run extends AnyRun>({
     >
       <Water streak={view.run.streak} isAsking={asked !== null} splash={splash} />
       <h1 className="sr-only">{text('app.name')}</h1>
-      <div className="run-corner">{corner(view)}</div>
+      <div className="run-corner">{corner(view, readElapsed)}</div>
       <MusicToggle className="run-music" compact />
       <SoundToggle className="run-sound" compact />
       <button

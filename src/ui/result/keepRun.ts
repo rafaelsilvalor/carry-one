@@ -9,6 +9,7 @@ import { hasCompleteRuns, saveRun } from '../../storage/runs';
 import { randomId } from '../randomId';
 import { readRecordTotal } from '../recordTotal';
 import { failureOf } from '../screenText';
+import { isSprint } from './resultView';
 import { hold, release, saveEarlier } from './unsaved';
 
 export interface Kept {
@@ -49,10 +50,6 @@ function toStore(run: EndedClimb | EndedSprint, day?: number, look?: Look): Stor
   if (!isSprint(run)) return { ...place, day, look, result: run.result, answers: [...run.answers] };
   if (day === undefined) throw new Error('A Sprint needs the day it started');
   return sprintEntry(run, { ...place, day, look });
-}
-
-function isSprint(run: EndedClimb | EndedSprint): run is EndedSprint {
-  return run.scenario.run === 'sprint';
 }
 
 /** `known` is the record that an earlier try has read. */
