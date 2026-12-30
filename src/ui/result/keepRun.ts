@@ -11,7 +11,7 @@ import { randomId } from '../randomId';
 import { readRecordTotal, recordReached } from '../recordTotal';
 import { failureOf } from '../screenText';
 import { isSprint } from './resultView';
-import { hold, release, saveEarlier } from './unsaved';
+import { hold, release, saveEarlier, takeRequest } from './unsaved';
 
 export interface Kept {
   /** The record before this run. `undefined` when it could not be read. */
@@ -76,7 +76,7 @@ async function save(run: StoredRun | StoredSprint, known?: Promise<Kept>): Promi
     release(run);
     // Read only once, so that trying again never celebrates twice.
     if (record === undefined) record = recordReached(before.record)?.total ?? null;
-    return { record, failure: null, isFirst: !before.hadRuns };
+    return { record, failure: null, isFirst: takeRequest() || !before.hadRuns };
   } catch (error) {
     hold(run);
     // Without space to write, it can still be read.

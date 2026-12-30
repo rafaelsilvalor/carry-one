@@ -29,8 +29,9 @@ export interface Before {
  */
 export function saveRun(run: StoredRun | StoredSprint): Promise<Before> {
   return saveEntry(run, async (stores) => ({
-    hadRuns: await hasComplete(stores),
-    record: await recordIn(stores, run.result.scenario),
+    // Another tab may have saved this same run from its note.
+    hadRuns: await hasComplete(stores, run.id),
+    record: await recordIn(stores, run.result.scenario, run.id),
   }));
 }
 
@@ -42,7 +43,7 @@ export function readRecord(rules: RulesVersion): Promise<StoredRun | StoredSprin
   return transact('readonly', (stores) => recordIn(stores, rules));
 }
 
-async function recordIn({ byRulesAndTotal }: Stores, { id, version, fingerprint }: RulesVersion): Promise<StoredRun | StoredSprint | null> {
+async function recordIn({ byRulesAndTotal }: Stores, { id, version, fingerprint }: RulesVersion, except?: string): Promise<StoredRun | StoredSprint | null> {
   const rules = [id, version, fingerprint, engineVersion];
   let record: StoredRun | StoredSprint | null = null;
   // From the highest total down. A list sorts after every number, so `[]` closes the range.
@@ -50,7 +51,7 @@ async function recordIn({ byRulesAndTotal }: Stores, { id, version, fingerprint 
   for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
     const run = cursor.value as StoredRun | StoredSprint;
     if (record !== null && run.result.total < record.result.total) break;
-    if (run.result.countsForRecord && (record === null || run.endedAt < record.endedAt)) record = run;
+    if (run.id !== except && run.result.countsForRecord && (record === null || run.endedAt < record.endedAt)) record = run;
     cursor.continue();
   }
   return record;
@@ -73,7 +74,8 @@ export function hasCompleteRuns(except?: string): Promise<boolean> {
 }
 
 async function hasComplete({ runs, training }: Stores, except?: string): Promise<boolean> {
-  if ((await resultOf(runs.count())) > 0) return true;
+  const isStored = except !== undefined && (await resultOf(runs.getKey(except))) !== undefined;
+  if ((await resultOf(runs.count())) > (isStored ? 1 : 0)) return true;
   const request = training.openCursor();
   for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
     if (cursor.key !== except && !mayBeAbandoned(cursor.value)) return true;

@@ -1,4 +1,4 @@
-import { keyOf, recordRunFormat, trainingFormat, type Entry } from './trainingFormat';
+import { isLaterPart, keyOf, recordRunFormat, trainingFormat, type Entry } from './trainingFormat';
 
 // localStorage and not IndexedDB: it writes at once, so a page that closes in that instant loses nothing.
 // One key for each run, or two tabs would erase what the other one wrote.
@@ -13,8 +13,10 @@ export function note(entry: Entry): void {
   }
 }
 
+/** Call it with what was saved. A later part of the same run, from this page or another tab, stays noted. */
 export function eraseNote(entry: Entry): void {
   try {
+    if (read(localStorage.getItem(prefix + keyOf(entry))).some((noted) => isLaterPart(noted, entry))) return;
     localStorage.removeItem(prefix + keyOf(entry));
   } catch {
     // Blocked.

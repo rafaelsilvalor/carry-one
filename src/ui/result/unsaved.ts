@@ -1,4 +1,5 @@
 import { eraseNote, note, readNotes } from '../../storage/notes';
+import { hasCompleteRuns } from '../../storage/runs';
 import { saveEntry } from '../../storage/saveEntry';
 import { isLaterPart, keyOf, type Entry } from '../../storage/trainingFormat';
 
@@ -34,8 +35,10 @@ export function heldEntries(): Entry[] {
 
 /** Never rejects: what fails again stays for the next time, and does not stop the run that just ended. */
 export async function saveEarlier(except?: Entry): Promise<void> {
-  for (const entry of heldEntries()) {
-    if (except !== undefined && keyOf(entry) === keyOf(except)) continue;
+  const entries = heldEntries().filter((entry) => except === undefined || keyOf(entry) !== keyOf(except));
+  if (entries.length === 0) return;
+  const hadRuns = await hasComplete();
+  for (const entry of entries) {
     try {
       await saveEntry(entry);
       release(entry);
@@ -43,4 +46,18 @@ export async function saveEarlier(except?: Entry): Promise<void> {
       // It stays held.
     }
   }
+  if (!hadRuns && (await hasComplete())) owesRequest = true;
 }
+
+/** The first run on this device was saved late, when it was not the time to ask the browser to keep the data. */
+let owesRequest = false;
+
+/** Whether the browser is still to be asked. True only once. */
+export function takeRequest(): boolean {
+  const owed = owesRequest;
+  owesRequest = false;
+  return owed;
+}
+
+/** What cannot be read counts as an old device: there is nothing to ask for. */
+const hasComplete = () => hasCompleteRuns().catch(() => true);

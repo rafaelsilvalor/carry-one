@@ -90,8 +90,6 @@ async function within<T>(transaction: IDBTransaction, work: (stores: Stores) => 
     const runs = transaction.objectStore(runsName);
     const training = transaction.objectStore(trainingName);
     const value = await work({ runs, byRulesAndTotal: runs.index(indexName), training });
-    // Without waiting for the browser to see that nothing else comes: from here on it does not need the page.
-    transaction.commit();
     await finished;
     return value;
   } catch (error) {

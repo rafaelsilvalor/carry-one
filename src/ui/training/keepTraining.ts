@@ -4,6 +4,7 @@ import type { TargetTimeOffer } from '../../core/engine/trainingProgress';
 import type { Look } from '../../storage/answerFormat';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
+import { note } from '../../storage/notes';
 import { hasCompleteRuns } from '../../storage/runs';
 import { saveEntry } from '../../storage/saveEntry';
 import {
@@ -15,7 +16,7 @@ import {
   type Placement,
 } from '../../storage/training';
 import { keyOf, trainingKey, type Entry } from '../../storage/trainingFormat';
-import { heldEntries, hold, longest, release, saveEarlier } from '../result/unsaved';
+import { heldEntries, hold, longest, release, saveEarlier, takeRequest } from '../result/unsaved';
 import { failureOf } from '../screenText';
 
 export interface TrainingKept {
@@ -43,12 +44,15 @@ export function keepTraining(run: Training, { isOver = true, look }: { isOver?: 
  * saved, it is still a failure, and trying again takes both.
  */
 export async function keepOffer(run: Training, offer: TargetTimeOffer): Promise<TrainingKept> {
+  const taken = offerEntry(run, offer);
+  // At once, as in `keep`: the run before it takes time.
+  note(taken);
   const held = heldEntries().find((entry) => keyOf(entry) === trainingKey(run.seed));
   // First, because it came first.
   const runKept = held === undefined ? null : await keep(held);
   // Once the run is saved, it has already asked the browser what the offer would.
   const hasAsked = runKept !== null && runKept.failure === null;
-  const offerKept = await keep(offerEntry(run, offer), !hasAsked);
+  const offerKept = await keep(taken, !hasAsked);
   return {
     failure: runKept?.failure ?? offerKept.failure,
     mayLose: hasAsked ? runKept.mayLose : offerKept.mayLose,
@@ -78,6 +82,8 @@ async function keep(entry: Entry | null, mayAsk = true): Promise<TrainingKept> {
   const retry = () => keep(entry, mayAsk);
   const nothing = Promise.resolve(false);
   if (entry === null) return { failure: null, mayLose: nothing, retry };
+  // At once, before anything that takes time: the person may close the page right after the answer.
+  note(longest(entry));
   try {
     // Only at the end: in the middle, the request of the browser would come over a question.
     const isFirst = mayAsk && !(await hasCompleteRuns(keyOf(entry)));
@@ -87,7 +93,7 @@ async function keep(entry: Entry | null, mayAsk = true): Promise<TrainingKept> {
     await saveEntry(whole);
     release(whole);
     // Not awaited here: the browser may ask the person.
-    const mayLose = isFirst ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
+    const mayLose = (mayAsk && takeRequest()) || isFirst ? askToKeepData().then((answer) => answer !== 'granted') : nothing;
     return { failure: null, mayLose, retry };
   } catch (error) {
     hold(entry);

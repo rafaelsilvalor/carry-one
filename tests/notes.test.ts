@@ -3,9 +3,12 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import type { EndedClimb } from '../src/core/engine/climb';
+import { startOfTrack } from '../src/core/engine/trainingProgress';
 import { exportRuns } from '../src/storage/runs';
 import { play } from './climbs';
+import type { Entry } from '../src/storage/trainingFormat';
 import { load } from './scenarios';
+import { giveMany, scenario, start } from './trainings';
 
 /** As in the browser, with its keys as properties. */
 const newStorage = (): Storage =>
@@ -38,9 +41,11 @@ afterEach(() => {
 /** Another page of the game, on the same device. */
 async function openPage() {
   vi.resetModules();
-  return { ...(await import('../src/ui/result/keepRun')), ...(await import('../src/ui/result/unsaved')) };
+  return { ...(await import('../src/ui/result/keepRun')), ...(await import('../src/ui/result/unsaved')), ...(await import('../src/ui/training/keepTraining')) };
 }
 
+const trainingWith = (answers: number) => giveMany(start(startOfTrack(scenario), { seed: 'ana' }), answers);
+const notedAnswers = () => Object.values(storage).map((text) => (JSON.parse(text as string) as { answers: unknown[] }).answers.length);
 const runWith = (hits: number) => play(load([climbAddSub]), 'ana', (answered) => answered < hits) as EndedClimb;
 const totals = async () => (JSON.parse((await exportRuns(new Date())).text) as { runs: { result: { total: number } }[] }).runs.map(({ result }) => result.total);
 
@@ -78,6 +83,43 @@ it('keeps it once, when it was saved and the page closed before erasing the note
   await (await openPage()).saveEarlier();
   expect(await totals()).toEqual([run.result.total]);
   expect(Object.keys(storage)).toEqual([]);
+});
+
+it('is not its own record when another tab saves it first', async () => {
+  const run = runWith(5);
+  const page = await openPage();
+  const keeping = page.keepRun(run);
+  const other = await openPage();
+  await other.saveEarlier();
+  expect(await keeping?.kept).toMatchObject({ record: null, failure: null });
+  expect(await totals()).toEqual([run.result.total]);
+});
+
+it('still asks the browser to keep the data when the first run is saved late', async () => {
+  const full = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => {
+    throw new DOMException('', 'QuotaExceededError');
+  });
+  const page = await openPage();
+  await page.keepRun(runWith(5))?.kept;
+  full.mockRestore();
+  const next = await openPage();
+  await next.saveEarlier();
+  expect(await next.keepRun(runWith(6))?.mayLose).toBe(true);
+  expect(await next.keepRun(runWith(7))?.mayLose).toBe(false);
+});
+
+it('notes each answer of the Training at once, and never erases a later one', async () => {
+  const page = await openPage();
+  const [one, two] = [trainingWith(1), trainingWith(2)];
+  const first = page.keepTraining(one, { isOver: false });
+  expect(notedAnswers()).toEqual([1]);
+  const { eraseNote, note } = await import('../src/storage/notes');
+  const { trainingEntry } = await import('../src/storage/training');
+  await first;
+  expect(notedAnswers()).toEqual([]);
+  note(trainingEntry(two, 2) as Entry);
+  eraseNote(trainingEntry(one, 1) as Entry);
+  expect(notedAnswers()).toEqual([2]);
 });
 
 it('ignores a damaged note, and what is of others', async () => {
