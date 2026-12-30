@@ -51,7 +51,7 @@ export function checkMastery(
     return { mastery: null, isMastered: false, suggestedTargetTime: null, move: null, counting: last };
   }
   const hits = last.filter(({ isCorrect }) => isCorrect);
-  const hitsInTime = hits.filter(({ latencyMs }) => Math.round(latencyMs) <= Math.round(targetTime)).length;
+  const hitsInTime = countInTime(last, targetTime);
   const mastery = hitsInTime / window;
   const isMastered = mastery >= mastered.from;
   const deserved = hitsInTime >= up.hitsInTime ? 'up' : hits.length < down.hitsBelow ? 'down' : null;
@@ -63,6 +63,11 @@ export function checkMastery(
     move,
     counting: move === null ? last : [],
   };
+}
+
+/** The answers that are both correct and in time, as the mastery counts them. */
+export function countInTime(answers: readonly LevelAnswer[], targetTime: number): number {
+  return answers.filter(({ isCorrect, latencyMs }) => isCorrect && Math.round(latencyMs) <= Math.round(targetTime)).length;
 }
 
 /** Whole hundredths keep the product exact, so a half always goes up. */

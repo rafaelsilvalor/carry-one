@@ -4,7 +4,7 @@ import { progressFrom, type PastRun } from '../core/engine/trainingHistory';
 import { shortestTargetTime, type TargetTimeOffer, type TrainingProgress } from '../core/engine/trainingProgress';
 import type { Look } from './answerFormat';
 import { calendarDay } from './calendarDay';
-import { readHistory } from './readHistory';
+import { readHistory, type History } from './readHistory';
 import type { StoredRun } from './runFormat';
 import { hasOrder } from './saveEntry';
 import { keyOf, type Entry, type StoredPlacement, type StoredTraining } from './trainingFormat';
@@ -63,7 +63,11 @@ export interface KnownProgress {
  * could not be saved yet, the oldest first. Rejects with a `StorageError`, as in runs.ts.
  */
 export async function readProgress(rules: TrainingRules, held: readonly Entry[] = []): Promise<KnownProgress> {
-  const { entries, unreadable, hasTraining } = await readHistory(held);
+  return progressIn(await readHistory(held), rules);
+}
+
+/** As `readProgress`, for who already has the history. */
+export function progressIn({ entries, unreadable, hasTraining }: History, rules: TrainingRules): KnownProgress {
   return {
     progress: progressFrom(rules, {
       runs: entries.filter(hasOrder).map(pastRun),
@@ -75,7 +79,7 @@ export async function readProgress(rules: TrainingRules, held: readonly Entry[] 
   };
 }
 
-function pastRun(entry: Exclude<Entry, { kind: 'offer' }>): PastRun {
+export function pastRun(entry: Exclude<Entry, { kind: 'offer' }>): PastRun {
   const place = { id: keyOf(entry), order: entry.order ?? entry.endedAt };
   if (!('kind' in entry)) return { kind: 'climb', ...place, day: entry.day ?? likelyDay(entry), answers: entry.answers };
   if (entry.kind === 'sprint') return { kind: 'sprint', ...place, day: entry.day, answers: entry.answers };

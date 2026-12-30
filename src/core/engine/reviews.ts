@@ -61,7 +61,7 @@ export function recordAnswer(
 }
 
 /** Crossing the date line can take the calendar of a person this many days back. */
-const travelDays = 2;
+export const travelDays = 2;
 
 /** Further away than any review can be: it was marked while the clock of the device was ahead. */
 function isMisdated({ dueOn }: QueuedReview, today: number, { intervals }: ReviewRules): boolean {
