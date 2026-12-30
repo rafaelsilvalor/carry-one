@@ -8,10 +8,10 @@ O menu azul que Rafael aprovou tem as escolhas em um painel e, ao lado, uma cena
 
 **Com letras retas** (`frame`), a barra da escolha tem a forma da faixa da conta: o topo sobe para a direita, a ponta segue a borda, e os textos e as outras linhas ficam retos. Pedido de Rafael em 30/12/2026.
 
-**Cenas verdadeiras:** a cena da Escalada tem um degrau para cada degrau do cenário, e o rosa é onde o recorde parou. A do Treino tem um nível para cada nível da trilha. Um modo novo precisa de uma cena com os dados dele. Leitores de tela não leem a cena, porque a linha da escolha diz o mesmo.
+**Cenas verdadeiras:** a cena da Escalada tem um degrau para cada degrau do cenário, e o rosa é onde o recorde parou. A do Treino tem um nível para cada nível da trilha. A do Sprint são as dificuldades dele, que também se escolhem ali (ADR 0031). Um modo novo precisa de uma cena com os dados dele. Leitores de tela não leem a cena, porque a linha da escolha diz o mesmo.
 
 **Entrada:** a água cobre o menu em 0,32 s e só depois a run abre, já descoberta. Nada passa na frente da conta, porque o tempo dela já está correndo.
 
 **Primeiro tema:** sem escolha guardada, o jogo abre no Azul em telas a partir de 800 × 600 e na Mistura nas menores. Isso se decide ao abrir, e mudar o tamanho da janela não troca o tema.
 
-**Quando rever:** quando Sprint e Evolução tiverem tela, ou se a lista passar de seis linhas e não couber em 600 px de altura.
+**Quando rever:** quando a Evolução tiver tela, ou se a lista passar de seis linhas e não couber em 600 px de altura.

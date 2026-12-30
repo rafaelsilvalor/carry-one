@@ -149,6 +149,14 @@ html:has(.screen) {
   }
 }
 
+/* With little height, only the chosen one shows what it is, as in the menu of a theme with water. */
+@media (max-width: 559px) and (max-height: 720px), (max-height: 420px) {
+  .choice:not(:has(:checked)) .choice-description {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 /* Each choice is a band from side to side, like the action below. The chosen one is lit. */
 .choices {
   min-width: 0;
@@ -553,10 +561,29 @@ html:has(.screen) {
   }
 }
 
+@media (min-width: 800px) and (min-height: 600px) and (max-height: 860px) {
+  .start h1 {
+    font-size: min(216cqw / var(--length), 20vh, 17rem);
+  }
+}
+
 /* A laptop with the bars of the browser. */
 @media (min-width: 800px) and (min-height: 600px) and (max-height: 700px) {
   .start h1 {
-    font-size: min(216cqw / var(--length), 18vh, 17rem);
+    font-size: min(216cqw / var(--length), 15vh, 17rem);
+  }
+
+  .start .choice-name {
+    font-size: 2.25rem;
+  }
+
+  .start .choice input {
+    margin-top: calc((2.25rem * 1.1 - 2rem) / 2);
+  }
+
+  .start .play {
+    min-height: 96px;
+    --size: 3.5rem;
   }
 }
 
@@ -586,6 +613,11 @@ html:has(.screen) {
 
   .choice input {
     margin-top: 0;
+  }
+
+  .choice {
+    min-height: 36px;
+    align-content: center;
   }
 
   /* Read, but not seen: there is only room for the choices. */

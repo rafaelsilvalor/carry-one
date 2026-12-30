@@ -125,6 +125,8 @@
   margin-left: calc(-1 * var(--side));
   padding: 0 calc(0.24em + 28px) 0 var(--side);
   border: 0;
+  /* The digits and the tip of the band, 0.24em and 28px, in the width of the column. */
+  font-size: min((100cqw - 28px) / (0.4735 * var(--length) + 0.24), 40vh, 16rem);
   background: var(--band-question-end);
   color: var(--band-question-text);
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--slope) * 0.98em) 100%, 0 100%);

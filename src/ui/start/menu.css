@@ -40,6 +40,14 @@
   --axis: rotate(-10deg) skewX(-22deg);
   --upright: none;
   --climb: 0px;
+  /* The turn takes the left end of the panel further down. */
+  --row: max(40px, 7.2vh);
+  --chosen-row: max(104px, 18vh);
+}
+
+[data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
+  --row: max(32px, 5.6vh);
+  --chosen-row: max(88px, 14vh);
 }
 
 [data-water][data-tilt='straight'] .start {
@@ -293,6 +301,10 @@
 /* How long a Sprint is, over its difficulties */
 [data-run='sprint'] .menu-plate {
   top: 11vh;
+}
+
+[data-tilt='deg10'] [data-run='sprint'] .menu-plate {
+  top: 15vh;
 }
 
 [data-run='sprint'] .menu-plate strong {

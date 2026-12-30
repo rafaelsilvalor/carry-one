@@ -606,7 +606,7 @@ for (const { width, height, hasOptions = true } of [
         const game = new TrainingGame(page, texts);
         await game.openWithHeldClock();
         await page.evaluate(() => document.fonts.ready);
-        await expect(game.choices).toHaveCount(3);
+        await expect(game.choices).toHaveCount(4);
         await expect(game.choices.last()).toContainText(pickText(scenario.description, texts.locale));
         await expect(game.choices.last()).toContainText(texts.text('start.noLevel'));
         const action = (await game.playButton.boundingBox())?.y ?? 0;

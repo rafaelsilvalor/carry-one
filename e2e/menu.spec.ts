@@ -43,6 +43,14 @@ test.describe('the menu of Blue', () => {
     await expect(row(page, 'Every area')).toBeChecked();
     await expect(page.locator('.menu-steps i')).toHaveCount(12);
     await page.keyboard.press('ArrowDown');
+    await expect(row(page, 'Sprint')).toBeChecked();
+    await expect(page.locator('.menu-plate')).toContainText('2:00');
+    // To the sides are its difficulties, and the arrows down and up keep to the list.
+    await page.keyboard.press('ArrowRight');
+    await expect(row(page, 'Medium')).toBeChecked();
+    await page.keyboard.press('ArrowLeft');
+    await expect(row(page, 'Easy')).toBeChecked();
+    await page.keyboard.press('ArrowDown');
     await expect(row(page, 'Training')).toBeChecked();
     await expect(page.locator('.menu-steps i')).toHaveCount(scenario.track.length);
     await page.keyboard.press('ArrowDown');
@@ -62,7 +70,7 @@ test.describe('the menu of Blue', () => {
   test('chooses with one click and opens with another, and two fast ones do not start two runs', async ({ page }) => {
     const game = new Game(page);
     await game.open();
-    await game.choices.nth(2).click();
+    await game.choices.nth(3).click();
     await expect(row(page, 'Training')).toBeChecked();
     await expect(page.locator('.menu-cover')).toHaveCount(0);
     await game.choices.last().click();
@@ -146,7 +154,7 @@ test.describe('the menu of Blue', () => {
           await page.addInitScript((id) => localStorage.setItem('carry-one.tilt', id), tilt);
           const game = new Game(page, portuguese);
           await game.open();
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 5; i++) {
             expect.soft(await problemsOf(page), `row ${i}`).toEqual([]);
             await page.keyboard.press('ArrowDown');
           }
@@ -162,12 +170,18 @@ async function problemsOf(page: Page): Promise<string[]> {
     const problems: string[] = [];
     const main = document.querySelector('.start-main') as HTMLElement;
     const inside = (element: Element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const { left, right, top, bottom, width } = range.getBoundingClientRect();
-      if (width > 0 && (left < 0 || right > innerWidth || top < 0 || bottom > innerHeight)) problems.push(`${element.textContent} leaves the screen`);
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        // Heard, with a width of its own.
+        if (node.parentElement?.closest('.sr-only')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const { left, right, top, bottom, width } = range.getBoundingClientRect();
+        if (width > 0 && (left < 0 || right > innerWidth || top < 0 || bottom > innerHeight)) problems.push(`${node.textContent} leaves the screen`);
+      }
     };
-    const texts = '.start h1, .choice-name, .choice:has(:checked) .choice-description, .play, .menu-plate';
+    const texts = '.start h1, .choice-name, .choice:has(:checked) .choice-description, .play, .menu-plate, .level';
     for (const element of document.querySelectorAll(texts)) inside(element);
     for (const element of document.querySelectorAll('.start-options > :not([hidden])')) if (element.checkVisibility()) inside(element);
 

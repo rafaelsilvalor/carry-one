@@ -211,7 +211,7 @@ test.describe('on a phone', () => {
     const game = new Game(page, undefined, 'touch');
     await game.open();
     for (const row of await game.choices.all()) expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await game.choices.filter({ hasText: allAreas.description.en }).getByText(allAreas.description.en).tap();
+    await game.choices.filter({ hasText: allAreas.description.en }).locator('.choice-standing').tap();
     await expect(game.climb(allAreas)).toBeChecked();
     await game.play();
     await game.playUntilThirdMistake(1);
