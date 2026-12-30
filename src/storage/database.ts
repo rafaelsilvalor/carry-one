@@ -22,7 +22,7 @@ export class StorageError extends Error {
 }
 
 export interface Stores {
-  /** The Climbs, by id. As the other store, it has the indexes `by_end` and `by_order`. */
+  /** The Climbs and the Sprints, by id. As the other store, it has the indexes `by_end` and `by_order`. */
   runs: IDBObjectStore;
   /** The same runs in order of scenario id, version, fingerprint, engine version and total. */
   byRulesAndTotal: IDBIndex;
@@ -57,7 +57,8 @@ export function resultOf<T>(request: IDBRequest<T>): Promise<T> {
 
 function open(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') throw new DOMException('No IndexedDB', 'SecurityError');
-  const request = indexedDB.open(databaseName, 2);
+  const request = indexedDB.open(databaseName, 3);
+  // 3 changes no store: it only brings the Sprints, which a page from before would take for damaged runs.
   // It all happens or none of it, and the stores that already exist stay as they are.
   request.onupgradeneeded = ({ oldVersion }) => {
     if (oldVersion < 1) {

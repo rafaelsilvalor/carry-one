@@ -1,24 +1,28 @@
 import { z } from 'zod';
 import { runFormat, type StoredRun } from './runFormat';
+import { sprintFormat, type StoredSprint } from './sprintFormat';
 import { trainingFormat, type StoredTraining } from './trainingFormat';
 
 /**
  * Raise it when this format changes: files already exported keep the old number, and a game from
  * before the change says that the file is from another version. 2 has the areas after
  * subtraction. 3 has the day and the order of a run, and the Training. 4 has the look
- * that a run was played with.
+ * that a run was played with. 5 has the Sprint.
  */
-const schema = 4;
+const schema = 5;
 /** The format of now reads all of these. */
-const readable = [1, 2, 3, schema];
+const readable = [1, 2, 3, 4, schema];
 const fileFormat = z.strictObject({
   schema: z.literal(readable),
   runs: z.array(runFormat),
+  sprints: z.array(sprintFormat).optional(),
   training: z.array(trainingFormat).optional(),
 });
 
 export interface HistoryFile {
+  /** Only of the Climb. */
   runs: StoredRun[];
+  sprints: StoredSprint[];
   training: StoredTraining[];
 }
 
@@ -29,8 +33,8 @@ export interface ImportError {
   reason: 'not_json' | 'other_schema' | 'invalid';
 }
 
-export function writeFile({ runs, training }: HistoryFile): string {
-  return JSON.stringify({ schema, runs, ...(training.length === 0 ? {} : { training }) });
+export function writeFile({ runs, sprints, training }: HistoryFile): string {
+  return JSON.stringify({ schema, runs, ...(sprints.length === 0 ? {} : { sprints }), ...(training.length === 0 ? {} : { training }) });
 }
 
 /** Null when there are so many errors that listing them overflows the stack. */
@@ -52,7 +56,10 @@ export function readFile(text: string): HistoryFile | { errors: ImportError[] } 
   }
   const file = checkFile(data);
   if (file === null) return { errors: [{ path: '', reason: 'invalid' }] };
-  if (file.success) return { runs: file.data.runs, training: file.data.training ?? [] };
+  if (file.success) {
+    const { runs, sprints = [], training = [] } = file.data;
+    return { runs, sprints, training };
+  }
   const other = z.object({ schema: z.number() }).safeParse(data);
   if (other.success && !readable.includes(other.data.schema)) return { errors: [{ path: 'schema', reason: 'other_schema' }] };
   // One value can break two limits.

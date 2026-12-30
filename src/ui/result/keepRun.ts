@@ -1,8 +1,10 @@
 import type { EndedClimb } from '../../core/engine/climb';
+import type { EndedSprint } from '../../core/engine/sprint';
 import type { Look } from '../../storage/answerFormat';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
 import type { StoredRun } from '../../storage/runFormat';
+import { sprintEntry, type StoredSprint } from '../../storage/sprintFormat';
 import { hasCompleteRuns, saveRun } from '../../storage/runs';
 import { randomId } from '../randomId';
 import { readRecordTotal } from '../recordTotal';
@@ -24,25 +26,37 @@ export interface Keeping {
   retry(): Keeping;
 }
 
-const keepings = new WeakMap<EndedClimb, Keeping>();
+const keepings = new WeakMap<EndedClimb | EndedSprint, Keeping>();
 
 /**
  * Saves the run, once however many times it is called: the run screen calls it at the last answer
  * and the app again for the result, and React can repeat an effect. `null` when there is no answer
  * to keep. `day`, from `calendarDay`, and `look` are the ones when the run started.
  */
-export function keepRun(run: EndedClimb, day?: number, look?: Look): Keeping | null {
+export function keepRun(run: EndedSprint, day: number, look?: Look): Keeping | null;
+export function keepRun(run: EndedClimb, day?: number, look?: Look): Keeping | null;
+export function keepRun(run: EndedClimb | EndedSprint, day?: number, look?: Look): Keeping | null {
   if (run.answers.length === 0) return null;
   const earlier = keepings.get(run);
   if (earlier !== undefined) return earlier;
-  const { result, answers } = run;
-  const keeping = keep({ id: randomId(4), endedAt: Date.now(), day, look, result, answers: [...answers] });
+  const keeping = keep(toStore(run, day, look));
   keepings.set(run, keeping);
   return keeping;
 }
 
+function toStore(run: EndedClimb | EndedSprint, day?: number, look?: Look): StoredRun | StoredSprint {
+  const place = { id: randomId(4), endedAt: Date.now() };
+  if (!isSprint(run)) return { ...place, day, look, result: run.result, answers: [...run.answers] };
+  if (day === undefined) throw new Error('A Sprint needs the day it started');
+  return sprintEntry(run, { ...place, day, look });
+}
+
+function isSprint(run: EndedClimb | EndedSprint): run is EndedSprint {
+  return run.scenario.run === 'sprint';
+}
+
 /** `known` is the record that an earlier try has read. */
-function keep(run: StoredRun, known?: Promise<Kept>): Keeping {
+function keep(run: StoredRun | StoredSprint, known?: Promise<Kept>): Keeping {
   const saving = save(run, known);
   return {
     kept: saving,
@@ -54,7 +68,7 @@ function keep(run: StoredRun, known?: Promise<Kept>): Keeping {
   };
 }
 
-async function save(run: StoredRun, known?: Promise<Kept>): Promise<Kept & { isFirst: boolean }> {
+async function save(run: StoredRun | StoredSprint, known?: Promise<Kept>): Promise<Kept & { isFirst: boolean }> {
   let record = (await known)?.record;
   let isFirst = false;
   try {

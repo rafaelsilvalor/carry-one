@@ -314,7 +314,7 @@ describe('exporting and importing', () => {
 
   it('leaves the format as it was for who never trained', async () => {
     await saveRun(climbOf('a', 1));
-    expect(await parsed()).toEqual({ schema: 4, runs: [climbOf('a', 1)] });
+    expect(await parsed()).toEqual({ schema: 5, runs: [climbOf('a', 1)] });
   });
 
   it.each<[string, Path, unknown]>([

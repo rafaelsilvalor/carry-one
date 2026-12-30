@@ -2,14 +2,15 @@ import { transact } from './database';
 import { join, storedAs } from './join';
 import { forgetOrder, orderOf } from './order';
 import { checkRun } from './runFormat';
-import { keyOf, trainingFormat, type Entry } from './trainingFormat';
+import { sprintFormat } from './sprintFormat';
+import { isOfTraining, keyOf, trainingFormat, type Entry } from './trainingFormat';
 
 /**
  * Keeps what was just played, after everything already on this device. Saving again changes nothing,
  * and the longer part of the same run stays. It throws what could not be exported and imported back.
  */
 export async function saveEntry(entry: Entry): Promise<void> {
-  const checked = 'kind' in entry ? trainingFormat.parse(entry) : checkRun(entry);
+  const checked = check(entry);
   const key = keyOf(checked);
   const { conflicting } = await transact('readwrite', async (stores) => {
     if (!hasOrder(checked)) return join(stores, [checked]);
@@ -20,6 +21,11 @@ export async function saveEntry(entry: Entry): Promise<void> {
   });
   forgetOrder(key);
   if (conflicting.length > 0) throw new Error(`Another content is already stored as ${key}`);
+}
+
+function check(entry: Entry): Entry {
+  if (isOfTraining(entry)) return trainingFormat.parse(entry);
+  return 'kind' in entry ? sprintFormat.parse(entry) : checkRun(entry);
 }
 
 export type Ordered = Exclude<Entry, { kind: 'offer' }>;

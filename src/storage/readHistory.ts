@@ -1,9 +1,8 @@
 import { resultOf, transact } from './database';
 import { compare } from './join';
 import { orderOf } from './order';
-import { runFormat } from './runFormat';
 import { hasOrder, ordered } from './saveEntry';
-import { keyOf, trainingFormat, type Entry } from './trainingFormat';
+import { isOfTraining, keyOf, recordRunFormat, trainingFormat, type Entry } from './trainingFormat';
 
 export interface History {
   entries: Entry[];
@@ -22,7 +21,7 @@ export function readHistory(held: readonly Entry[]): Promise<History> {
     const runs = await resultOf<unknown[]>(stores.runs.getAll());
     const training = await resultOf<unknown[]>(stores.training.getAll());
     const readable = [
-      ...runs.map((run) => runFormat.safeParse(run).data),
+      ...runs.map((run) => recordRunFormat.safeParse(run).data),
       ...training.map((entry) => trainingFormat.safeParse(entry).data),
     ].filter((entry) => entry !== undefined);
     const known = new Map<string, Entry>(readable.map((entry) => [keyOf(entry), entry]));
@@ -37,7 +36,7 @@ export function readHistory(held: readonly Entry[]): Promise<History> {
     return {
       entries,
       unreadable: runs.length + training.length - readable.length,
-      hasTraining: training.length > 0 || entries.some((entry) => 'kind' in entry),
+      hasTraining: training.length > 0 || entries.some(isOfTraining),
     };
   });
 }

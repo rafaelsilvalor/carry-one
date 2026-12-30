@@ -1,6 +1,5 @@
 import { resultOf, type Stores } from './database';
-import { runFormat } from './runFormat';
-import { isLaterPart, keyOf, trainingFormat, type Entry } from './trainingFormat';
+import { isLaterPart, isOfTraining, keyOf, recordRunFormat, trainingFormat, type Entry } from './trainingFormat';
 
 export interface Joined {
   added: number;
@@ -37,7 +36,7 @@ export async function storedAs(stores: Stores, entry: Entry): Promise<Entry | un
 }
 
 function readAs(entry: Entry, data: unknown): Entry | undefined {
-  return ('kind' in entry ? trainingFormat : runFormat).safeParse(data).data;
+  return (isOfTraining(entry) ? trainingFormat : recordRunFormat).safeParse(data).data;
 }
 
 /** Zero when there is no list of answers to count. */
@@ -45,9 +44,9 @@ function countAnswers(data: unknown): number {
   return typeof data === 'object' && data !== null && 'answers' in data && Array.isArray(data.answers) ? data.answers.length : 0;
 }
 
-/** The runs of the Climb have their key inside, as the first version of the database made them. */
+/** The runs of the Climb and of the Sprint have their key inside, as the first version of the database made them. */
 function placeOf({ runs, training }: Stores, entry: Entry): { store: IDBObjectStore; key: string | undefined } {
-  return 'kind' in entry ? { store: training, key: keyOf(entry) } : { store: runs, key: undefined };
+  return isOfTraining(entry) ? { store: training, key: keyOf(entry) } : { store: runs, key: undefined };
 }
 
 /**
@@ -56,7 +55,8 @@ function placeOf({ runs, training }: Stores, entry: Entry): { store: IDBObjectSt
  */
 export function compare(stored: Entry | undefined, entry: Entry): keyof Joined {
   if (stored === undefined) return 'added';
-  if (!('kind' in stored && 'kind' in entry) || stored.kind === 'offer' || entry.kind === 'offer') {
+  // Only the Training and its test are stored in the middle.
+  if (!isOfTraining(stored) || !isOfTraining(entry) || stored.kind === 'offer' || entry.kind === 'offer') {
     return isSame({ ...stored, order: 0 }, { ...entry, order: 0 }) ? 'unchanged' : 'conflicting';
   }
   const [shorter, longer] = stored.answers.length < entry.answers.length ? [stored, entry] : [entry, stored];

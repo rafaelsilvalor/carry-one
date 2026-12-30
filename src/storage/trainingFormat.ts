@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { SkillTag } from '../core/engine/question';
 import { shortestTargetTime, type LevelMove } from '../core/engine/trainingProgress';
 import { attempt, checkSums, count, day, duration, instant, look, order, origin, question, skillTag, stats } from './answerFormat';
-import type { StoredRun } from './runFormat';
+import { runFormat, type StoredRun } from './runFormat';
+import { sprintFormat, type StoredSprint } from './sprintFormat';
 
 const seed = z.string().min(1);
 /** The game never writes a shorter one. The longest comes from the answers of a placement test. */
@@ -70,7 +71,15 @@ export type StoredTrainingRun = z.infer<typeof run>;
 export type StoredPlacement = z.infer<typeof placement>;
 
 /** Anything of the history. Only the runs of the Climb have no `kind`. */
-export type Entry = StoredRun | StoredTraining;
+export type Entry = StoredRun | StoredSprint | StoredTraining;
+
+/** Whether it is of the Training, and not a run that can set a record. */
+export function isOfTraining(entry: Entry): entry is StoredTraining {
+  return 'kind' in entry && entry.kind !== 'sprint';
+}
+
+/** What is stored among the runs that can set a record. */
+export const recordRunFormat = z.union([runFormat, sprintFormat]);
 
 export function trainingKey(seed: string): string {
   return `training:${seed}`;
@@ -80,6 +89,8 @@ export function trainingKey(seed: string): string {
 export function keyOf(entry: Entry): string {
   if (!('kind' in entry)) return entry.id;
   switch (entry.kind) {
+    case 'sprint':
+      return entry.id;
     case 'training':
       return trainingKey(entry.result.seed);
     case 'placement':

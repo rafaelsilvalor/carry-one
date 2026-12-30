@@ -150,7 +150,7 @@ describe('the report of an import', () => {
 
   it.each([
     ['not a file of the game', 'hello', 'history.notJson'],
-    ['another version', '{"schema":5,"runs":[]}', 'history.otherSchema'],
+    ['another version', '{"schema":6,"runs":[]}', 'history.otherSchema'],
     ['a broken run', '{"schema":1,"runs":[{}]}', 'history.invalid'],
   ])('refuses %s in plain words', async (_name, text, reason) => {
     expect(keys((await importHistory(file(text))).report)).toEqual(['history.importFailed', reason]);

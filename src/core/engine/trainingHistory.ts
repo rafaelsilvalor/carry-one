@@ -21,6 +21,10 @@ export interface PastClimb extends Past<Pick<Attempt, 'skillTag' | 'isCorrect'>>
   kind: 'climb';
 }
 
+export interface PastSprint extends Past<Pick<Attempt, 'skillTag' | 'isCorrect'>> {
+  kind: 'sprint';
+}
+
 export interface PastPlacement extends Past<Pick<Attempt, 'skillTag' | 'isCorrect'>> {
   kind: 'placement';
   /** Where the Training starts. */
@@ -38,7 +42,7 @@ export interface PastTraining extends Past<Pick<Attempt, 'skillTag'> & LevelAnsw
   offers: readonly TargetTimeOffer[];
 }
 
-export type PastRun = PastClimb | PastPlacement | PastTraining;
+export type PastRun = PastClimb | PastSprint | PastPlacement | PastTraining;
 
 /** Everything the person did, on any device. The order of the lists does not matter. */
 export interface TrainingHistory {
@@ -61,7 +65,7 @@ export function progressFrom(rules: TrainingRules, { runs, offers }: TrainingHis
   for (const run of runs.toSorted(byOrder)) {
     const context = { today: run.day, inTraining: run.kind === 'training', rules: rules.reviews };
     for (const { attempt } of run.answers) reviews = recordAnswer(reviews, attempt, context);
-    if (run.kind === 'climb') continue;
+    if (run.kind === 'climb' || run.kind === 'sprint') continue;
     place = placeAfter(rules, place, run);
     if (run.kind === 'placement') {
       for (const [level, time] of timesOf(run)) shorten(targetTimes, level, time);

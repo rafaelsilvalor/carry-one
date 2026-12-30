@@ -59,7 +59,7 @@ export interface KnownProgress {
 }
 
 /**
- * Worked out from every run on this device, those of the Climb included: docs/adr/0020. `held` is what
+ * Worked out from every run on this device, those of the Climb and of the Sprint included: docs/adr/0020. `held` is what
  * could not be saved yet, the oldest first. Rejects with a `StorageError`, as in runs.ts.
  */
 export async function readProgress(rules: TrainingRules, held: readonly Entry[] = []): Promise<KnownProgress> {
@@ -78,6 +78,7 @@ export async function readProgress(rules: TrainingRules, held: readonly Entry[] 
 function pastRun(entry: Exclude<Entry, { kind: 'offer' }>): PastRun {
   const place = { id: keyOf(entry), order: entry.order ?? entry.endedAt };
   if (!('kind' in entry)) return { kind: 'climb', ...place, day: entry.day ?? likelyDay(entry), answers: entry.answers };
+  if (entry.kind === 'sprint') return { kind: 'sprint', ...place, day: entry.day, answers: entry.answers };
   return entry.kind === 'training' ? { ...entry, ...place, offers: entry.result.offers } : { ...entry, ...place };
 }
 

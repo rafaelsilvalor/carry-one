@@ -128,7 +128,7 @@ export class TrainingGame extends Game {
   async importRun(run: Training, day = '2026-01-05T09:00:00Z'): Promise<void> {
     const entry = trainingEntry(run, new Date(day).getTime());
     if (entry === null) throw new Error('A run without answers is not stored');
-    const buffer = Buffer.from(writeFile({ runs: [], training: [entry] }));
+    const buffer = Buffer.from(writeFile({ runs: [], sprints: [], training: [entry] }));
     await this.import({ name: 'history.carryone.json', mimeType: 'application/json', buffer });
     await expect(this.report).toContainText(this.texts.text('history.added', { count: 1 }));
   }
