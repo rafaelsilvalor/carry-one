@@ -473,6 +473,13 @@
   color: var(--quiet);
 }
 
+/* The columns share a narrow screen, however long their words are. */
+@media (max-width: 559px) {
+  .evolution-table table {
+    table-layout: fixed;
+  }
+}
+
 /* The records */
 .evolution-runs {
   display: grid;

@@ -42,7 +42,7 @@
   --climb: 0px;
   /* The turn takes the left end of the panel further down. */
   --row: max(36px, 6.2vh);
-  --chosen-row: max(100px, 17vh);
+  --chosen-row: max(92px, 17vh);
 }
 
 [data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
@@ -145,7 +145,7 @@
 
 /* Two lines go under it, and a taller bar would take the action out of the screen. */
 [data-water][data-tilt='deg10'] .choice:has(:checked) .choice-name {
-  font-size: min(5.2vw, 9.5vh);
+  font-size: min(5.2vw, 8vh);
 }
 
 [data-water] .choice-description {
