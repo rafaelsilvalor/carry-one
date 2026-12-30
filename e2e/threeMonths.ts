@@ -13,7 +13,7 @@ import { scenario, today } from './trainingGame';
 const dayMs = 86_400_000;
 
 /** An invented person who trained every two days for eleven weeks, always a little faster, and played some Climbs. */
-export function threeMonths(): { name: string; mimeType: string; buffer: Buffer } {
+export function threeMonths(): { file: { name: string; mimeType: string; buffer: Buffer }; mastered: readonly string[] } {
   const random = createRandom('three months');
   const training = [];
   let progress: TrainingProgress = startOfTrack(scenario);
@@ -39,5 +39,6 @@ export function threeMonths(): { name: string; mimeType: string; buffer: Buffer 
     const day = today - 66 + 6 * i;
     return { id: `climb-${i}`, endedAt: day * dayMs + dayMs / 2, day, result: run.result, answers: run.answers };
   });
-  return { name: 'three-months.carryone.json', mimeType: 'application/json', buffer: Buffer.from(writeFile({ runs, sprints: [], training })) };
+  const buffer = Buffer.from(writeFile({ runs, sprints: [], training }));
+  return { file: { name: 'three-months.carryone.json', mimeType: 'application/json', buffer }, mastered: progress.mastered };
 }

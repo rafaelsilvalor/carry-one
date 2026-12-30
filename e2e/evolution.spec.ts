@@ -15,7 +15,7 @@ const chosen = (page: Page) => page.locator('.evolution-map :checked');
 async function start(page: Page, texts = english, address = '', withHistory = true): Promise<Game> {
   const game = new Game(page, texts);
   await game.openWithHeldClock(address);
-  if (withHistory) await game.import(threeMonths());
+  if (withHistory) await game.import(threeMonths().file);
   return game;
 }
 
@@ -55,8 +55,7 @@ test('says the same level as the Training', async ({ page }) => {
 });
 
 test('fills a block for each level that the Training mastered, and no other', async ({ page }) => {
-  const { training } = JSON.parse(threeMonths().buffer.toString()) as { training: { progress: { mastered: string[] } }[] };
-  const mastered = training.at(-1)?.progress.mastered ?? [];
+  const { mastered } = threeMonths();
   expect(mastered.length).toBeGreaterThan(3);
   const game = await start(page);
   await game.openEvolution();

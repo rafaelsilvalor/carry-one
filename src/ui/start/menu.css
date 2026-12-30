@@ -42,7 +42,7 @@
   --climb: 0px;
   /* The turn takes the left end of the panel further down. */
   --row: max(36px, 6.2vh);
-  --chosen-row: max(100px, 17vh);
+  --chosen-row: max(112px, 17vh);
 }
 
 [data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
