@@ -19,6 +19,7 @@ import { TiltPicker } from './theme/TiltPicker';
 import { useTheme } from './theme/useTheme';
 import { TrainingFlow } from './training/TrainingFlow';
 import { loadTraining } from './training/trainingView';
+import { MotionPicker } from './water/MotionPicker';
 
 type Screen =
   | { name: 'start'; isReturning: boolean }
@@ -71,6 +72,7 @@ export function App() {
           <LanguagePicker />
           <ThemePicker />
           <TiltPicker />
+          <MotionPicker />
           <SoundToggle />
         </StartScreen>
       );

@@ -108,6 +108,22 @@ _Evite_: barra, placa
 A cor larga do lado direito da tela, atrás de tudo. As **faixas** terminam na borda dela.
 _Evite_: faixa
 
+**Água** (`water`):
+A parte opcional da **forma** com as cores do fundo em movimento. Ela enche a **listra** com os acertos seguidos e esvazia no erro.
+_Evite_: mar, fundo animado
+
+**Constante** (`constant`):
+Um número com nome próprio, como π, que sobe na **listra**. O valor dele define como ele se move. No resultado, um clique troca a constante por um **crédito**.
+_Evite_: bolha, símbolo
+
+**Crédito** (`credit`):
+O nome de alguém cuja obra aberta está no jogo, com o endereço dela.
+_Evite_: autor, placa
+
+**Movimento** (`motion`):
+A escolha da pessoa sobre o que se move atrás do jogo: cheio, suave ou parado, e se a **água** e as **constantes** continuam durante a **conta**.
+_Evite_: animação
+
 **Inclinação** (`tilt`):
 O jeito como as **faixas** inclinam, com ou sem os números. Na tela, chama-se "Ângulo".
 _Evite_: rotação

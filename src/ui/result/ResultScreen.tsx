@@ -9,6 +9,7 @@ import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { useSpeaking } from '../useSpeaking';
+import { Water, WaterEdge } from '../water/Water';
 import type { Keeping, Kept } from './keepRun';
 import { performanceOf, standingOf, type Performance, type Standing } from './resultView';
 
@@ -62,6 +63,8 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
 
   return (
     <main className="screen result" data-new-record={isNewRecord || undefined} onClickCapture={ignoreEarlyPress}>
+      <Water hasCredits />
+      <WaterEdge />
       <div className="screen-body">
         <div className="result-score">
           <h1>{text(`result.${result.outcome}`)}</h1>

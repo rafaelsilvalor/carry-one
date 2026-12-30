@@ -1,4 +1,6 @@
 import { memo } from 'react';
+import { hasFullSpeed } from '../../core/engine/scoring';
+import { levelOf } from '../../core/engine/trainingProgress';
 import type { EndedTraining, Training, TrainingStart } from '../../core/engine/training';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
@@ -71,5 +73,7 @@ function praise({ text }: I18n, { run, given, moment }: Feedback<Training>): Pra
     ...(moment === 'rung' ? [text('training.level', { level: levelNumber(run.scenario, run.progress.level) })] : []),
     ...(isPartyStreak(run) ? [text('run.inARow', { streak: run.streak })] : []),
   ];
-  return { note: text('run.gain', { points }), said: [text('run.saidHit', { points }), ...headlines].join('. '), headlines };
+  const { refMs } = levelOf(run.scenario, given.question.skillTag);
+  const isGreat = hasFullSpeed(run.scenario.scoring, { refMs, latencyMs: given.attempt.latencyMs });
+  return { note: text('run.gain', { points }), isGreat, said: [text('run.saidHit', { points }), ...headlines].join('. '), headlines };
 }

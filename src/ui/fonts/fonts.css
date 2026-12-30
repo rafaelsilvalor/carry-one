@@ -9,3 +9,27 @@
    */
   font-display: optional;
 }
+
+/* Archivo at the narrow width of the display texts, on its own name: a theme only names families. OFL-archivo.txt. */
+@font-face {
+  font-family: 'Archivo Condensed';
+  src: url('./archivo-condensed-latin.woff2') format('woff2');
+  font-weight: 500 900;
+  font-display: optional;
+}
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('./archivo-latin.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: optional;
+}
+
+/* Only the letters of src/ui/water/constants.ts. OFL-stix-two.txt. */
+@font-face {
+  font-family: 'STIX Two Constants';
+  src: url('./stix-two-text-constants.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+}

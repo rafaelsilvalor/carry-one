@@ -94,3 +94,69 @@ export function brokenTexts(page: Page): Promise<string[]> {
     return problems;
   });
 }
+
+/**
+ * The texts whole on the screen, and what is on a band inside it: before its tip, not over the keys and
+ * not under the corners. The band is measured without the turn, which moves it and its text together.
+ */
+export async function bandProblems(page: Page): Promise<string[]> {
+  const onBands = await page.evaluate(() => {
+    const stage = document.querySelector<HTMLElement>('.run-stage');
+    if (stage === null) return [];
+    const problems: string[] = [];
+    const inkOf = (element: Element) => {
+      const range = document.createRange();
+      // Beside the digits there is a text only for screen readers, with a width of its own.
+      range.selectNodeContents(element.querySelector(':scope > .digits') ?? element);
+      return range.getBoundingClientRect();
+    };
+    const corner = Math.max(...[...document.querySelectorAll('.run-corner > *')].map((element) => inkOf(element).bottom));
+    const below = document.querySelector('.run-help') ?? document.querySelector('.run-keys');
+    const floor = below?.getBoundingClientRect().top ?? innerHeight;
+    for (const selector of ['.run-question', '.run-answer', '.run-note']) {
+      const element = document.querySelector(selector);
+      if (!element?.textContent) continue;
+      const { top, bottom } = inkOf(element);
+      if (top < corner - 1) problems.push(`${selector} is under the corners`);
+      if (bottom > floor + 1) problems.push(`${selector} is over the keys`);
+    }
+    // The upper right end of the first band, where the turn takes it, against the points.
+    const question = document.querySelector<HTMLElement>('.run-question');
+    const points = document.querySelector('.run-points');
+    if (question && points) {
+      const { transform, transformOrigin } = getComputedStyle(stage);
+      const { right, top } = getComputedStyle(question, '::before');
+      const [x = 0, y = 0] = transformOrigin.split(' ').map(parseFloat);
+      const place = { x: stage.clientWidth - parseFloat(right) - x, y: question.offsetTop + parseFloat(top) - y };
+      const end = new DOMMatrix(transform).transformPoint(place);
+      const area = stage.getBoundingClientRect();
+      const middle = { x: area.left + area.width / 2, y: area.top + area.height / 2 };
+      // The turn keeps the middle of the box only when it is also the origin, so it is found again.
+      const center = new DOMMatrix(transform).transformPoint({ x: stage.clientWidth / 2 - x, y: stage.clientHeight / 2 - y });
+      const endX = middle.x + end.x - center.x;
+      const endY = middle.y + end.y - center.y;
+      const text = inkOf(points);
+      if (!(endX < text.left || endY > text.bottom)) problems.push(`the band is under the points: ${endX}, ${endY}`);
+    }
+    stage.style.transform = 'none';
+    for (const selector of ['.run-question', '.run-answer']) {
+      const element = document.querySelector(selector) as HTMLElement;
+      const tip = element.getBoundingClientRect().right - parseFloat(getComputedStyle(element, '::after').right);
+      const lean = document.documentElement.dataset.tilt === 'frame' ? element.getBoundingClientRect().height * 0.45 : 0;
+      if (element.textContent && inkOf(element).right > tip - lean) problems.push(`${selector} passes its band`);
+    }
+    stage.style.transform = '';
+    return problems;
+  });
+  // The box around a turned text is larger than the text, and touches its neighbors.
+  const turned = (await brokenTexts(page)).filter((problem) => !problem.includes(' is over '));
+  const setTurn = (value: string) =>
+    page.evaluate((transform) => {
+      const stage = document.querySelector<HTMLElement>('.run-stage');
+      if (stage) stage.style.transform = transform;
+    }, value);
+  await setTurn('none');
+  const straight = await brokenTexts(page);
+  await setTurn('');
+  return [...turned, ...straight, ...onBands];
+}

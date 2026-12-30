@@ -33,10 +33,10 @@ test('opens with the page of the last theme, before the game loads', async ({ pa
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
 
-test('has no choice of theme while the game has only one', async ({ page }) => {
+test('opens with Mix, and lets the person choose the other theme of the game', async ({ page }) => {
   await new Game(page).open();
-  await expect(page.getByLabel('Language')).toBeVisible();
-  await expect(page.getByLabel('Theme')).toHaveCount(0);
+  await expect(page.getByLabel('Theme')).toHaveValue('mix');
+  await expect(page.getByLabel('Theme').locator('option')).toHaveText(['Mix', 'Blue']);
 });
 
 test('keeps a run whose page closes under the last feedback', async ({ page }) => {

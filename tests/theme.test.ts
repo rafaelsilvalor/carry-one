@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import blue from '../themes/blue.json';
 import mix from '../themes/mix.json';
 import { applyTheme } from '../src/ui/theme/applyTheme';
 import { contrast } from '../src/ui/theme/contrast';
@@ -33,7 +34,7 @@ function pageWith(...themes: unknown[]): Record<string, string> {
       chooseTilt(theme, null),
     );
   }
-  return dataset.tilt === undefined ? style : { ...style, tilt: dataset.tilt };
+  return Object.assign(style, dataset);
 }
 
 describe('contrast', () => {
@@ -149,6 +150,8 @@ describe('the shape of a theme', () => {
     [['tilts', 0], 'deg45', 'shape.tilts[0]', { reason: 'not_allowed' }],
     [['stripe'], 'red', 'shape.stripe', { reason: 'wrong_format' }],
     [['bands', 'answer', 'height'], 2, 'shape.bands.answer.height', { reason: 'unknown_key' }],
+    [['water'], { ...blue.shape.water, crest: 'cyan' }, 'shape.water.crest', { reason: 'wrong_format' }],
+    [['water'], { ...blue.shape.water, foam: '#ffffff' }, 'shape.water.foam', { reason: 'unknown_key' }],
   ])('is refused with %j = %j', (path, value, pathText, expected) => {
     expect(errorsOf(withValue(banded, ['shape', ...path], value), 'banded')).toEqual([
       expect.objectContaining({ themeId: 'banded', path: pathText, ...expected }),
@@ -167,6 +170,14 @@ describe('the shape of a theme', () => {
   it('needs 4.5:1 for each text that passes over the stripe', () => {
     const errors = errorsOf(withValue(banded, ['shape', 'stripe'], '#ffffff'), 'banded');
     expect(errors.map(({ path }) => path)).toEqual(['text', 'muted', 'hit', 'miss', 'rung'].map((role) => `colors.${role}`));
+  });
+
+  it('needs 4.5:1 for the plate of a very fast hit, which only comes with water', () => {
+    const end: Path = ['shape', 'bands', 'question', 'end'];
+    expect(errorsOf(withValue(blue, end, '#7a0020'), 'blue')).toEqual([
+      expect.objectContaining({ path: 'colors.ink', reason: 'low_contrast', background: 'shape.bands.question.end', limit: 4.5 }),
+    ]);
+    expect(errorsOf(withValue(banded, end, '#7a0020'), 'banded')).toEqual([]);
   });
 
   it('gives the wanted tilt, and its first one without a choice or with one that it does not have', () => {
@@ -229,6 +240,13 @@ describe('applying a theme', () => {
       '--band-answer-end': '#7fe3ff',
       '--band-stripe': '#0d2b3f',
     });
+  });
+
+  it('puts the water on the page only when the bands are drawn', () => {
+    const { water } = blue.shape;
+    expect(pageWith(blue)).toMatchObject({ water: '', '--water-top': water.top, '--water-middle': water.middle, '--water-bottom': water.bottom });
+    expect(pageWith(banded)).not.toHaveProperty('water');
+    expect(pageWith(blue, mix)).toEqual(pageWith(mix));
   });
 
   it('leaves nothing of the theme before it', () => {

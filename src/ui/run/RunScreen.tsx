@@ -4,6 +4,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import { useI18n, type I18n } from '../i18n/useI18n';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
 import { ignorePressMs } from '../useEarlyPressGuard';
+import { Water, WaterEdge } from '../water/Water';
 import { Digits } from './Digits';
 import { Keypad, type Key } from './Keypad';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
@@ -42,6 +44,8 @@ export interface Praise {
   note: string;
   /** Instead of the note, by a screen reader. */
   said: string;
+  /** As fast as counts. Its look says so, and no text explains it. */
+  isGreat?: boolean;
   /** Over the whole screen, when the moment is a new rung or a streak. */
   headlines: readonly string[];
 }
@@ -190,6 +194,13 @@ export function RunScreen<Run extends AnyRun>({
     else dispatch({ type: 'digit', digit: key, at });
   }, [readElapsed]);
 
+  const splash = useMemo(() => {
+    if (feedback === null || feedback.moment === 'miss') return null;
+    return { power: feedback.moment !== 'hit' ? 1.8 : praise(i18n, feedback).isGreat ? 1.5 : 0.45 };
+    // Only another answer is another splash.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedback]);
+
   if (view.phase === 'ended') return null;
   const question = view.phase === 'question' ? view.run.question : view.given.question;
   const typed = view.phase === 'question' ? view.typed : view.given.attempt.typed;
@@ -199,12 +210,14 @@ export function RunScreen<Run extends AnyRun>({
     <main
       className="run"
       data-moment={feedback?.moment}
+      data-great={praised?.isGreat || undefined}
       // Keeps the focus off a pressed key, or the next Enter would press it again.
       // In the help, a click gives the focus as anywhere else.
       onMouseDown={(event) => {
         if (!(event.target instanceof Element && event.target.closest('.run-help'))) event.preventDefault();
       }}
     >
+      <Water streak={view.run.streak} isAsking={asked !== null} splash={splash} />
       <h1 className="sr-only">{text('app.name')}</h1>
       <div className="run-corner">{corner(view)}</div>
       <SoundToggle className="run-sound" compact />
@@ -281,12 +294,15 @@ function Note({ typed, praised }: { typed: string | null; praised: Praise | null
   return (
     <p className="run-note">
       {typed === null ? null : praised === null ? (
-        <>
+        <span className="run-said">
           {text('run.typed')} <Digits>{typed}</Digits>
-        </>
+        </span>
       ) : (
-        <Digits>{praised.note}</Digits>
+        <span className="run-said">
+          <Digits>{praised.note}</Digits>
+        </span>
       )}
+      <WaterEdge />
     </p>
   );
 }

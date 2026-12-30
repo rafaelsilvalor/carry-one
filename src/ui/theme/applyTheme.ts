@@ -31,6 +31,13 @@ export function applyTheme(theme: Theme, root: Root, tilt?: Tilt): void {
   }
   if (tilt === undefined) delete root.dataset.tilt;
   else root.dataset.tilt = tilt;
+  for (const place of ['top', 'middle', 'bottom'] as const) {
+    const color = theme.shape?.water?.[place];
+    if (color === undefined) root.style.removeProperty(`--water-${place}`);
+    else root.style.setProperty(`--water-${place}`, color);
+  }
+  if (tilt === undefined || theme.shape?.water === undefined) delete root.dataset.water;
+  else root.dataset.water = '';
 }
 
 const bandProperties: Record<string, (shape: Shape) => string> = {

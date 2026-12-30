@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import climbAddSub from '../scenarios/climb-add-sub.json';
 import { createRandom } from '../src/core/engine/random';
-import { endBonus, hitPoints, type Hit } from '../src/core/engine/scoring';
+import { endBonus, hasFullSpeed, hitPoints, type Hit } from '../src/core/engine/scoring';
 import type { ScenarioRules } from '../src/core/scenario/format';
 import { seeds } from './samples';
 import { load, withValue } from './scenarios';
@@ -16,6 +16,16 @@ describe('the points of a hit', () => {
     { points: 120, latencyMs: 5000, refMs: 11000, streak: 25, expected: 360 },
   ])('$points points in $latencyMs of $refMs ms, streak $streak: $expected', ({ expected, ...hit }) => {
     expect(hitPoints(scoring, hit)).toBe(expected);
+  });
+
+  it.each([
+    [0, true],
+    [50, true],
+    [50.4, true],
+    [51, false],
+    [100, false],
+  ])('at %d%% of the reference, is at full speed: %s', (latencyMs, expected) => {
+    expect(hasFullSpeed(scoring, { refMs: 100, latencyMs })).toBe(expected);
   });
 
   // With a reference of 100 ms, each millisecond of the line is worth one hundredth.

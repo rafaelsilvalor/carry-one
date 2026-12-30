@@ -13,8 +13,17 @@ The skills below are copied into `.agents/skills/` and `.claude/skills/`. Each f
 
 These skills guide coding agents. They are not part of the game that is built and published.
 
-The font below is part of the game that is built and published.
+The fonts below are part of the game that is built and published.
 
 | File | Author | License | Changes |
 | --- | --- | --- | --- |
 | `src/ui/fonts/big-shoulders-display-latin.woff2` | [The Big Shoulders Project Authors](https://github.com/xotypeco/big_shoulders), Copyright 2019 | [SIL OFL 1.1](src/ui/fonts/OFL.txt) | none; copied from the npm package `@fontsource-variable/big-shoulders-display` 6.0.0 |
+| `src/ui/fonts/archivo-condensed-latin.woff2`, `src/ui/fonts/archivo-latin.woff2` | [The Archivo Project Authors](https://github.com/Omnibus-Type/Archivo) | [SIL OFL 1.1](src/ui/fonts/OFL-archivo.txt) | from the npm package `@fontsource-variable/archivo` 6.0.1; the width was fixed at 75 and at 100, with part of the weights |
+| `src/ui/fonts/stix-two-text-constants.woff2` | [The STIX Fonts Project Authors](https://github.com/stipub/stixfonts) | [SIL OFL 1.1](src/ui/fonts/OFL-stix-two.txt) | from the npm package `@fontsource/stix-two-text` 6.0.1; only the letters of `src/ui/water/constants.ts`, joined in one file |
+
+The code below is part of the game that is built and published.
+
+| Package | Author | License | Changes |
+| --- | --- | --- | --- |
+| `react`, `react-dom`, `scheduler` | [Meta Platforms, Inc. and affiliates](https://github.com/facebook/react) | [MIT](https://github.com/facebook/react/blob/main/LICENSE) | none |
+| `zod` | [Colin McDonnell](https://github.com/colinhacks/zod), Copyright 2025 | [MIT](https://github.com/colinhacks/zod/blob/main/LICENSE) | none |

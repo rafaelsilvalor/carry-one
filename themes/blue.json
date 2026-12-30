@@ -1,0 +1,48 @@
+{
+  "id": "blue",
+  "name": { "pt-BR": "Azul", "en": "Blue" },
+  "colors": {
+    "bg": "#071a63",
+    "surface": "#0b37b8",
+    "line": "#7fa6ff",
+    "text": "#ffffff",
+    "muted": "#cfe9ff",
+    "ink": "#04103f",
+    "hit": "#7fe3ff",
+    "miss": "#ff9db0",
+    "rung": "#b5d4ff",
+    "streak": "#ffffff"
+  },
+  "typography": {
+    "text": { "family": ["Archivo", "system-ui", "sans-serif"], "weight": 500 },
+    "display": { "family": ["Archivo Condensed", "Big Shoulders Display", "system-ui", "sans-serif"], "weight": 850 }
+  },
+  "sounds": {
+    "hit": [
+      { "wave": "triangle", "frequency": 660, "durationMs": 60, "gain": 0.16 },
+      { "wave": "triangle", "frequency": 990, "durationMs": 90, "gain": 0.16 }
+    ],
+    "miss": [{ "wave": "sine", "frequency": 196, "durationMs": 180, "gain": 0.2 }],
+    "rung": [
+      { "wave": "square", "frequency": 523, "durationMs": 70, "gain": 0.08 },
+      { "wave": "square", "frequency": 659, "durationMs": 70, "gain": 0.08 },
+      { "wave": "square", "frequency": 784, "durationMs": 140, "gain": 0.08 }
+    ],
+    "record": [
+      { "wave": "square", "frequency": 523, "durationMs": 90, "gain": 0.08 },
+      { "wave": "square", "frequency": 659, "durationMs": 90, "gain": 0.08 },
+      { "wave": "square", "frequency": 784, "durationMs": 90, "gain": 0.08 },
+      { "wave": "square", "frequency": 1047, "durationMs": 240, "gain": 0.08 }
+    ]
+  },
+  "effectIntensity": 1,
+  "shape": {
+    "tilts": ["frame", "deg4", "deg10", "straight"],
+    "bands": {
+      "question": { "fill": "#ffffff", "text": "#071a63", "end": "#ff2d55" },
+      "answer": { "fill": "#0b37b8", "text": "#ffffff", "end": "#7fe3ff" }
+    },
+    "stripe": "#071a63",
+    "water": { "top": "#1f86f0", "middle": "#0f4fd6", "bottom": "#071a63", "tide": "#1f7df0", "crest": "#7fe3ff" }
+  }
+}

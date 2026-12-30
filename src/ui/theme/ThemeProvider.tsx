@@ -39,6 +39,7 @@ export function ThemeProvider({ themes, children }: Props) {
         saveTilt(next);
         setWantedTilt(next);
       },
+      water: tilt && theme?.shape?.water,
       look: theme && { theme: theme.id, ...(tilt && { tilt }) },
     }),
     [themes, theme, tilt],

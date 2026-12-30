@@ -1,6 +1,6 @@
 import { createContext, use } from 'react';
 import type { Look } from '../../storage/answerFormat';
-import type { Theme } from './format';
+import type { Theme, WaterColors } from './format';
 import type { Tilt } from './tilts';
 
 export interface ThemeChoice {
@@ -16,6 +16,8 @@ export interface ThemeChoice {
   tilt: Tilt | undefined;
   /** Saves the choice too. */
   setTilt(tilt: string): void;
+  /** Undefined when none is drawn, as with `tilts`. */
+  water: WaterColors | undefined;
   /** What a run that starts now keeps. Undefined only without any theme. */
   look: Look | undefined;
 }

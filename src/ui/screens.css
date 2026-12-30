@@ -254,6 +254,21 @@ html:has(.screen) {
   color: var(--front);
 }
 
+/* A line as tall as the other options, and only the box itself is small. */
+.start-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+
+.start-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  accent-color: var(--front);
+}
+
 /* The result */
 .result .screen-body {
   display: grid;

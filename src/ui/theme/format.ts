@@ -41,6 +41,16 @@ const band = z.strictObject({
   end: color,
 });
 
+/** Moving water behind everything. No text touches it: each one gets a plate of `bg` or a band. */
+const water = z.strictObject({
+  top: color,
+  middle: color,
+  bottom: color,
+  /** What rises in the stripe with the hits in a row, and the edge of its waves. */
+  tide: color,
+  crest: color,
+});
+
 const shape = z.strictObject({
   /** The ways to lean that the person can choose. The first is the one before any choice. */
   tilts: z
@@ -59,6 +69,7 @@ const shape = z.strictObject({
   }),
   /** The wide one on the right of the page, under everything. */
   stripe: color,
+  water: water.optional(),
 });
 
 const themeFormat = z.strictObject({
@@ -96,6 +107,7 @@ export type Note = z.infer<typeof note>;
 export type SoundName = keyof Theme['sounds'];
 export type ColorRole = keyof Theme['colors'];
 export type Shape = NonNullable<Theme['shape']>;
+export type WaterColors = NonNullable<Shape['water']>;
 
 export interface ThemeError extends Omit<FormatError, 'reason'> {
   /** The name of the file, without `.json`. */
@@ -156,5 +168,7 @@ function contrastErrors({ id, colors, shape }: Theme): ThemeError[] {
     ...check('shape.bands.question.text', question.text, 'shape.bands.question.fill', question.fill, 4.5),
     ...check('shape.bands.answer.text', answer.text, 'shape.bands.answer.fill', answer.fill, 4.5),
     ...overStripe.flatMap((front) => check(`colors.${front}`, colors[front], 'shape.stripe', shape.stripe, 4.5)),
+    // The plate of a very fast hit (water.css).
+    ...(shape.water === undefined ? [] : check('colors.ink', colors.ink, 'shape.bands.question.end', question.end, 4.5)),
   ];
 }

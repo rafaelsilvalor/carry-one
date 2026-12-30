@@ -26,7 +26,11 @@ export const holdMs: Record<Moment, number> = { hit: 500, miss: 2200, rung: 1400
 export const skipAfterMs = 400;
 
 /** What the screen needs from a run of any kind, as the engine gives it. */
-export type AnyRun = { answers: readonly (Answered & { question: Question })[] } & (
+export type AnyRun = {
+  answers: readonly (Answered & { question: Question })[];
+  /** Hits in a row up to now. A test has none. */
+  streak?: number;
+} & (
   | { state: 'playing'; question: Question }
   | { state: 'ended' }
 );

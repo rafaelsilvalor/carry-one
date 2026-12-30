@@ -22,6 +22,11 @@ export function hitPoints(scoring: Scoring, hit: Hit): number {
   return divideRounded(product, 100 * 100);
 }
 
+/** Whether the hit was fast enough for the highest speed. */
+export function hasFullSpeed({ speed }: Pick<Scoring, 'speed'>, { refMs, latencyMs }: Pick<Hit, 'refMs' | 'latencyMs'>): boolean {
+  return Math.round(latencyMs) * 100 <= refMs * hundredths(speed.fullAt);
+}
+
 export interface RunTotal {
   /** The sum of the points of every hit. */
   points: number;
@@ -46,7 +51,8 @@ export function endBonus({ accuracy }: Scoring, { points, hits, mistakes }: RunT
 }
 
 /** `max` until `fullAt` of the reference time, then a straight line down to `min` at the reference time. */
-function speedHundredths(speed: Scoring['speed'], { refMs, latencyMs }: Hit): number {
+function speedHundredths(speed: Scoring['speed'], hit: Hit): number {
+  const { refMs, latencyMs } = hit;
   const min = hundredths(speed.min);
   const max = hundredths(speed.max);
   const fullAt = hundredths(speed.fullAt);
@@ -54,7 +60,7 @@ function speedHundredths(speed: Scoring['speed'], { refMs, latencyMs }: Hit): nu
   const fullUntil = refMs * fullAt;
   const reference = refMs * 100;
   const latency = Math.round(latencyMs) * 100;
-  if (latency <= fullUntil) return max;
+  if (hasFullSpeed({ speed }, hit)) return max;
   if (latency >= reference) return min;
   return min + divideRounded((max - min) * (reference - latency), reference - fullUntil);
 }

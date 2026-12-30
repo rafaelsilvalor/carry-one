@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import type { Climb, EndedClimb } from '../../core/engine/climb';
+import { rungAt } from '../../core/engine/rungList';
+import { hasFullSpeed } from '../../core/engine/scoring';
 import type { ClimbScenario } from '../../core/scenario/loadScenario';
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { Digits } from './Digits';
@@ -66,5 +68,7 @@ function praise({ text }: I18n, { run, given, moment }: Feedback): Praise {
     ...(moment === 'rung' ? [text('run.rungUp', { rung: run.rung })] : []),
     ...(isPartyStreak(run) ? [text('run.inARow', { streak: run.streak })] : []),
   ];
-  return { note: text('run.gain', { points }), said: [text('run.saidHit', { points }), ...headlines].join('. '), headlines };
+  const { refMs } = rungAt(run.scenario, given.rung);
+  const isGreat = hasFullSpeed(run.scenario.scoring, { refMs, latencyMs: given.attempt.latencyMs });
+  return { note: text('run.gain', { points }), isGreat, said: [text('run.saidHit', { points }), ...headlines].join('. '), headlines };
 }

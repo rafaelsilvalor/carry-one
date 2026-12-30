@@ -5,6 +5,7 @@ const SOUND_KEY = 'carry-one.sound';
 const CHOICE_KEY = 'carry-one.climb';
 const THEME_KEY = 'carry-one.theme';
 const TILT_KEY = 'carry-one.tilt';
+const MOTION_KEY = 'carry-one.motion';
 /** index.html reads it by this name, before any module of the game. */
 const PAGE_KEY = 'carry-one.page';
 
@@ -51,6 +52,15 @@ export function readTilt(): string | null {
 
 export function saveTilt(tilt: string): void {
   save(TILT_KEY, tilt);
+}
+
+/** As `src/ui/water/motion.ts` writes it. */
+export function readMotion(): string | null {
+  return read(MOTION_KEY);
+}
+
+export function saveMotion(motion: string): void {
+  save(MOTION_KEY, motion);
 }
 
 /** How the empty page looks while the game loads on the next visit, so another theme never shows first. */

@@ -11,6 +11,7 @@ import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { useSpeaking } from '../useSpeaking';
+import { Water, WaterEdge } from '../water/Water';
 import { DamagedEntries } from './DamagedEntries';
 import { keepOffer, type TrainingKept } from './keepTraining';
 import './training.css';
@@ -71,6 +72,8 @@ export function TrainingEnd({ run, keeping, onAgain, onStart }: Props) {
 
   return (
     <main className="screen training-end" onClickCapture={ignoreEarlyPress}>
+      <Water hasCredits />
+      <WaterEdge />
       <div className="screen-body">
         <section className="training-now">
           {summary === null ? (
