@@ -62,7 +62,7 @@ test('has the names in the language of the game', async ({ page }) => {
   const game = new Game(page);
   await game.open(lightThemeAddress);
   await page.getByLabel('Language').selectOption('pt-BR');
-  await expect(page.getByLabel('Tema').locator('option')).toHaveText(['Mistura', 'Azul', 'Papel', 'Faixas']);
+  await expect(page.getByLabel('Tema').locator('option')).toHaveText(['Azul', 'Mistura', 'Papel', 'Faixas']);
 });
 
 test('opens with Mix when the saved theme is no longer in the game', async ({ page }) => {
