@@ -1,5 +1,6 @@
 import { expect } from './fixtures';
 import type { Game } from './game';
+import { scenario } from './trainingGame';
 
 /** Goes through every screen and calls `inspect` with each one standing still. Needs the clock held. */
 export async function visitScreens(game: Game, inspect: (screen: string) => Promise<void>): Promise<void> {
@@ -95,4 +96,24 @@ export async function visitScreens(game: Game, inspect: (screen: string) => Prom
   await inspect('progress in a table');
   await game.button('evolution.records').click();
   await inspect('records');
+}
+
+/** Every view of the Progress, one after the other. Needs a history like `threeMonths`. */
+export async function visitEvolution(game: Game, inspect: (name: string) => Promise<void>): Promise<void> {
+  const { page, texts } = game;
+  await inspect('levels');
+  await page.getByRole('radio', { name: /^4\. / }).check();
+  await inspect('level with a chart');
+  await page.locator('.evolution-week').last().hover();
+  await expect(page.locator('.evolution-tip').last()).toBeVisible();
+  await game.button('evolution.view.accuracy').click();
+  await inspect('accuracy');
+  await game.button('evolution.view.table').click();
+  await inspect('table');
+  await page.getByRole('radio', { name: new RegExp(`^${scenario.track.length}\\. `) }).check();
+  await inspect('level without answers');
+  await page.getByRole('button', { name: texts.text('evolution.records'), exact: true }).click();
+  await inspect('records');
+  await page.locator('.evolution-run').last().click();
+  await inspect('records without a run');
 }

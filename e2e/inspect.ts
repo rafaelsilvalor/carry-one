@@ -207,7 +207,8 @@ export async function textsOverWater(page: Page): Promise<string[]> {
 
 /**
  * As when the fonts of the theme come too late, on a device with letters as narrow as Calibri or as wide as
- * Verdana. With the letters of this machine, a test would only fail on another one.
+ * Verdana. The display texts keep their width, by `font-size-adjust`. With the letters of this machine, a test
+ * would only fail on another one.
  */
 export async function useLetters(page: Page, width: 'narrow' | 'wide'): Promise<void> {
   const font = readFileSync('src/ui/fonts/archivo-latin.woff2').toString('base64');

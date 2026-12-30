@@ -2,8 +2,9 @@ import scenario from '../scenarios/climb-add-sub.json' with { type: 'json' };
 import { expect, test } from './fixtures';
 import { Game } from './game';
 import { brokenTexts } from './inspect';
-import { visitScreens } from './screens';
+import { visitEvolution, visitScreens } from './screens';
 import { english, longTexts, portuguese } from './texts';
+import { threeMonths } from './threeMonths';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -26,6 +27,14 @@ for (const chosenTheme of ['mix', 'blue']) {
           await visitScreens(game, async (screen) => {
             expect.soft(await brokenTexts(page), screen).toEqual([]);
           });
+        });
+
+        test('shows every view of the Progress whole with texts 40% longer', async ({ page }) => {
+          const game = new Game(page, longTexts);
+          await game.openWithHeldClock('?pseudo');
+          await game.import(threeMonths().file);
+          await game.openEvolution();
+          await visitEvolution(game, async (view) => expect.soft(await brokenTexts(page), view).toEqual([]));
         });
 
         test('shows the credits whole with texts 40% longer, also with letters twice as large', async ({ page }) => {

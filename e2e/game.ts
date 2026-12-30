@@ -42,7 +42,7 @@ export class Game {
   }
 
   /** For another way to play a page whose clock is already held. */
-  withHeldClock(): this {
+  assumeHeldClock(): this {
     this.isClockHeld = true;
     return this;
   }

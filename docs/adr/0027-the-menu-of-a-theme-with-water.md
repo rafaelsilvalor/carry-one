@@ -14,4 +14,6 @@ O menu azul que Rafael aprovou tem as escolhas em um painel e, ao lado, uma cena
 
 **Primeiro tema:** sem escolha guardada, o jogo abre no Azul em telas a partir de 800 × 600 e na Mistura nas menores. Isso se decide ao abrir, e mudar o tamanho da janela não troca o tema.
 
+**Letras a tempo:** uma fonte do jogo só aparece se chegar antes da primeira tela (`font-display: optional`), para a conta nunca mudar de lugar. Por isso `index.html` pede logo as do tema que vai abrir: o escolhido ou, sem escolha, o do tamanho da tela. Um tema novo com fonte do jogo precisa da linha dele ali, com `data-theme`. O custo: quem usa a Mistura no computador também pede as duas do Azul na primeira visita, uns 73 KB, que a cópia sem internet baixaria de qualquer jeito.
+
 **Quando rever:** se a lista passar de seis linhas e não couber em 600 px de altura.

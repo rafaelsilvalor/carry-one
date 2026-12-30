@@ -52,7 +52,7 @@ test('plays the two minutes to the end, and finds the record after a reload', as
   await game.play();
   let [hits, answers] = [0, 0];
   // As a person does: some seconds for each question, and one mistake.
-  while ((await game.question()) !== '' && (await game.left()) > 8) {
+  for (await game.question(); (await game.left()) > 8; await game.question()) {
     await game.skip(4000);
     const kind = answers === 5 ? 'wrong' : 'right';
     await game.answer(kind);

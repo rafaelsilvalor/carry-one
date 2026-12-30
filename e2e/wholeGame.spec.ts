@@ -47,13 +47,18 @@ async function playEveryRun(page: Page): Promise<Played> {
   const sprint = (await game.sum()).total;
 
   await game.goToStart();
-  const training = new TrainingGame(page).withHeldClock();
+  const training = new TrainingGame(page).assumeHeldClock();
   await training.goToTraining();
   await training.train('training.withoutTest');
   const level = page.locator('.run-level .sr-only');
   await answer(training, 'wrong');
   await training.goOn();
-  while ((await training.question()) !== '' && (await level.textContent()) !== text('training.level', { level: 2 })) await answer(training, 'right');
+  await training.question();
+  for (let i = 0; i < 40 && (await level.textContent()) !== text('training.level', { level: 2 }); i++) {
+    await answer(training, 'right');
+    await training.question();
+  }
+  await expect(level).toHaveText(text('training.level', { level: 2 }));
   await training.leave();
   await training.press('result.toStart');
   await training.isReady();
@@ -82,7 +87,7 @@ test.describe('in Blue', () => {
 
   test('shows in the Progress the numbers of a Climb, a Sprint and a Training', async ({ page }) => {
     const { climb, sprint, sums } = await playEveryRun(page);
-    const game = new TrainingGame(page).withHeldClock();
+    const game = new TrainingGame(page).assumeHeldClock();
     await game.openEvolution();
     const shown = await readEvolution(page);
     expect(shown.current.join(' ')).toContain(text('evolution.masteredOf', { levels: scenario.track.length }));
@@ -91,6 +96,8 @@ test.describe('in Blue', () => {
     expect(shown.first.join(' ')).toContain(text('evolution.mastered'));
     const percent = text('result.percent', { percent: Math.floor((100 * sums.hits) / sums.answers) });
     expect(shown.first).toEqual(expect.arrayContaining([text('evolution.thisWeek'), percent, number(sums.answers)]));
+    // The time of the three runs together, which is short because nobody waits here.
+    expect(shown.first).toEqual(expect.arrayContaining([expect.stringMatching(/^0\.\d s$/)]));
     expect(shown.climb).toEqual([`${number(climb)} ${text('evolution.isRecord')}`]);
     expect(shown.sprint).toEqual([`${number(sprint)} ${text('evolution.isRecord')}`]);
     expect(shown.records).toEqual(expect.arrayContaining([number(climb), number(sprint)]));
@@ -99,7 +106,7 @@ test.describe('in Blue', () => {
 
 test('takes the three runs to another device in one file, with the same Progress there', async ({ page, otherDevice }) => {
   const { climb, sprint } = await playEveryRun(page);
-  const game = new SprintGame(page).withHeldClock();
+  const game = new SprintGame(page).assumeHeldClock();
   const download = page.waitForEvent('download');
   await game.export();
   const file = await (await download).path();
@@ -117,7 +124,7 @@ test('takes the three runs to another device in one file, with the same Progress
   expect(await readEvolution(otherDevice)).toEqual(await readEvolution(page));
 
   // The Training goes on from where it was.
-  const training = new TrainingGame(otherDevice).withHeldClock();
+  const training = new TrainingGame(otherDevice).assumeHeldClock();
   await training.reload();
   await training.goToTraining();
   await expect(training.heading).toContainText(text('training.youAreAt', { level: 2 }));

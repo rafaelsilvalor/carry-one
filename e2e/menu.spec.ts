@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import addSub from '../scenarios/climb-add-sub.json' with { type: 'json' };
+import blue from '../themes/blue.json' with { type: 'json' };
+import mix from '../themes/mix.json' with { type: 'json' };
 import { tilts } from '../src/ui/theme/tilts';
 import { expect, test } from './fixtures';
 import { Game } from './game';
@@ -32,13 +35,18 @@ test.describe('on the first visit', () => {
   });
 });
 
+/** The fonts that come with the game, by the name that a theme uses. */
+const fontFiles = new Map(
+  [...readFileSync('src/ui/fonts/fonts.css', 'utf8').matchAll(/font-family: '(.+)';\s+src: url\('\.\/(.+)\.woff2'\)/g)].map(([, name = '', file = '']) => [name, file]),
+);
+
 // They only show if they come before the first screen, so the page asks for them before the game does.
-for (const { chosen, width, fonts } of [
-  { chosen: null, width: 1280, fonts: ['archivo-condensed-latin', 'archivo-latin'] },
-  { chosen: null, width: 375, fonts: ['big-shoulders-display-latin'] },
-  { chosen: 'blue', width: 375, fonts: ['archivo-condensed-latin', 'archivo-latin'] },
-  { chosen: 'mix', width: 1280, fonts: ['big-shoulders-display-latin'] },
-  { chosen: 'gone', width: 1280, fonts: ['archivo-condensed-latin', 'archivo-latin'] },
+for (const { chosen, width, opens } of [
+  { chosen: null, width: 1280, opens: blue },
+  { chosen: null, width: 375, opens: mix },
+  { chosen: 'blue', width: 375, opens: blue },
+  { chosen: 'mix', width: 1280, opens: mix },
+  { chosen: 'gone', width: 1280, opens: blue },
 ]) {
   test.describe(`with ${chosen ?? 'no theme'} chosen, ${width} wide`, () => {
     test.use({ chosenTheme: chosen, viewport: { width, height: 800 } });
@@ -48,7 +56,10 @@ for (const { chosen, width, fonts } of [
       const asked = await page.locator('link[rel="preload"][as="font"]').evaluateAll((links) =>
         (links as HTMLLinkElement[]).filter(({ media }) => matchMedia(media).matches).map(({ href }) => /([a-z-]+)-[^/]*$/.exec(href)?.[1]),
       );
-      expect(asked).toEqual(fonts);
+      const { display, text } = opens.typography;
+      const files = [display, text].flatMap(({ family }) => fontFiles.get(family[0] ?? '') ?? []);
+      expect(files).not.toEqual([]);
+      expect(asked).toEqual(files);
     });
   });
 }

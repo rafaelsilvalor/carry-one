@@ -3,6 +3,7 @@ import { tilts } from '../src/ui/theme/tilts';
 import { expect, test } from './fixtures';
 import { Game } from './game';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { visitEvolution } from './screens';
 import { english, portuguese } from './texts';
 import { threeMonths } from './threeMonths';
 import { runAt, scenario, TrainingGame } from './trainingGame';
@@ -17,26 +18,6 @@ async function start(page: Page, texts = english, address = '', withHistory = tr
   await game.openWithHeldClock(address);
   if (withHistory) await game.import(threeMonths().file);
   return game;
-}
-
-/** Every view of the screen, one after the other. */
-async function visit(game: Game, inspect: (name: string) => Promise<void>): Promise<void> {
-  const { page, texts } = game;
-  await inspect('levels');
-  await page.getByRole('radio', { name: /^4\. / }).check();
-  await inspect('level with a chart');
-  await page.locator('.evolution-week').last().hover();
-  await expect(page.locator('.evolution-tip').last()).toBeVisible();
-  await game.button('evolution.view.accuracy').click();
-  await inspect('accuracy');
-  await game.button('evolution.view.table').click();
-  await inspect('table');
-  await page.getByRole('radio', { name: new RegExp(`^${scenario.track.length}\\. `) }).check();
-  await inspect('level without answers');
-  await page.getByRole('button', { name: texts.text('evolution.records'), exact: true }).click();
-  await inspect('records');
-  await page.locator('.evolution-run').last().click();
-  await inspect('records without a run');
 }
 
 test('says the same level as the Training', async ({ page }) => {
@@ -151,7 +132,7 @@ test.describe('in Blue', () => {
           await page.addInitScript((id) => localStorage.setItem('carry-one.tilt', id), tilt);
           const game = await start(page, portuguese);
           await game.openEvolution();
-          await visit(game, async (name) => {
+          await visitEvolution(game, async (name) => {
             expect.soft(await brokenTexts(page), name).toEqual([]);
             expect.soft(await textsOverWater(page), name).toEqual([]);
           });
@@ -169,7 +150,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }
       const game = await start(page, portuguese);
       await freeAxeFromHeldClock(page);
       await game.openEvolution();
-      await visit(game, async (name) => {
+      await visitEvolution(game, async (name) => {
         expect.soft(await brokenTexts(page), name).toEqual([]);
         expect.soft((await seriousProblems(page)).problems, name).toEqual([]);
       });
@@ -184,7 +165,7 @@ test.describe('in Blue, for axe', () => {
     const game = await start(page);
     await freeAxeFromHeldClock(page);
     await game.openEvolution();
-    await visit(game, async (name) => expect.soft((await seriousProblems(page)).problems, name).toEqual([]));
+    await visitEvolution(game, async (name) => expect.soft((await seriousProblems(page)).problems, name).toEqual([]));
   });
 });
 

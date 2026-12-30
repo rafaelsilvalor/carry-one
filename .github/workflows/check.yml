@@ -19,12 +19,16 @@ jobs:
       - run: npm ci
       - run: npm run check
   e2e:
-    # Every test runs, on four machines at once: one alone gets too close to the limit.
+    # Every test runs, on five machines at once: one alone gets too close to the limit.
     strategy:
       fail-fast: false
       matrix:
-        project: [published, dev]
-        part: [1, 2]
+        include:
+          - { project: published, part: 1/2 }
+          - { project: published, part: 2/2 }
+          - { project: dev, part: 1/3 }
+          - { project: dev, part: 2/3 }
+          - { project: dev, part: 3/3 }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,9 +41,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run e2e -- --project=${{ matrix.project }} --shard=${{ matrix.part }}/2
+      - run: npm run e2e -- --project=${{ matrix.project }} --shard=${{ matrix.part }}
       # The game that was just played is the one published, once the other parts pass too.
-      - if: matrix.project == 'published' && matrix.part == 1 && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - if: matrix.project == 'published' && matrix.part == '1/2' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
