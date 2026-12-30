@@ -211,7 +211,7 @@ export function RunScreen<Run extends AnyRun>({
     const focused = event.target instanceof HTMLButtonElement ? event.target : null;
     if (event.key === 'Escape') askToLeave();
     else if (toolEvent !== undefined) dispatch(toolEvent);
-    else if (event.key === 'Backspace') dispatch({ type: 'erase', isRepeat: event.repeat });
+    else if (event.key === 'Backspace') dispatch({ type: 'erase', bringsBack: tool !== undefined && !event.repeat });
     else if (isDigit) {
       // Whoever types on the keyboard will press Enter to answer, not to press a focused button.
       focused?.blur();
@@ -231,13 +231,13 @@ export function RunScreen<Run extends AnyRun>({
     const at = performance.now();
     // The keys come where the help was, so this is the second tap of a double one.
     if (at - helpedUntil.current < ignorePressMs) return;
-    if (key === 'erase') dispatch({ type: 'erase' });
+    if (key === 'erase') dispatch({ type: 'erase', bringsBack: tool !== undefined });
     else if (key === 'confirm') dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'on_screen_keypad' });
     else {
       startClock(at);
       dispatch({ type: 'digit', digit: key, at });
     }
-  }, [readElapsed, startClock]);
+  }, [readElapsed, startClock, tool]);
 
   const onDrop = useCallback((id: number) => dispatch({ type: 'drop', id }), []);
 
@@ -310,7 +310,7 @@ export function RunScreen<Run extends AnyRun>({
       </p>
       {/* Apart from the question, which would be said again with each digit. */}
       <p className="sr-only" aria-live="polite">
-        {view.phase === 'question' ? view.typed || saidKept(i18n, view.keeping) : ''}
+        {view.phase === 'question' ? view.typed || (tool === undefined ? '' : saidKept(i18n, view.keeping)) : ''}
       </p>
     </main>
   );

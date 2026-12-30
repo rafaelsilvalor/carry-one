@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { Game } from './game';
-import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems, textsOverWater } from './inspect';
 import { english, portuguese } from './texts';
 import { runAt, storedTraining, TrainingGame } from './trainingGame';
 
@@ -86,6 +86,32 @@ test('keeps with Space, takes off, clears and brings back, and only Enter answer
   await game.question();
   await game.leave();
   await expect(game.end).toContainText(text('training.kept', { count: 1 }));
+});
+
+test('leaves the other numbers in place, so a double click takes only one off', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  await game.train();
+  await untilLevel(game, 2);
+  await keep(page, 70, 15);
+  const place = await kept(page).last().boundingBox();
+  await kept(page).first().dblclick();
+  await expect(kept(page)).toHaveText(['15']);
+  expect(await kept(page).boundingBox()).toEqual(place);
+});
+
+test('hides the numbers with the row in a small window, and never brings back one that is not seen', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  await game.train();
+  await untilLevel(game, 2);
+  await keep(page, 70);
+  await page.setViewportSize({ width: 700, height: 800 });
+  await expect(row(page)).toHaveCount(0);
+  await page.keyboard.press('Backspace');
+  await expect(typed(page)).toHaveText('');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(kept(page)).toHaveText(['70']);
 });
 
 test('does not say that a kept number is the answer, and a wrong Enter is a mistake', async ({ page }) => {
@@ -195,6 +221,8 @@ for (const tilt of ['frame', 'deg4', 'deg10', 'straight', null]) {
           if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${tilt}-${viewport.width}-${step}.png` });
           const hasBands = tilt !== null && viewport.height >= 600;
           expect.soft(await (hasBands ? bandProblems(page) : brokenTexts(page)), step).toEqual([]);
+          // The box around a turned text is larger than its plate.
+          if (tilt === 'frame' || tilt === 'straight') expect.soft(await textsOverWater(page), step).toEqual([]);
           expect.soft((await seriousProblems(page)).problems, step).toEqual([]);
         };
         await isWhole('empty');

@@ -51,13 +51,13 @@ describe('typing', () => {
   });
 
   it('erases the last digit, and nothing when there is none', () => {
-    expect(typedIn(after(opened(), digit('1'), digit('2'), { type: 'erase' }))).toBe('1');
-    expect(typedIn(after(opened(), { type: 'erase' }))).toBe('');
+    expect(typedIn(after(opened(), digit('1'), digit('2'), { type: 'erase', bringsBack: false }))).toBe('1');
+    expect(typedIn(after(opened(), { type: 'erase', bringsBack: false }))).toBe('');
   });
 
   it('keeps the run and its question, so only the answer is drawn again', () => {
     const view = opened();
-    expect(after(view, shown(), digit('1'), { type: 'erase' }).run).toBe(view.run);
+    expect(after(view, shown(), digit('1'), { type: 'erase', bringsBack: false }).run).toBe(view.run);
   });
 
   it('ignores a confirmation without digits', () => {
@@ -68,7 +68,7 @@ describe('typing', () => {
 
 describe('time', () => {
   it('goes from the question on screen to the confirmation, and to the first digit', () => {
-    const view = after(opened(), shown(1000), digit('9', 1400), { type: 'erase' }, digit('8', 2000), confirm(3250.5));
+    const view = after(opened(), shown(1000), digit('9', 1400), { type: 'erase', bringsBack: false }, digit('8', 2000), confirm(3250.5));
     expect(lastAttempt(view)).toMatchObject({ latencyMs: 2250.5, firstKeyMs: 400 });
   });
 
@@ -109,7 +109,7 @@ describe('feedback', () => {
 
   it('ignores digits and erasing, which cannot be for a question not seen yet', () => {
     const view = give(opened(), false);
-    expect(after(view, digit('5', 99_000), { type: 'erase' })).toBe(view);
+    expect(after(view, digit('5', 99_000), { type: 'erase', bringsBack: false })).toBe(view);
     expect(typedIn(after(view, digit('5'), { type: 'feedbackOver', elapsedMs: 0 }))).toBe('');
   });
 

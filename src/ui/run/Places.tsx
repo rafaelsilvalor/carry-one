@@ -16,24 +16,31 @@ interface Props {
 export const Places = memo(function Places({ slots, keeping, isAsking, onDrop }: Props) {
   const { text } = useI18n();
   const numbers = shownNumbers(keeping);
+  const firstFree = Array.from({ length: slots }, (_, place) => place).find((place) => numbers.every((kept) => kept.place !== place));
   return (
     <div className="run-places" role={slots === 0 ? undefined : 'group'} aria-label={slots === 0 ? undefined : text('run.kept')}>
-      {numbers.map(({ id, value }) => (
-        // The id goes away with the number, or the focus would pass to the next one, and Enter would take it off too.
-        <button key={id} type="button" disabled={!isAsking} aria-label={`${text('run.drop')} ${value}`} onClick={() => onDrop(id)}>
-          {[...String(value)].map((digit, i) => (
-            <i key={i}>{digit}</i>
-          ))}
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
-      ))}
-      {Array.from({ length: slots - numbers.length }, (_, i) => (
-        <span key={i} className="run-place">
-          {i === 0 && isAsking ? text('run.keepHint') : null}
-        </span>
-      ))}
+      {Array.from({ length: slots }, (_, place) => {
+        const number = numbers.find((kept) => kept.place === place);
+        if (number === undefined) {
+          return (
+            <span key={`free-${place}`} className="run-place">
+              {place === firstFree && isAsking ? text('run.keepHint') : null}
+            </span>
+          );
+        }
+        const { id, value } = number;
+        return (
+          // The button leaves with its number, or it would keep the focus, and Enter would press it instead of answering.
+          <button key={id} type="button" disabled={!isAsking} aria-label={`${text('run.drop')} ${value}`} onClick={() => onDrop(id)}>
+            {[...String(value)].map((digit, i) => (
+              <i key={i}>{digit}</i>
+            ))}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        );
+      })}
     </div>
   );
 });

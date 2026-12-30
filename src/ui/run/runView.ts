@@ -81,8 +81,8 @@ export type Feedback<Run extends AnyRun = Climb> = RunView<Run> & { phase: 'feed
 export type RunEvent =
   | { type: 'shown'; at: number }
   | { type: 'digit'; digit: string; at: number }
-  /** With nothing typed, it brings the last kept number back. A key held down never does. */
-  | { type: 'erase'; isRepeat?: boolean }
+  /** `bringsBack` says that, with nothing typed, the last kept number returns to the field. */
+  | { type: 'erase'; bringsBack: boolean }
   | { type: 'keep' }
   /** Takes one kept number off, or the last one without an `id`. */
   | { type: 'drop'; id?: number }
@@ -145,7 +145,7 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
         firstKeyAt: view.firstKeyAt ?? event.at,
       };
     case 'erase':
-      return view.typed === '' && !event.isRepeat ? bringBack(view) : withKeeping(view, view.keeping, view.typed.slice(0, -1));
+      return view.typed === '' && event.bringsBack ? bringBack(view) : withKeeping(view, view.keeping, view.typed.slice(0, -1));
     case 'keep': {
       const keeping = keepNumber(view.keeping, view.typed, view.kind.tool, view.run.question);
       return keeping === view.keeping ? view : withKeeping(view, keeping, '');

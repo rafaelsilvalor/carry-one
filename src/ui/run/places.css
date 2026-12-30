@@ -42,6 +42,10 @@
   line-height: 1;
 }
 
+.run .run-places button:enabled:hover {
+  background: var(--color-text);
+}
+
 .run .run-places button:disabled {
   opacity: 1;
 }
@@ -71,7 +75,11 @@
   white-space: normal;
 }
 
-/* Only a place, with nothing to say yet. */
+/* A text never touches the water: docs/adr/0026. */
+.run-place:not(:empty) {
+  background: var(--color-bg);
+}
+
 .run-place:empty {
   opacity: 0.5;
 }

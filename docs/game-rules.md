@@ -82,13 +82,18 @@ No Treino, em um computador, dá para resolver a conta em etapas: a pessoa digit
 
 - **Espaço só guarda.** Ele não responde e não diz se o número está certo, nem quando é a resposta. **Enter** dá a resposta final, e o erro conta como erro.
 - **Lugares:** um para cada casa do maior número da conta, dois em 47 + 38 e três em 356 + 278. Uma conta só com números de um algarismo não tem lugares. Com os lugares cheios, Espaço não faz nada, e o número continua no campo.
-- **Tirar:** Delete tira o último, L limpa todos e clicar em um número tira só ele. Com o campo vazio, Apagar traz o último de volta para corrigir, mas não enquanto a tecla fica apertada.
+- **Tirar:** Delete tira o último, L limpa todos e clicar em um número tira só ele, sem mover os outros. Com o campo vazio, Apagar traz o último de volta para corrigir, mas não enquanto a tecla fica apertada.
 - **No teclado numérico:** `+` guarda, `−` tira o último e `*` limpa todos.
 - **O que fica no histórico:** todos os números guardados na conta, na ordem, inclusive os que saíram da tela.
 - **Maestria:** só a resposta direta conta. Uma conta com número guardado, mesmo que ele tenha saído da tela, fica fora das últimas 20, certa ou errada, e por isso não sobe nem desce a pessoa.
-- **Revisão:** o erro entra na fila como qualquer outro, e só acerto direto passa uma revisão. Um acerto com número guardado deixa a revisão como estava e dá a vez às outras vencidas. Na volta dentro do mesmo Treino, ele basta para o tipo errado parar de voltar.
+- **Revisão:** o erro entra na fila como qualquer outro, e só acerto direto passa uma revisão.
 - **Pontos e sequência** são os mesmos da resposta direta.
 - Escalada, Sprint e teste inicial não têm números guardados. No celular, o Treino também não.
+
+Dois casos que a aprovação não cobria, e que esperam a opinião de Rafael:
+
+- Um acerto com número guardado deixa a revisão vencida como estava, e no mesmo Treino ela dá a vez às outras vencidas.
+- Um tipo errado que volta no mesmo Treino para de voltar com um acerto, mesmo com número guardado. A revisão do dia seguinte continua marcada.
 
 ## Atalhos no erro
 

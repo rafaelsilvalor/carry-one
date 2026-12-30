@@ -53,9 +53,9 @@ function levelFor(part: MixPart, { rules, seed, today, progress, answers }: Ques
       // A mistake of the Climb can be in a level that this track does not have.
       const due = dueReviews(progress.reviews, today, rules.reviews).filter((tag) => rules.track.some(({ skill }) => skill === tag));
       // A hit with kept numbers does not pass a review, so its level lets the others go first.
-      const timesHelped = (tag: SkillTag) =>
+      const hitsWithKept = (tag: SkillTag) =>
         answers.filter(({ part, attempt }) => part === 'recentMistakes' && attempt.skillTag === tag && attempt.isCorrect && !isDirect(attempt)).length;
-      due.sort((a, b) => timesHelped(a) - timesHelped(b));
+      due.sort((a, b) => hitsWithKept(a) - hitsWithKept(b));
       return waitingToReturn(answers)[0] ?? due[0] ?? null;
     }
     case 'warmUp': {

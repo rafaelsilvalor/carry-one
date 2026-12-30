@@ -13,7 +13,7 @@
 **Escolha:** a opção 3. Juntar é somar runs, como no ADR 0011, e por isso a ordem das importações não importa. Importar de novo, ou importar um arquivo antigo do mesmo aparelho, não muda nada. O teste inicial e cada oferta aceita também são guardados. As runs entram na ordem em que acabaram:
 
 - **Nível:** segue a pessoa, para cima e para baixo. Uma run que começou atrás do nível conhecido veio de um aparelho desatualizado, e só pode levar para a frente. O teste inicial também.
-- **Contagem:** as respostas dos dois aparelhos no mesmo nível se somam, e valem as últimas 20.
+- **Contagem:** as respostas dos dois aparelhos no mesmo nível se somam, e valem as últimas 20. Só contam as diretas (docs/adr/0034).
 - **Dominados:** os de todos os aparelhos. Um nível só deixa de ser dominado se uma run que o conhecia como dominado mediu isso. Um aparelho desatualizado, que nunca soube, não tira o que a pessoa ganhou em outro.
 - **Tempo-alvo:** o menor, porque as regras só diminuem esse tempo.
 - **Revisão:** refeita com as respostas de todas as runs, inclusive da Escalada e de antes desta mudança. Passar a mesma revisão nos dois aparelhos conta uma vez.

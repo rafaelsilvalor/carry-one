@@ -13,7 +13,7 @@ const type = (digits: number | string): RunEvent[] => [...String(digits)].map((d
 const keep: RunEvent = { type: 'keep' };
 const drop: RunEvent = { type: 'drop' };
 const clear: RunEvent = { type: 'clear' };
-const erase: RunEvent = { type: 'erase' };
+const erase: RunEvent = { type: 'erase', bringsBack: true };
 const confirm: RunEvent = { type: 'confirm', at: 3000, elapsedMs: 3000, source: 'physical_keyboard' };
 const after = (view: RunView<Training>, ...events: RunEvent[]) => events.reduce(updateView, view);
 const keeping = (...numbers: number[]) => numbers.flatMap((number) => [...type(number), keep]);
@@ -77,6 +77,16 @@ describe('to take off', () => {
     expect(seen(after(without, { type: 'drop', id: 2 }))).toEqual({ shown: [120], typed: '6' });
   });
 
+  it('leaves the others where they are, and the free place is the next to be taken', () => {
+    const placesIn = (now: RunView<Training>) => (now.phase === 'ended' ? [] : shownNumbers(now.keeping).map(({ value, place }) => [value, place]));
+    const without = after(view, { type: 'drop', id: 0 });
+    expect(placesIn(without)).toEqual([[120, 1], [14, 2]]);
+    const again = after(without, keep);
+    expect(placesIn(again)).toEqual([[120, 1], [14, 2], [6, 0]]);
+    // The last one is the last kept, wherever it is.
+    expect(placesIn(after(again, drop))).toEqual([[120, 1], [14, 2]]);
+  });
+
   it('changes nothing when there is nothing', () => {
     const empty = opened();
     for (const event of [drop, clear, erase]) expect(after(empty, event)).toBe(empty);
@@ -95,9 +105,9 @@ describe('to erase', () => {
     expect(seen(after(view, erase, erase, erase, ...type(3)))).toEqual({ shown: [70], typed: '13' });
   });
 
-  it('does not eat the numbers while the key is held down', () => {
+  it('leaves the numbers alone when it should not bring them back, as with the key held down', () => {
     const view = after(opened(), ...keeping(70, 15), ...type(8), erase);
-    expect(after(view, { type: 'erase', isRepeat: true })).toBe(view);
+    expect(after(view, { type: 'erase', bringsBack: false })).toBe(view);
   });
 });
 

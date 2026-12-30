@@ -4,7 +4,7 @@ import { tilts, type Tilt } from '../src/ui/theme/tilts';
 import { credits } from '../src/ui/credits/credits';
 import { expect, test } from './fixtures';
 import { Game } from './game';
-import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems, textsOverWater } from './inspect';
 import { visitScreens } from './screens';
 import { runAt, TrainingGame } from './trainingGame';
 
@@ -294,45 +294,3 @@ test.describe('on a phone', () => {
     });
   });
 });
-
-/**
- * The texts with some water between their letters. The water gets a color that nothing else has, so what
- * is measured is what the person sees, whoever draws the plate.
- */
-async function textsOverWater(page: Page): Promise<string[]> {
-  const style = await page.addStyleTag({
-    content: 'canvas.water { visibility: hidden } main { background: #00ff00 !important } main * { color: transparent !important }',
-  });
-  const picture = (await page.screenshot({ animations: 'disabled' })).toString('base64');
-  await style.evaluate((element) => (element as HTMLStyleElement).remove());
-  return page.evaluate(async (data) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const canvas = new OffscreenCanvas(image.width, image.height);
-    const context = canvas.getContext('2d');
-    if (context === null) throw new Error('No canvas');
-    context.drawImage(image, 0, 0);
-    const found: string[] = [];
-    const walker = document.createTreeWalker(document.querySelector('main') as Element, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only')) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      for (const { left, top, width, height } of range.getClientRects()) {
-        // A line is taller than its letters.
-        const [y, tall] = [Math.round(top + height * 0.2), Math.round(height * 0.6)];
-        if (width < 1 || tall < 1 || y < 0 || y + tall > image.height) continue;
-        const { data: pixels } = context.getImageData(Math.round(left), y, Math.max(1, Math.round(width)), tall);
-        for (let i = 0; i < pixels.length; i += 4) {
-          if ((pixels[i] ?? 0) < 60 && (pixels[i + 1] ?? 0) > 200 && (pixels[i + 2] ?? 0) < 60) {
-            found.push(node.textContent);
-            break;
-          }
-        }
-      }
-    }
-    return found;
-  }, picture);
-}

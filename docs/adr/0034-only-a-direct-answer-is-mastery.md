@@ -16,7 +16,7 @@
 
 **O que conta como apoio:** qualquer número guardado naquela conta, mesmo que tenha saído da tela, porque ele já ajudou. Por isso a resposta leva todos, na ordem.
 
-**A vez das revisões:** um acerto com apoio não passa a revisão, e o nível dela continuaria sempre em primeiro. Quem sempre usa apoio veria um só nível e nunca os outros vencidos. Então, no mesmo Treino, ele cede a vez.
+**A vez das revisões:** um acerto com apoio não passa a revisão, e o nível dela continuaria sempre em primeiro. Quem sempre usa apoio veria um só nível e nunca os outros vencidos. Então, no mesmo Treino, ele cede a vez. Esta parte ainda espera a opinião de Rafael, assim como a volta do tipo errado no mesmo Treino, que termina com um acerto mesmo com apoio.
 
 **Ferramenta e desenho:** cada número leva o nome da ferramenta em uso, hoje só `places`. O que foi guardado não sabe como é desenhado, e assim outra ferramenta muda só o desenho e a quantidade de lugares.
 

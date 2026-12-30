@@ -157,11 +157,11 @@ export function summaryOfTraining(run: EndedTraining, held: TrainingProgress, da
 export function factsOf({ scenario, answers, result }: EndedTraining): ScreenText[] {
   if (answers.length === 0) return [{ key: 'training.noAnswers' }];
   const { outcome, hits, total, bonus } = result;
-  const helped = answers.filter(({ attempt }) => !isDirect(attempt)).length;
+  const withKept = answers.filter(({ attempt }) => !isDirect(attempt)).length;
   return [
     { key: outcome === 'time' ? 'training.timeOver' : 'training.leftEarly', values: { minutes: scenario.durationMs / 60_000 } },
     { key: 'training.counts', values: { answers: answers.length, hits } },
-    ...(helped === 0 ? [] : [{ key: 'training.kept', values: { count: helped } } as const]),
+    ...(withKept === 0 ? [] : [{ key: 'training.kept', values: { count: withKept } } as const]),
     bonus > 0 ? { key: 'training.pointsWithBonus', values: { total, bonus } } : { key: 'training.points', values: { total } },
     { key: 'training.noRecord' },
   ];
