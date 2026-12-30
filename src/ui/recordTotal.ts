@@ -9,7 +9,11 @@ export interface RecordReached {
 
 /** `null` without a record. A run without points sets none: there would be nothing to beat. */
 export async function readRecordReached(rules: RulesVersion): Promise<RecordReached | null> {
-  const result = (await readRecord(rules))?.result;
+  return recordReached(await readRecord(rules));
+}
+
+export function recordReached(record: Awaited<ReturnType<typeof readRecord>>): RecordReached | null {
+  const result = record?.result;
   if (!result || result.total <= 0) return null;
   return { total: result.total, ...('rung' in result ? { rung: result.rung } : {}) };
 }

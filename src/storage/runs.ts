@@ -1,6 +1,6 @@
 import { engineVersion } from '../core/engine/questionList';
 import type { RulesVersion } from '../core/scenario/fingerprint';
-import { resultOf, transact } from './database';
+import { resultOf, transact, type Stores } from './database';
 import { readFile, writeFile, type ImportError } from './historyFile';
 import { join, type Joined } from './join';
 import { readHistory } from './readHistory';
@@ -15,32 +15,45 @@ export type Imported = ({ ok: true } & Joined) | { ok: false; errors: ImportErro
 // Every function here rejects with a `StorageError` when the browser blocks the storage, has no
 // space left or fails: the screen has to tell the person.
 
+export interface Before {
+  /** As `hasCompleteRuns`. */
+  hadRuns: boolean;
+  /** As `readRecord`. */
+  record: StoredRun | StoredSprint | null;
+}
+
 /**
  * Keeps a finished run. Saving it again changes nothing, and `order` is given here. A whole `EndedClimb` fits, plus an id
  * and a date: `saveRun({ id, endedAt, ...climb })`. A Sprint comes from `sprintEntry`.
+ * It tells what was here before it.
  */
-export function saveRun(run: StoredRun | StoredSprint): Promise<void> {
-  return saveEntry(run);
+export function saveRun(run: StoredRun | StoredSprint): Promise<Before> {
+  return saveEntry(run, async (stores) => ({
+    hadRuns: await hasComplete(stores),
+    record: await recordIn(stores, run.result.scenario),
+  }));
 }
 
 /**
  * The run with the highest total among the ones that count and can be compared: the same scenario,
  * version, fingerprint and `engineVersion`. On a tie, the oldest. See docs/adr/0011.
  */
-export function readRecord({ id, version, fingerprint }: RulesVersion): Promise<StoredRun | StoredSprint | null> {
+export function readRecord(rules: RulesVersion): Promise<StoredRun | StoredSprint | null> {
+  return transact('readonly', (stores) => recordIn(stores, rules));
+}
+
+async function recordIn({ byRulesAndTotal }: Stores, { id, version, fingerprint }: RulesVersion): Promise<StoredRun | StoredSprint | null> {
   const rules = [id, version, fingerprint, engineVersion];
-  return transact('readonly', async ({ byRulesAndTotal }) => {
-    let record: StoredRun | StoredSprint | null = null;
-    // From the highest total down. A list sorts after every number, so `[]` closes the range.
-    const request = byRulesAndTotal.openCursor(IDBKeyRange.bound(rules, [...rules, []]), 'prev');
-    for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
-      const run = cursor.value as StoredRun | StoredSprint;
-      if (record !== null && run.result.total < record.result.total) break;
-      if (run.result.countsForRecord && (record === null || run.endedAt < record.endedAt)) record = run;
-      cursor.continue();
-    }
-    return record;
-  });
+  let record: StoredRun | StoredSprint | null = null;
+  // From the highest total down. A list sorts after every number, so `[]` closes the range.
+  const request = byRulesAndTotal.openCursor(IDBKeyRange.bound(rules, [...rules, []]), 'prev');
+  for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
+    const run = cursor.value as StoredRun | StoredSprint;
+    if (record !== null && run.result.total < record.result.total) break;
+    if (run.result.countsForRecord && (record === null || run.endedAt < record.endedAt)) record = run;
+    cursor.continue();
+  }
+  return record;
 }
 
 /** False on a device that never kept a run of any kind. */
@@ -56,15 +69,17 @@ export function hasRuns(): Promise<boolean> {
  * the run that is ending, which may already be stored.
  */
 export function hasCompleteRuns(except?: string): Promise<boolean> {
-  return transact('readonly', async ({ runs, training }) => {
-    if ((await resultOf(runs.count())) > 0) return true;
-    const request = training.openCursor();
-    for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
-      if (cursor.key !== except && !mayBeAbandoned(cursor.value)) return true;
-      cursor.continue();
-    }
-    return false;
-  });
+  return transact('readonly', (stores) => hasComplete(stores, except));
+}
+
+async function hasComplete({ runs, training }: Stores, except?: string): Promise<boolean> {
+  if ((await resultOf(runs.count())) > 0) return true;
+  const request = training.openCursor();
+  for (let cursor = await resultOf(request); cursor !== null; cursor = await resultOf(request)) {
+    if (cursor.key !== except && !mayBeAbandoned(cursor.value)) return true;
+    cursor.continue();
+  }
+  return false;
 }
 
 export interface Exported {

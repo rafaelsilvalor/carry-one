@@ -5,9 +5,10 @@ import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
 import type { StoredRun } from '../../storage/runFormat';
 import { sprintEntry, type StoredSprint } from '../../storage/sprintFormat';
-import { hasCompleteRuns, saveRun } from '../../storage/runs';
+import { note } from '../../storage/notes';
+import { saveRun } from '../../storage/runs';
 import { randomId } from '../randomId';
-import { readRecordTotal } from '../recordTotal';
+import { readRecordTotal, recordReached } from '../recordTotal';
 import { failureOf } from '../screenText';
 import { isSprint } from './resultView';
 import { hold, release, saveEarlier } from './unsaved';
@@ -66,19 +67,20 @@ function keep(run: StoredRun | StoredSprint, known?: Promise<Kept>): Keeping {
 }
 
 async function save(run: StoredRun | StoredSprint, known?: Promise<Kept>): Promise<Kept & { isFirst: boolean }> {
+  // At once, before anything that takes time: the person may close the page as soon as the run ends.
+  note(run);
   let record = (await known)?.record;
-  let isFirst = false;
   try {
-    isFirst = !(await hasCompleteRuns());
     await saveEarlier(run);
-    // Before saving, or this run could be its own record. Read only once, so that trying again
-    // never celebrates twice.
-    if (record === undefined) record = await readRecordTotal(run.result.scenario);
-    await saveRun(run);
+    const before = await saveRun(run);
     release(run);
-    return { record, failure: null, isFirst };
+    // Read only once, so that trying again never celebrates twice.
+    if (record === undefined) record = recordReached(before.record)?.total ?? null;
+    return { record, failure: null, isFirst: !before.hadRuns };
   } catch (error) {
     hold(run);
-    return { record, failure: failureOf(error), isFirst };
+    // Without space to write, it can still be read.
+    if (record === undefined) record = await readRecordTotal(run.result.scenario).catch(() => undefined);
+    return { record, failure: failureOf(error), isFirst: false };
   }
 }
