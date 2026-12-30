@@ -153,8 +153,7 @@ export async function bandProblems(page: Page): Promise<string[]> {
   const turned = (await brokenTexts(page)).filter((problem) => !problem.includes(' is over '));
   const setTurn = (value: string) =>
     page.evaluate((transform) => {
-      const stage = document.querySelector<HTMLElement>('.run-stage');
-      if (stage) stage.style.transform = transform;
+      for (const turned of document.querySelectorAll<HTMLElement>('.run-stage, .start-main, .menu-scene')) turned.style.transform = transform;
     }, value);
   await setTurn('none');
   const straight = await brokenTexts(page);

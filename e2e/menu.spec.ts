@@ -178,11 +178,14 @@ async function problemsOf(page: Page): Promise<string[]> {
     const box = main.getBoundingClientRect();
     if (!bar || Math.abs(bar.right - box.right) > 0.5) problems.push('the bar ends out of the edge');
     if (!bar || Math.abs(bar.top - (main.querySelector('.choices') as HTMLElement).getBoundingClientRect().top - chosen.offsetTop) > 1) problems.push('the bar is not on the choice');
+    // With straight letters the top of the bar rises to the right, as in the band of the question.
+    const climb = parseFloat(getComputedStyle(chosen).paddingTop);
+    if (climb > 0 !== (document.documentElement.dataset.tilt === 'frame')) problems.push('the top of the bar has another shape');
     for (const element of chosen.querySelectorAll('.choice-name, .choice-description')) {
       const range = document.createRange();
       range.selectNodeContents(element);
       const text = range.getBoundingClientRect();
-      if (bar && (text.right > bar.right - innerWidth * 0.026 || text.top < bar.top || text.bottom > bar.bottom)) problems.push(`${element.textContent} leaves the bar`);
+      if (bar && (text.right > bar.right - innerWidth * 0.032 || text.top < bar.top + climb || text.bottom > bar.bottom)) problems.push(`${element.textContent} leaves the bar`);
     }
     main.style.transform = '';
     return problems;

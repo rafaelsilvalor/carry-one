@@ -14,6 +14,8 @@
   --row: max(40px, 8.6vh);
   --chosen-row: max(112px, 22vh);
   --text-start: 7vw;
+  /* Only for straight letters: how much the top of the bar rises, as in the band of the question. */
+  --climb: min(4vw, 7vh);
   position: relative;
   height: 100dvh;
   min-height: 0;
@@ -21,21 +23,30 @@
   isolation: isolate;
 }
 
+/* Room for what went wrong, or for how an import ended. */
+[data-water] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
+  --row: max(34px, 6.8vh);
+  --chosen-row: max(92px, 16vh);
+}
+
 [data-water][data-tilt='deg4'] .start {
   --slope: 0.105;
   --axis: rotate(-4deg) skewX(-10deg);
   --upright: none;
+  --climb: 0px;
 }
 
 [data-water][data-tilt='deg10'] .start {
   --axis: rotate(-10deg) skewX(-22deg);
   --upright: none;
+  --climb: 0px;
 }
 
 [data-water][data-tilt='straight'] .start {
   --slope: 0;
   --axis: none;
   --upright: none;
+  --climb: 0px;
 }
 
 .start-main {
@@ -104,7 +115,8 @@
 }
 
 [data-water] .choice:has(:checked) {
-  height: var(--chosen-row);
+  height: calc(var(--chosen-row) + var(--climb));
+  padding-top: var(--climb);
   background: none;
   color: var(--band-question-text);
 }
@@ -120,7 +132,7 @@
 }
 
 [data-water] .choice:has(:checked) .choice-name {
-  font-size: min(5.6vw, 11.5vh);
+  font-size: min(5.2vw, 11.5vh);
 }
 
 [data-water] .choice-description {
@@ -161,7 +173,9 @@
   left: -50vw;
   z-index: -1;
   display: block;
-  height: var(--chosen-row);
+  height: calc(var(--chosen-row) + var(--climb));
+  /* It rises from the side of the screen, and not from out of it. */
+  clip-path: polygon(0 var(--climb), calc(50vw - 11vh) var(--climb), 100% 0, 100% 100%, 0 100%);
   background: linear-gradient(to left, var(--band-question-end) 2.6vw, var(--band-question) 2.6vw);
   transform: translateY(calc(var(--at) * var(--row)));
 }

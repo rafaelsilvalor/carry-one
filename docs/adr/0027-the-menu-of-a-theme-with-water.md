@@ -6,6 +6,8 @@ O menu azul que Rafael aprovou tem as escolhas em um painel e, ao lado, uma cena
 
 **Um eixo só:** o painel e a cena giram em volta do mesmo ponto da borda entre eles, com os ângulos de `run/bands.css`. Nas medidas de cada lado tudo é reto, e na tela toda barra termina na borda.
 
+**Com letras retas** (`frame`), a barra da escolha tem a forma da faixa da conta: o topo sobe para a direita, a ponta segue a borda, e os textos e as outras linhas ficam retos. Pedido de Rafael em 30/12/2026.
+
 **Cenas verdadeiras:** a cena da Escalada tem um degrau para cada degrau do cenário, e o rosa é onde o recorde parou. A do Treino tem um nível para cada nível da trilha. Um modo novo precisa de uma cena com os dados dele. Leitores de tela não leem a cena, porque a linha da escolha diz o mesmo.
 
 **Entrada:** a água cobre o menu em 0,32 s e só depois a run abre, já descoberta. Nada passa na frente da conta, porque o tempo dela já está correndo.

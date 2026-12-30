@@ -132,7 +132,8 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
   /** The arrows also work from the action, which has the focus, and Escape comes back from the options. */
   const onMenuKey = (event: KeyboardEvent) => {
     const { target, key } = event;
-    if (!(target instanceof HTMLElement)) return;
+    // Until the next frame, what became inert still has the focus.
+    if (isLeaving || !(target instanceof HTMLElement)) return;
     const isInOptions = options.current?.contains(target) ?? false;
     if (key === 'Escape' && isInOptions) return playButton.current?.focus({ preventScroll: true });
     const step = { ArrowDown: 1, ArrowUp: -1 }[key];
