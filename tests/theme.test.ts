@@ -5,20 +5,35 @@ import { applyTheme } from '../src/ui/theme/applyTheme';
 import { contrast } from '../src/ui/theme/contrast';
 import { chooseTheme, loadThemes } from '../src/ui/theme/loadThemes';
 import { themeFiles } from '../src/ui/theme/themeFiles';
+import { chooseTilt } from '../src/ui/theme/tilts';
 import { withValue, type Path } from './scenarios';
-import { paper } from './themes';
+import { banded, paper } from './themes';
 
-const errorsOf = (theme: unknown) => loadThemes({ 'themes/mix.json': theme }).errors;
+const errorsOf = (theme: unknown, id = 'mix') => loadThemes({ [`themes/${id}.json`]: theme }).errors;
 
 /** The style of a page after each theme is applied to it, in order. */
 function pageWith(...themes: unknown[]): Record<string, string> {
   const style: Record<string, string> = {};
+  const dataset: DOMStringMap = {};
   for (const data of themes) {
     const { themes: [theme], errors } = loadThemes({ [`${(data as { id: string }).id}.json`]: data });
     if (theme === undefined) throw new Error(JSON.stringify(errors));
-    applyTheme(theme, { style: { setProperty: (name, value) => void (style[name] = value ?? '') } });
+    applyTheme(
+      theme,
+      {
+        style: {
+          setProperty: (name, value) => void (style[name] = value ?? ''),
+          removeProperty: (name) => {
+            Reflect.deleteProperty(style, name);
+            return '';
+          },
+        },
+        dataset,
+      },
+      chooseTilt(theme, null),
+    );
   }
-  return style;
+  return dataset.tilt === undefined ? style : { ...style, tilt: dataset.tilt };
 }
 
 describe('contrast', () => {
@@ -127,6 +142,44 @@ describe('an impossible value is refused with the field, the value and the limit
   });
 });
 
+describe('the shape of a theme', () => {
+  it.each<[Path, unknown, string, object]>([
+    [['tilts'], [], 'shape.tilts', { reason: 'below_min', limit: 1 }],
+    [['tilts'], ['deg4', 'deg4'], 'shape.tilts[1]', { reason: 'repeated' }],
+    [['tilts', 0], 'deg45', 'shape.tilts[0]', { reason: 'not_allowed' }],
+    [['bands', 'back'], 'red', 'shape.bands.back', { reason: 'wrong_format' }],
+    [['bands', 'answer', 'height'], 2, 'shape.bands.answer.height', { reason: 'unknown_key' }],
+  ])('is refused with %j = %j', (path, value, pathText, expected) => {
+    expect(errorsOf(withValue(banded, ['shape', ...path], value), 'banded')).toEqual([
+      expect.objectContaining({ themeId: 'banded', path: pathText, ...expected }),
+    ]);
+  });
+
+  it.each([
+    ['question', 'text', 'shape.bands.question.text', 'shape.bands.question.fill', '#eeeeee'],
+    ['answer', 'text', 'shape.bands.answer.text', 'shape.bands.answer.fill', '#0b37b8'],
+  ])('needs 4.5:1 for the text of the %s', (name, key, path, background, value) => {
+    expect(errorsOf(withValue(banded, ['shape', 'bands', name, key], value), 'banded')).toEqual([
+      expect.objectContaining({ path, reason: 'low_contrast', background, limit: 4.5 }),
+    ]);
+  });
+
+  it('needs 4.5:1 for each text that passes over the stripe', () => {
+    const errors = errorsOf(withValue(banded, ['shape', 'bands', 'back'], '#ffffff'), 'banded');
+    expect(errors.map(({ path }) => path)).toEqual(['text', 'muted', 'hit', 'miss', 'rung'].map((role) => `colors.${role}`));
+  });
+
+  it('gives the wanted tilt, and its first one without a choice or with one that it does not have', () => {
+    const { themes: [theme] } = loadThemes({ 'banded.json': banded });
+    const { themes: [plain] } = loadThemes({ 'mix.json': mix });
+    if (theme === undefined || plain === undefined) throw new Error('Refused');
+    expect(chooseTilt(theme, 'deg10')).toBe('deg10');
+    expect(chooseTilt(theme, null)).toBe('deg4');
+    expect(chooseTilt(theme, 'deg45')).toBe('deg4');
+    expect(chooseTilt(plain, 'deg10')).toBeUndefined();
+  });
+});
+
 describe('choosing a theme', () => {
   const broken = withValue(paper, ['colors', 'bg'], 'white');
 
@@ -164,9 +217,24 @@ describe('applying a theme', () => {
     });
   });
 
+  it('puts the bands of a shape on the page, leaning as its first tilt', () => {
+    expect(pageWith(banded)).toEqual({
+      ...pageWith(mix),
+      tilt: 'deg4',
+      '--band-question': '#ffffff',
+      '--band-question-text': '#071a63',
+      '--band-question-end': '#ff2d55',
+      '--band-answer': '#0b37b8',
+      '--band-answer-text': '#ffffff',
+      '--band-answer-end': '#7fe3ff',
+      '--band-back': '#0d2b3f',
+    });
+  });
+
   it('leaves nothing of the theme before it', () => {
     expect(pageWith(mix)['color-scheme']).toBe('dark');
     expect(pageWith(mix, paper)).toEqual(pageWith(paper));
+    expect(pageWith(banded, mix)).toEqual(pageWith(mix));
   });
 
   it('is the only source of colors and fonts for the stylesheet', () => {
@@ -177,13 +245,16 @@ describe('applying a theme', () => {
     expect(looks.length).toBeGreaterThan(5);
     for (const [line, value] of looks) expect(value, line).toMatch(/var\(--/);
   });
-  it('is the only source of colors and fonts for the run screen', () => {
-    const css = readFileSync(new URL('../src/ui/run/run.css', import.meta.url), 'utf8');
-    const used = [...css.matchAll(/var\((--(?:color|font|effect)-[\w-]+)\)/g)].map(([, name]) => name);
+  it.each([
+    ['run.css', mix, 20],
+    ['bands.css', banded, 9],
+  ])('is the only source of colors and fonts for %s', (file, theme, least) => {
+    const css = readFileSync(new URL(`../src/ui/run/${file}`, import.meta.url), 'utf8');
+    const used = [...css.matchAll(/var\((--(?:color|font|effect|band)-[\w-]+)\)/g)].map(([, name]) => name);
     expect(used.length).toBeGreaterThan(5);
-    expect(Object.keys(pageWith(mix))).toEqual(expect.arrayContaining(used));
+    expect(Object.keys(pageWith(theme))).toEqual(expect.arrayContaining(used));
     const looks = [...css.matchAll(/^\s*(--tone|(?:[\w-]+-)?color|background|border[\w-]*|outline|fill|stroke|box-shadow|font-family):(.*);/gm)];
-    expect(looks.length).toBeGreaterThan(20);
+    expect(looks.length).toBeGreaterThan(least);
     for (const [line, , value = ''] of looks) {
       const words = value.replace(/var\(--[\w-]+\)|-?[\d.]+(?:[a-z]+|%)?/g, '').match(/[#\w-]+/g) ?? [];
       expect(['none', 'solid', 'max', 'currentColor', 'transparent'], line).toEqual(expect.arrayContaining(words));

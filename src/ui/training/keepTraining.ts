@@ -1,6 +1,7 @@
 import type { TrainingRules } from '../../core/scenario/format';
 import type { Training } from '../../core/engine/training';
 import type { TargetTimeOffer } from '../../core/engine/trainingProgress';
+import type { Look } from '../../storage/answerFormat';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
 import { hasCompleteRuns } from '../../storage/runs';
@@ -30,11 +31,11 @@ export interface TrainingKept {
 }
 
 /**
- * Call it at the end, and after each answer with `isOver` false, to lose nothing if the page closes. It
- * never rejects.
+ * Call it at the end, and after each answer with `isOver` false, to lose nothing if the page closes. `look`
+ * is the one when the run started, the same in every call. It never rejects.
  */
-export function keepTraining(run: Training, { isOver = true } = {}): Promise<TrainingKept> {
-  return keep(trainingEntry(run, Date.now()), isOver);
+export function keepTraining(run: Training, { isOver = true, look }: { isOver?: boolean; look?: Look | undefined } = {}): Promise<TrainingKept> {
+  return keep(trainingEntry(run, Date.now(), look), isOver);
 }
 
 /**

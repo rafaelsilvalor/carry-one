@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { EndedTraining, TrainingStart } from '../../core/engine/training';
 import type { TrainingProgress } from '../../core/engine/trainingProgress';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
+import type { Look } from '../../storage/answerFormat';
 import { calendarDay } from '../../storage/calendarDay';
 import { randomId } from '../randomId';
+import { useTheme } from '../theme/useTheme';
 import { keepTraining, loadProgress, type TrainingKept } from './keepTraining';
 import { PlacementTest } from './PlacementTest';
 import { TrainingEnd } from './TrainingEnd';
@@ -19,14 +21,15 @@ interface Props {
 type Screen =
   | { name: 'home'; hasDecided: boolean }
   | { name: 'test'; hasProgress: boolean }
-  | { name: 'run'; start: TrainingStart }
+  | { name: 'run'; start: TrainingStart; look: Look | undefined }
   | { name: 'end'; run: EndedTraining; keeping: Promise<TrainingKept> };
 
 /** Everything of the Training. Each run starts from what `loadProgress` says, and never from the run before. */
 export function TrainingFlow({ scenario, onStart }: Props) {
   const [screen, setScreen] = useState<Screen>({ name: 'home', hasDecided: false });
+  const { look } = useTheme();
   const train = (progress: TrainingProgress) =>
-    setScreen({ name: 'run', start: { seed: randomId(2), today: calendarDay(new Date()), progress } });
+    setScreen({ name: 'run', start: { seed: randomId(2), today: calendarDay(new Date()), progress }, look });
 
   switch (screen.name) {
     case 'home':
@@ -53,8 +56,8 @@ export function TrainingFlow({ scenario, onStart }: Props) {
           key={screen.start.seed}
           scenario={scenario}
           start={screen.start}
-          onAnswer={(run) => void keepTraining(run, { isOver: false })}
-          onEnd={(run) => setScreen({ name: 'end', run, keeping: keepTraining(run) })}
+          onAnswer={(run) => void keepTraining(run, { isOver: false, look: screen.look })}
+          onEnd={(run) => setScreen({ name: 'end', run, keeping: keepTraining(run, { look: screen.look }) })}
         />
       );
     case 'end':

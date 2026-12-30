@@ -350,3 +350,11 @@ describe('a placement test saved in the middle', () => {
     });
   });
 });
+
+it('keeps the look that the run started with, also when it is saved after each answer', async () => {
+  const look = { theme: 'banded', tilt: 'deg10' };
+  await keepTraining(session('one', 2), { isOver: false, look });
+  expect((await keepTraining(whole('one', 3), { look })).failure).toBeNull();
+  const { training } = JSON.parse((await exportRuns(new Date())).text) as { training: { look?: unknown }[] };
+  expect(training).toMatchObject([{ look }]);
+});

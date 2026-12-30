@@ -1,5 +1,6 @@
 import { contrast } from './contrast';
-import type { Theme } from './format';
+import type { Shape, Theme } from './format';
+import type { Tilt } from './tilts';
 
 /** Words of CSS, which only work without quotes. Any other family is a name. */
 const genericFamilies = [
@@ -13,10 +14,34 @@ const genericFamilies = [
   'ui-rounded',
 ];
 
-/** Puts the look of the theme on the root of the page, for the stylesheets to use. */
-export function applyTheme(theme: Theme, root: { style: Pick<CSSStyleDeclaration, 'setProperty'> }): void {
-  for (const [name, value] of Object.entries(cssProperties(theme))) root.style.setProperty(name, value);
+interface Root {
+  style: Pick<CSSStyleDeclaration, 'setProperty' | 'removeProperty'>;
+  dataset: DOMStringMap;
 }
+
+/**
+ * Puts the look of the theme on the root of the page, for the stylesheets to use. Without a `tilt` no
+ * band is drawn, whatever the theme: run/bands.css only works under `data-tilt`.
+ */
+export function applyTheme(theme: Theme, root: Root, tilt?: Tilt): void {
+  for (const [name, value] of Object.entries(cssProperties(theme))) root.style.setProperty(name, value);
+  for (const [name, read] of Object.entries(bandProperties)) {
+    if (theme.shape === undefined) root.style.removeProperty(name);
+    else root.style.setProperty(name, read(theme.shape.bands));
+  }
+  if (tilt === undefined) delete root.dataset.tilt;
+  else root.dataset.tilt = tilt;
+}
+
+const bandProperties: Record<string, (bands: Shape['bands']) => string> = {
+  '--band-question': ({ question }) => question.fill,
+  '--band-question-text': ({ question }) => question.text,
+  '--band-question-end': ({ question }) => question.end,
+  '--band-answer': ({ answer }) => answer.fill,
+  '--band-answer-text': ({ answer }) => answer.text,
+  '--band-answer-end': ({ answer }) => answer.end,
+  '--band-back': ({ back }) => back,
+};
 
 /** For what the browser draws, like the list of a select and the scroll bars. */
 export function colorScheme({ colors }: Theme): 'dark' | 'light' {

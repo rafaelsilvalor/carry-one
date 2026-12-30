@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { SkillTag } from '../core/engine/question';
 import { shortestTargetTime, type LevelMove } from '../core/engine/trainingProgress';
-import { attempt, checkSums, count, day, duration, instant, order, origin, question, skillTag, stats } from './answerFormat';
+import { attempt, checkSums, count, day, duration, instant, look, order, origin, question, skillTag, stats } from './answerFormat';
 import type { StoredRun } from './runFormat';
 
 const seed = z.string().min(1);
@@ -15,6 +15,7 @@ const run = z
     endedAt: instant,
     order,
     day,
+    look,
     result: z.strictObject({
       ...origin,
       seed,

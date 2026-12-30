@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { attempt, checkSums, count, day, instant, order, origin, positive, question, skillTag, stats } from './answerFormat';
+import { attempt, checkSums, count, day, instant, look, order, origin, positive, question, skillTag, stats } from './answerFormat';
 
 /** A finished Climb. */
 export const runFormat = z
@@ -9,6 +9,7 @@ export const runFormat = z
     order,
     /** When it started. Runs from before the Training do not have it. */
     day: day.optional(),
+    look,
     result: z.strictObject({
       ...origin,
       seed: z.string(),
@@ -26,12 +27,13 @@ export const runFormat = z
 export type StoredRun = z.infer<typeof runFormat>;
 
 /** Throws when the run could not be exported and imported back. */
-export function checkRun({ id, endedAt, order, day, result, answers }: StoredRun): StoredRun {
+export function checkRun({ id, endedAt, order, day, look, result, answers }: StoredRun): StoredRun {
   return runFormat.parse({
     id,
     endedAt,
     ...(order === undefined ? {} : { order }),
     ...(day === undefined ? {} : { day }),
+    ...(look === undefined ? {} : { look }),
     result,
     answers,
   });

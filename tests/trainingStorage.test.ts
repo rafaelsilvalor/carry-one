@@ -307,14 +307,14 @@ describe('exporting and importing', () => {
     expect((await known()).level).toBe(second);
   });
 
-  it.each([1, 2, 3])('reads a file of format %i without the Training', async (schema) => {
+  it.each([1, 2, 3, 4])('reads a file of format %i without the Training', async (schema) => {
     expect(await importRuns(JSON.stringify({ schema, runs: [climbOf('a', 1)] }))).toMatchObject({ ok: true, added: 1 });
     expect((await known()).reviews.queue).not.toEqual([]);
   });
 
   it('leaves the format as it was for who never trained', async () => {
     await saveRun(climbOf('a', 1));
-    expect(await parsed()).toEqual({ schema: 3, runs: [climbOf('a', 1)] });
+    expect(await parsed()).toEqual({ schema: 4, runs: [climbOf('a', 1)] });
   });
 
   it.each<[string, Path, unknown]>([

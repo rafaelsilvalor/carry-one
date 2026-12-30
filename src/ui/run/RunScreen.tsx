@@ -20,6 +20,7 @@ import { Digits } from './Digits';
 import { Keypad, type Key } from './Keypad';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
 import './run.css';
+import './bands.css';
 import {
   answerCells,
   holdMs,

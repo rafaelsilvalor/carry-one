@@ -1,0 +1,143 @@
+/*
+ * The shape of a theme: a band behind the question, another behind the answer and a stripe on the
+ * right. Everything leans on one axis. `data-tilt` is only on the page when the theme has a shape and
+ * the screen has room: src/ui/theme/tilts.ts.
+ */
+[data-tilt] .run {
+  /* The question, the answer and their bands turn together, and the stripe follows. */
+  --turn: 0deg;
+  --lean: 0deg;
+  --stripe-turn: var(--turn);
+  --stripe-lean: var(--lean);
+  position: relative;
+  isolation: isolate;
+}
+
+[data-tilt='deg4'] .run {
+  --turn: -4deg;
+  --lean: -10deg;
+}
+
+[data-tilt='deg10'] .run {
+  --turn: -10deg;
+  --lean: -22deg;
+}
+
+[data-tilt='frame'] .run {
+  --stripe-turn: -10deg;
+  --stripe-lean: -22deg;
+}
+
+[data-tilt] .run::before {
+  content: '';
+  position: absolute;
+  inset: -50% -50% -50% 76%;
+  z-index: -1;
+  background: var(--band-back);
+  transform: rotate(var(--stripe-turn)) skewX(var(--stripe-lean));
+}
+
+/* A band that passes under the corners or the keys never covers them. */
+[data-tilt] .run > :is(.run-corner, .run-sound, .run-leave, .run-keys, .run-help) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-tilt] .run-shout {
+  z-index: 2;
+}
+
+[data-tilt] .run-stage {
+  /* Smaller than without bands: the text ends before the tip, and the turn needs height. */
+  --size: min(29cqh, 16cqw);
+  --start: 8cqw;
+  grid-template-columns: 100%;
+  justify-items: stretch;
+  transform: rotate(var(--turn)) skewX(var(--lean));
+  transform-origin: 35% 50%;
+}
+
+[data-tilt='deg10'] .run-stage {
+  --size: min(25cqh, 15cqw);
+}
+
+[data-tilt] .run-question[data-kind='chain'] {
+  font-size: min(var(--size), 10.5cqw);
+}
+
+[data-tilt] :is(.run-question, .run-answer) {
+  position: relative;
+  z-index: 0;
+  padding-left: var(--start);
+}
+
+[data-tilt] .run-note {
+  padding-left: var(--start);
+}
+
+/* The tip is a longer band under the other. Both start out of the screen, wherever the turn takes them. */
+[data-tilt] :is(.run-question, .run-answer)::before,
+[data-tilt] :is(.run-question, .run-answer)::after {
+  content: '';
+  position: absolute;
+  inset: 0 21cqw 0 -100cqw;
+  z-index: -1;
+}
+
+[data-tilt] :is(.run-question, .run-answer)::before {
+  right: 18cqw;
+}
+
+[data-tilt] .run-question {
+  color: var(--band-question-text);
+}
+
+[data-tilt] .run-question::before {
+  background: var(--band-question-end);
+}
+
+[data-tilt] .run-question::after {
+  background: var(--band-question);
+}
+
+[data-tilt] .run-answer {
+  margin-top: calc(var(--size) * 0.12);
+  border-bottom: 0;
+  color: var(--band-answer-text);
+}
+
+[data-tilt] .run-answer::before {
+  background: var(--band-answer-end);
+}
+
+[data-tilt] .run-answer::after {
+  background: var(--band-answer);
+}
+
+[data-tilt] .run[data-moment='hit'] .run-answer {
+  color: var(--color-ink);
+}
+
+[data-tilt] .run[data-moment='hit'] .run-answer::after {
+  background: var(--color-hit);
+}
+
+/* Straight numbers: only the edges of the bands lean, and the upper one climbs to the right. */
+[data-tilt='frame'] :is(.run-question, .run-answer)::before,
+[data-tilt='frame'] :is(.run-question, .run-answer)::after {
+  left: 0;
+  clip-path: polygon(0 var(--climb), 100% 0, calc(100% - var(--size) * 0.45) 100%, 0 100%);
+}
+
+[data-tilt='frame'] .run-stage {
+  --climb: 0px;
+}
+
+[data-tilt='frame'] .run-question {
+  --climb: 5cqw;
+}
+
+[data-tilt='frame'] .run-question::before,
+[data-tilt='frame'] .run-question::after {
+  top: calc(-1 * var(--climb));
+}

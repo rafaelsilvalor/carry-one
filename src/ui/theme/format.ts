@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FormatError } from '../../core/scenario/errors';
 import { errorsIn, idFormat, localizedText } from '../../core/scenario/format';
 import { contrast } from './contrast';
+import { tilts } from './tilts';
 
 // Ceilings for the ears: a sound lasts at most 1.5 s, and never plays near full volume.
 const maxNotes = 6;
@@ -31,6 +32,35 @@ const note = z.strictObject({
 /** Played one after the other. Empty is silence. */
 const sound = z.array(note).max(maxNotes);
 
+/** From the left side of the screen, behind something large. */
+const band = z.strictObject({
+  fill: color,
+  /** On top of `fill`. */
+  text: color,
+  /** The tip on the right. Nothing is written there. */
+  end: color,
+});
+
+const shape = z.strictObject({
+  /** The ways to lean that the person can choose. The first is the one before any choice. */
+  tilts: z
+    .array(z.enum(tilts))
+    .min(1)
+    .max(tilts.length)
+    .check(({ value, issues }) => {
+      for (const [index, tilt] of value.entries()) {
+        if (value.indexOf(tilt) === index) continue;
+        issues.push({ code: 'custom', input: tilt, path: [index], params: { reason: 'repeated' } });
+      }
+    }),
+  bands: z.strictObject({
+    question: band,
+    answer: band,
+    /** The wide stripe on the right of the page, under everything. */
+    back: color,
+  }),
+});
+
 const themeFormat = z.strictObject({
   id: idFormat,
   name: localizedText,
@@ -57,19 +87,22 @@ const themeFormat = z.strictObject({
   sounds: z.strictObject({ hit: sound, miss: sound, rung: sound, record: sound }),
   /** From 0, only a change of color, to 1, the whole party. */
   effectIntensity: z.number().min(0).max(1),
+  /** Bands behind the question. Without it, the screen has none. */
+  shape: shape.optional(),
 });
 
 export type Theme = z.infer<typeof themeFormat>;
 export type Note = z.infer<typeof note>;
 export type SoundName = keyof Theme['sounds'];
 export type ColorRole = keyof Theme['colors'];
+export type Shape = NonNullable<Theme['shape']>;
 
 export interface ThemeError extends Omit<FormatError, 'reason'> {
   /** The name of the file, without `.json`. */
   themeId: string;
   reason: FormatError['reason'] | 'low_contrast';
   /** Only for `low_contrast`: what is behind the color in `path`, and the contrast they have. */
-  background?: ColorRole;
+  background?: ColorRole | `shape.bands.${string}`;
   ratio?: number;
 }
 
@@ -102,23 +135,26 @@ export function readTheme(data: unknown, themeId: string): Theme | ThemeError[] 
   return errors.length > 0 ? errors : theme;
 }
 
-function contrastErrors({ id, colors }: Theme): ThemeError[] {
-  return pairs.flatMap(({ front, behind, min }) =>
-    behind.flatMap((background): ThemeError[] => {
-      const ratio = contrast(colors[front], colors[background]);
-      if (ratio >= min) return [];
-      return [
-        {
-          themeId: id,
-          path: `colors.${front}`,
-          reason: 'low_contrast',
-          value: colors[front],
-          background,
-          // Rounded down, so 4.499 does not read as the 4.5 it missed.
-          ratio: Math.floor(ratio * 100) / 100,
-          limit: min,
-        },
-      ];
-    }),
+/** What passes over the stripe of a shape: the corners, the ring of their focus and the note under the answer. */
+const overBack = ['text', 'muted', 'hit', 'miss', 'rung'] as const;
+
+function contrastErrors({ id, colors, shape }: Theme): ThemeError[] {
+  const check = (path: string, value: string, background: NonNullable<ThemeError['background']>, behind: string, min: number) => {
+    const ratio = contrast(value, behind);
+    if (ratio >= min) return [];
+    // Rounded down, so 4.499 does not read as the 4.5 it missed.
+    const rounded = Math.floor(ratio * 100) / 100;
+    return [{ themeId: id, path, reason: 'low_contrast', value, background, ratio: rounded, limit: min } satisfies ThemeError];
+  };
+  const errors = pairs.flatMap(({ front, behind, min }) =>
+    behind.flatMap((background) => check(`colors.${front}`, colors[front], background, colors[background], min)),
   );
+  if (shape === undefined) return errors;
+  const { question, answer, back } = shape.bands;
+  return [
+    ...errors,
+    ...check('shape.bands.question.text', question.text, 'shape.bands.question.fill', question.fill, 4.5),
+    ...check('shape.bands.answer.text', answer.text, 'shape.bands.answer.fill', answer.fill, 4.5),
+    ...overBack.flatMap((front) => check(`colors.${front}`, colors[front], 'shape.bands.back', back, 4.5)),
+  ];
 }

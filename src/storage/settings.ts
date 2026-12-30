@@ -4,6 +4,7 @@ const LOCALE_KEY = 'carry-one.locale';
 const SOUND_KEY = 'carry-one.sound';
 const CHOICE_KEY = 'carry-one.climb';
 const THEME_KEY = 'carry-one.theme';
+const TILT_KEY = 'carry-one.tilt';
 /** index.html reads it by this name, before any module of the game. */
 const PAGE_KEY = 'carry-one.page';
 
@@ -41,6 +42,15 @@ export function readThemeId(): string | null {
 
 export function saveThemeId(id: string): void {
   save(THEME_KEY, id);
+}
+
+/** The last tilt chosen. The theme in use may not have it. */
+export function readTilt(): string | null {
+  return read(TILT_KEY);
+}
+
+export function saveTilt(tilt: string): void {
+  save(TILT_KEY, tilt);
 }
 
 /** How the empty page looks while the game loads on the next visit, so another theme never shows first. */

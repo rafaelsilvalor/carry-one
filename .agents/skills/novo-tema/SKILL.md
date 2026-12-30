@@ -10,7 +10,7 @@ Um tema é um arquivo JSON em `themes/`, e nada mais: o jogo e o teste o encontr
 ## Definir
 
 1. Escreva em uma frase a sensação do tema e o fundo, claro ou escuro, por exemplo "papel e caneta: claro, com serifa e quase sem som".
-2. Confira se a frase cabe em cores, fontes, sons e intensidade dos efeitos. Textura, imagem, arquivo de fonte, animação nova ou regra do jogo não cabem: crie um card com a skill `cards` e siga só com o que cabe.
+2. Confira se a frase cabe em cores, fontes, sons, intensidade dos efeitos e faixas atrás da conta. Textura, imagem, arquivo de fonte, animação nova ou regra do jogo não cabem: crie um card com a skill `cards` e siga só com o que cabe.
 
 Pronto quando a frase está no card.
 
@@ -64,6 +64,16 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 
 `effectIntensity` vai de 0, só a troca de cor, a 1, a festa inteira. A Mistura usa 0,7. O jogo cuida de `prefers-reduced-motion`.
 
+### Forma
+
+Opcional. `shape` põe uma faixa atrás da conta e outra atrás da resposta, em telas a partir de 800 × 600. Sem o campo, a tela não tem faixas. O exemplo completo é `banded`, em `tests/themes.ts`.
+
+- `tilts` lista as inclinações que a pessoa pode escolher, e a primeira vale antes da escolha: `deg4`, `deg10`, `frame` (números retos, bordas inclinadas) e `straight`. Com duas ou mais, o Início mostra "Ângulo". Ofereça sempre `straight`, para quem se incomoda com a tela inclinada (a olho).
+- `bands.question` e `bands.answer` têm `fill`, a cor da faixa, `text`, com 4,5 sobre `fill`, e `end`, a ponta, que não leva texto.
+- `bands.back` é a listra do fundo, à direita. `text`, `muted`, `hit`, `miss` e `rung` passam sobre ela, com 4,5.
+
+Outra inclinação ou outro desenho muda o código, e `docs/adr/0024-a-theme-can-have-a-shape.md` diz por quê.
+
 Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou mantido da Mistura de propósito.
 
 ## Verificar
@@ -71,7 +81,7 @@ Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou man
 1. Rode `npx vitest run tests/theme.test.ts`. A falha aparece em "are all found and all valid", com uma entrada por problema:
    - `low_contrast`: `path` é a cor da frente, `background` o papel que está atrás, `ratio` o que deu e `limit` o que precisa. Afaste as duas cores em claridade, mudando a que não estraga outros pares.
    - Outro `reason`: o campo em `path` está fora do formato. O contraste só é medido depois que o formato inteiro está certo, então rode de novo.
-2. Veja na tela. Rode `npm run dev` e escolha o tema em "Tema", no Início; a escolha fica guardada, e a troca vale na hora. Olhe Início, run, Treino e resultado, no tamanho de computador e de celular. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
+2. Veja na tela. Rode `npm run dev` e escolha o tema em "Tema", no Início; a escolha fica guardada, e a troca vale na hora. Se o tema tem forma, repita em cada opção de "Ângulo". Olhe Início, run, Treino e resultado, no tamanho de computador e de celular. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
 3. Repasse cada item marcado "a olho".
 
 O limite de contraste está certo e a cor é que muda: `src/ui/theme/format.ts` e o teste ficam como estão.

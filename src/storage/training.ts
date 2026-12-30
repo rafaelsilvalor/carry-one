@@ -2,6 +2,7 @@ import type { TrainingRules } from '../core/scenario/format';
 import { leaveTraining, type Training } from '../core/engine/training';
 import { progressFrom, type PastRun } from '../core/engine/trainingHistory';
 import { shortestTargetTime, type TargetTimeOffer, type TrainingProgress } from '../core/engine/trainingProgress';
+import type { Look } from './answerFormat';
 import { calendarDay } from './calendarDay';
 import { readHistory } from './readHistory';
 import type { StoredRun } from './runFormat';
@@ -11,14 +12,16 @@ import { keyOf, type Entry, type StoredPlacement, type StoredTraining } from './
 /**
  * A run of the Training to store, with what it did to the progress. It can be stored in the middle too,
  * so closing the game loses only what came after. `null` without answers: there is nothing to keep.
+ * `look` is the one when the run started.
  */
-export function trainingEntry(run: Training, endedAt: number): StoredTraining | null {
+export function trainingEntry(run: Training, endedAt: number, look?: Look): StoredTraining | null {
   const { startedFrom, progress, today, moves, answers, result } = leaveTraining(run);
   if (answers.length === 0) return null;
   return {
     kind: 'training',
     endedAt,
     day: today,
+    ...(look === undefined ? {} : { look }),
     result,
     before: { level: startedFrom.level, mastered: startedFrom.mastered },
     after: { level: progress.level, mastered: progress.mastered, counting: progress.counting },

@@ -5,11 +5,12 @@ import { trainingFormat, type StoredTraining } from './trainingFormat';
 /**
  * Raise it when this format changes: files already exported keep the old number, and a game from
  * before the change says that the file is from another version. 2 has the areas after
- * subtraction. 3 has the day and the order of a run, and the Training.
+ * subtraction. 3 has the day and the order of a run, and the Training. 4 has the look
+ * that a run was played with.
  */
-const schema = 3;
+const schema = 4;
 /** The format of now reads all of these. */
-const readable = [1, 2, schema];
+const readable = [1, 2, 3, schema];
 const fileFormat = z.strictObject({
   schema: z.literal(readable),
   runs: z.array(runFormat),

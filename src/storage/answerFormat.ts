@@ -24,6 +24,19 @@ export const day = count.max(lastDate / 86_400_000 + 1);
  */
 export const order = count.optional();
 
+/**
+ * What was on the screen when a run started, to compare runs later. Plain words, because the theme or
+ * the tilt may no longer be in the game. Runs from before the shapes do not have it.
+ */
+export const look = z
+  .strictObject({
+    theme: z.string().min(1),
+    /** Missing when the theme drew no bands. */
+    tilt: z.string().min(1).optional(),
+  })
+  .optional();
+export type Look = NonNullable<z.infer<typeof look>>;
+
 const answered = {
   skillTag,
   latencyMs: duration,

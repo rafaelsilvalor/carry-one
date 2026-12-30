@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { EndedClimb } from '../core/engine/climb';
 import type { ClimbScenario, Scenario, TrainingScenario } from '../core/scenario/loadScenario';
+import type { Look } from '../storage/answerFormat';
 import { calendarDay } from '../storage/calendarDay';
 import { readChoiceId, saveChoiceId } from '../storage/settings';
 import { useI18n } from './i18n/useI18n';
@@ -14,12 +15,14 @@ import { SoundToggle } from './sound/SoundToggle';
 import { chooseScenario, loadClimbs } from './start/climbs';
 import { StartScreen } from './start/StartScreen';
 import { ThemePicker } from './theme/ThemePicker';
+import { TiltPicker } from './theme/TiltPicker';
+import { useTheme } from './theme/useTheme';
 import { TrainingFlow } from './training/TrainingFlow';
 import { loadTraining } from './training/trainingView';
 
 type Screen =
   | { name: 'start'; isReturning: boolean }
-  | { name: 'run'; climb: ClimbScenario; seed: string; day: number }
+  | { name: 'run'; climb: ClimbScenario; seed: string; day: number; look: Look | undefined }
   | { name: 'result'; run: EndedClimb; keeping: Keeping | null }
   | { name: 'training'; training: TrainingScenario };
 
@@ -31,6 +34,7 @@ if (errors.length > 0) console.error('Refused scenarios:', errors);
 
 export function App() {
   const { text } = useI18n();
+  const { look } = useTheme();
   const [screen, setScreen] = useState<Screen>({ name: 'start', isReturning: false });
   const [choiceId, setChoiceId] = useState(readChoiceId);
   const chosen = chooseScenario(choices, choiceId);
@@ -43,7 +47,7 @@ export function App() {
     setScreen(
       scenario.run === 'training'
         ? { name: 'training', training: scenario }
-        : { name: 'run', climb: scenario, seed: randomId(2), day: calendarDay(new Date()) },
+        : { name: 'run', climb: scenario, seed: randomId(2), day: calendarDay(new Date()), look },
     );
 
   if (chosen === undefined) {
@@ -66,6 +70,7 @@ export function App() {
         >
           <LanguagePicker />
           <ThemePicker />
+          <TiltPicker />
           <SoundToggle />
         </StartScreen>
       );
@@ -75,8 +80,8 @@ export function App() {
           key={screen.seed}
           scenario={screen.climb}
           seed={screen.seed}
-          onFinish={(run) => keepRun(run, screen.day)}
-          onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run, screen.day) })}
+          onFinish={(run) => keepRun(run, screen.day, screen.look)}
+          onEnd={(run) => setScreen({ name: 'result', run, keeping: keepRun(run, screen.day, screen.look) })}
         />
       );
     case 'result':

@@ -24,3 +24,18 @@ export const paper = {
   sounds: { ...mix.sounds, hit: [{ wave: 'sine', frequency: 440, durationMs: 60, gain: 0.1 }] },
   effectIntensity: 0,
 };
+
+/** Mix with a shape: bands, a stripe and every way to lean them. It is not in the game. */
+export const banded = {
+  ...mix,
+  id: 'banded',
+  name: { en: 'Banded', 'pt-BR': 'Faixas' },
+  shape: {
+    tilts: ['deg4', 'deg10', 'frame', 'straight'],
+    bands: {
+      question: { fill: '#ffffff', text: '#071a63', end: '#ff2d55' },
+      answer: { fill: '#0b37b8', text: '#ffffff', end: '#7fe3ff' },
+      back: '#0d2b3f',
+    },
+  },
+};

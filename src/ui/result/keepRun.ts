@@ -1,4 +1,5 @@
 import type { EndedClimb } from '../../core/engine/climb';
+import type { Look } from '../../storage/answerFormat';
 import type { StorageFailure } from '../../storage/database';
 import { askToKeepData } from '../../storage/persistence';
 import type { StoredRun } from '../../storage/runFormat';
@@ -28,14 +29,14 @@ const keepings = new WeakMap<EndedClimb, Keeping>();
 /**
  * Saves the run, once however many times it is called: the run screen calls it at the last answer
  * and the app again for the result, and React can repeat an effect. `null` when there is no answer
- * to keep. `day` is the one when the run started, from `calendarDay`.
+ * to keep. `day`, from `calendarDay`, and `look` are the ones when the run started.
  */
-export function keepRun(run: EndedClimb, day?: number): Keeping | null {
+export function keepRun(run: EndedClimb, day?: number, look?: Look): Keeping | null {
   if (run.answers.length === 0) return null;
   const earlier = keepings.get(run);
   if (earlier !== undefined) return earlier;
   const { result, answers } = run;
-  const keeping = keep({ id: randomId(4), endedAt: Date.now(), day, result, answers: [...answers] });
+  const keeping = keep({ id: randomId(4), endedAt: Date.now(), day, look, result, answers: [...answers] });
   keepings.set(run, keeping);
   return keeping;
 }
