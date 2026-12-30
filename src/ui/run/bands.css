@@ -77,53 +77,43 @@
   color: var(--color-ink);
 }
 
-/* The tip, and the band over it. Both start out of the screen, wherever the turn takes them. */
-[data-tilt] :is(.run-question, .run-answer)::before,
-[data-tilt] :is(.run-question, .run-answer)::after {
+/*
+ * The band and its tip, which start out of the screen, wherever the turn takes them. They are one shape
+ * with two colors: with one over the other, the lower one shows along the edges, and the tops do not meet.
+ */
+[data-tilt] :is(.run-question, .run-answer)::before {
   --height: var(--line);
+  --join: calc(100% - (var(--tip) + var(--slope) * var(--height)) * cos(atan(var(--slope))));
   content: '';
   position: absolute;
   inset: 0 var(--edge) 0 -100cqw;
   z-index: -1;
+  /* Half a pixel to each side, or the line between them has steps. */
+  background: linear-gradient(calc(90deg + atan(var(--slope))), var(--band) calc(var(--join) - 0.5px), var(--end) calc(var(--join) + 0.5px));
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--slope) * var(--height)) 100%, 0 100%);
 }
 
-[data-tilt] .run-question::before,
-[data-tilt] .run-question::after {
+[data-tilt] .run-question::before {
+  --band: var(--band-question);
+  --end: var(--band-question-end);
   --height: calc(var(--line) + var(--climb));
   top: calc(-1 * var(--climb));
   right: calc(var(--edge) - var(--slope) * (var(--height) + var(--between)));
 }
 
-[data-tilt] :is(.run-question, .run-answer)::after {
-  margin-right: var(--tip);
-}
-
 /* From the left side of the screen, and not from out of it, or it would climb before it is seen. */
-[data-tilt='frame'] .run-question::before,
-[data-tilt='frame'] .run-question::after {
+[data-tilt='frame'] .run-question::before {
   left: 0;
   clip-path: polygon(0 var(--climb), 100% 0, calc(100% - var(--slope) * var(--height)) 100%, 0 100%);
 }
 
-[data-tilt] .run-question::before {
-  background: var(--band-question-end);
-}
-
-[data-tilt] .run-question::after {
-  background: var(--band-question);
-}
-
 [data-tilt] .run-answer::before {
-  background: var(--band-answer-end);
+  --band: var(--band-answer);
+  --end: var(--band-answer-end);
 }
 
-[data-tilt] .run-answer::after {
-  background: var(--band-answer);
-}
-
-[data-tilt] .run[data-moment='hit'] .run-answer::after {
-  background: var(--color-hit);
+[data-tilt] .run[data-moment='hit'] .run-answer::before {
+  --band: var(--color-hit);
 }
 
 [data-tilt] .run-note {
@@ -154,5 +144,9 @@
 @media (forced-colors: active) {
   [data-tilt] .run-answer {
     border-bottom: 4px solid;
+  }
+
+  [data-tilt] :is(.run-question, .run-answer)::before {
+    background: none;
   }
 }

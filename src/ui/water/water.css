@@ -147,18 +147,21 @@
   border: 0;
   /* The digits and the tip of the band, 0.24em and 28px, in the width of the column. */
   font-size: min((100cqw - 28px) / (0.4735 * var(--length) + 0.24), 40vh, 16rem);
-  background: var(--band-question-end);
+  --lean: calc(var(--slope) * 0.98em);
+  /* The color of the tip only where it is seen, or it shows along the whole edge of the band. */
+  background: linear-gradient(to left, var(--band-question-end) calc(28px + var(--lean) + 2px), var(--band-question) 0);
   color: var(--band-question-text);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--slope) * 0.98em) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
 }
 
 [data-water] .result:not([data-new-record]) .sum-total::before {
   content: '';
   position: absolute;
-  inset: 0 28px 0 0;
+  /* A little past the clip of the total, which cuts both at once. */
+  inset: -1px 0;
   z-index: -1;
   background: var(--band-question);
-  clip-path: inherit;
+  clip-path: polygon(0 0, calc(100% - 28px) 0, calc(100% - 28px) 1px, calc(100% - 28px - var(--lean)) calc(100% - 1px), calc(100% - 28px - var(--lean)) 100%, 0 100%);
 }
 
 /*
@@ -243,20 +246,22 @@
   position: relative;
   width: 92cqw;
   padding: var(--rise) 12cqw 0 8cqw;
-  background: var(--band-question-end);
+  background: linear-gradient(to left, var(--band-question-end) calc(3cqw + var(--lean) + 2px), var(--tone) 0);
   color: var(--color-ink);
   /* The letters, and the sides that they leave. */
   font-size: min(130cqw / var(--length), 44cqh);
-  clip-path: polygon(0 var(--rise), 100% 0, calc(100% - var(--slope) * (1.25em + var(--rise))) 100%, 0 100%);
+  --lean: calc(var(--slope) * (1.25em + var(--rise)));
+  clip-path: polygon(0 var(--rise), 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
 }
 
 [data-water] .run-shout strong::before {
   content: '';
   position: absolute;
-  inset: 0 3cqw 0 0;
+  /* As in the total: past the clip, which also gives the top of both its slope. */
+  inset: -1px 0;
   z-index: -1;
   background: var(--tone);
-  clip-path: inherit;
+  clip-path: polygon(0 0, calc(100% - 3cqw) 0, calc(100% - 3cqw) 1px, calc(100% - 3cqw - var(--lean)) calc(100% - 1px), calc(100% - 3cqw - var(--lean)) 100%, 0 100%);
 }
 
 [data-water] .run-shout p {

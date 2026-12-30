@@ -142,7 +142,8 @@ export async function bandProblems(page: Page): Promise<string[]> {
     stage.style.transform = 'none';
     for (const selector of ['.run-question', '.run-answer']) {
       const element = document.querySelector(selector) as HTMLElement;
-      const tip = element.getBoundingClientRect().right - parseFloat(getComputedStyle(element, '::after').right);
+      // Where the tip starts: `--tip` is 3cqw.
+      const tip = element.getBoundingClientRect().right - parseFloat(getComputedStyle(element, '::before').right) - stage.clientWidth * 0.03;
       const lean = document.documentElement.dataset.tilt === 'frame' ? element.getBoundingClientRect().height * 0.45 : 0;
       if (element.textContent && inkOf(element).right > tip - lean) problems.push(`${selector} passes its band`);
     }

@@ -182,14 +182,15 @@
 [data-water] .menu-bar {
   position: absolute;
   top: 0;
-  right: 0;
+  /* Over the edge of the panel, or its color shows as a line beside the tip. */
+  right: -1px;
   left: -50vw;
   z-index: -1;
   display: block;
   height: calc(var(--chosen-row) + var(--climb));
   /* It rises from the side of the screen, and not from out of it. */
   clip-path: polygon(0 var(--climb), calc(50vw - 11vh) var(--climb), 100% 0, 100% 100%, 0 100%);
-  background: linear-gradient(to left, var(--band-question-end) 2.6vw, var(--band-question) 2.6vw);
+  background: linear-gradient(to left, var(--band-question-end) calc(2.6vw + 0.5px), var(--band-question) calc(2.6vw + 1.5px));
   transform: translateY(calc(var(--at) * var(--row)));
 }
 

@@ -193,7 +193,7 @@ async function problemsOf(page: Page): Promise<string[]> {
     const bar = document.querySelector('.menu-bar')?.getBoundingClientRect();
     const chosen = document.querySelector('.choice:has(:checked)') as HTMLElement;
     const box = main.getBoundingClientRect();
-    if (!bar || Math.abs(bar.right - box.right) > 0.5) problems.push('the bar ends out of the edge');
+    if (!bar || Math.abs(bar.right - box.right - 1) > 0.5) problems.push('the bar ends out of the edge');
     if (!bar || Math.abs(bar.top - (main.querySelector('.choices') as HTMLElement).getBoundingClientRect().top - chosen.offsetTop) > 1) problems.push('the bar is not on the choice');
     // With straight letters the top of the bar rises to the right, as in the band of the question.
     const climb = parseFloat(getComputedStyle(chosen).paddingTop);

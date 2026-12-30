@@ -271,11 +271,11 @@ describe('applying a theme', () => {
     const used = [...css.matchAll(/var\((--(?:color|font|effect|band)-[\w-]+)\)/g)].map(([, name]) => name);
     expect(used.length).toBeGreaterThan(5);
     expect(Object.keys(pageWith(theme))).toEqual(expect.arrayContaining(used));
-    const looks = [...css.matchAll(/^\s*(--tone|(?:[\w-]+-)?color|background|border[\w-]*|outline|fill|stroke|box-shadow|font-family):(.*);/gm)];
+    const looks = [...css.matchAll(/^\s*(--(?:tone|band|end)|(?:[\w-]+-)?color|background|border[\w-]*|outline|fill|stroke|box-shadow|font-family):(.*);/gm)];
     expect(looks.length).toBeGreaterThan(least);
     for (const [line, , value = ''] of looks) {
       const words = value.replace(/var\(--[\w-]+\)|-?[\d.]+(?:[a-z]+|%)?/g, '').match(/[#\w-]+/g) ?? [];
-      expect(['none', 'solid', 'max', 'currentColor', 'transparent'], line).toEqual(expect.arrayContaining(words));
+      expect(['none', 'solid', 'max', 'currentColor', 'transparent', 'linear-gradient', 'calc', 'atan', '-'], line).toEqual(expect.arrayContaining(words));
     }
   });
 });

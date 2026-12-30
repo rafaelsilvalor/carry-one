@@ -123,7 +123,11 @@ test.describe('in Blue', () => {
     await page.keyboard.press('Shift+Tab');
     while (!(await map(page).evaluate((element) => element.contains(document.activeElement)))) await page.keyboard.press('Shift+Tab');
     await expect(chosen(page)).toBeFocused();
-    while ((await chosen(page).getAttribute('value')) !== 'add_2d_1d') await page.keyboard.press('ArrowDown');
+    // Each press has to move it: past the last one below, the keys would do nothing until the time is over.
+    for (let level = await chosen(page).getAttribute('value'); level !== 'add_2d_1d'; level = await chosen(page).getAttribute('value')) {
+      await page.keyboard.press('ArrowDown');
+      await expect(chosen(page)).not.toHaveAttribute('value', level ?? '');
+    }
     await page.keyboard.press('ArrowUp');
     await expect(chosen(page)).toHaveAttribute('value', 'add_no_carry_2d');
     await page.keyboard.press('ArrowRight');

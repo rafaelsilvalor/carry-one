@@ -269,22 +269,20 @@
   isolation: isolate;
   margin-left: calc(-1 * var(--side));
   padding: calc(0.75rem + var(--rise)) calc(var(--tip) + var(--lean) + 0.75rem) 0.75rem var(--side);
+  /* The color of the tip only where it is seen, or it shows along the whole edge of the band. */
+  background: linear-gradient(to left, var(--here) calc(var(--tip) + var(--lean) + 2px), var(--band-question, var(--color-surface)) 0);
   color: var(--band-question-text, var(--color-text));
-}
-
-.evolution :is(.evolution-band, .evolution-run:has(:checked))::before,
-.evolution :is(.evolution-band, .evolution-run:has(:checked))::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--here);
   clip-path: polygon(0 var(--rise), 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
 }
 
-.evolution :is(.evolution-band, .evolution-run:has(:checked))::after {
-  right: var(--tip);
+/* The band, up to its tip. It goes a little past the clip, which cuts both at once. */
+.evolution :is(.evolution-band, .evolution-run:has(:checked))::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0;
+  z-index: -1;
   background: var(--band-question, var(--color-surface));
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, calc(100% - var(--tip)) 1px, calc(100% - var(--tip) - var(--lean)) calc(100% - 1px), calc(100% - var(--tip) - var(--lean)) 100%, 0 100%);
 }
 
 .evolution-facts {
@@ -723,5 +721,7 @@
   .evolution :is(.evolution-band, .evolution-run:has(:checked), header button[aria-pressed='true'], .evolution-views [aria-pressed='true']) {
     outline: 3px solid;
     outline-offset: -3px;
+    background: none;
+    clip-path: none;
   }
 }

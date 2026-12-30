@@ -124,6 +124,70 @@ for (const tilt of tilts) {
   });
 }
 
+/** The colors of one column of the screen, from the top. */
+async function columnAt(page: Page, x: number): Promise<number[][]> {
+  const picture = (await page.screenshot({ clip: { x, y: 0, width: 1, height: page.viewportSize()?.height ?? 0 } })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('No canvas');
+    context.drawImage(image, 0, 0);
+    return Array.from({ length: image.height }, (_, y) => [...context.getImageData(0, y, 1, 1).data.slice(0, 3)]);
+  }, picture);
+}
+
+const isNear = (a: number[] = [], b: number[] = []) => a.every((part, i) => Math.abs(part - (b[i] ?? 0)) <= 3);
+
+for (const tilt of tilts) {
+  for (const height of [800, 777, 723]) {
+    test(`shows nothing of the tip along the edges of the bands with ${tilt}, ${height} high`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height });
+      await choose(page, tilt);
+      const game = new Game(page);
+      await game.open(address);
+      await game.play();
+      const [from, to] = await page.evaluate(() => {
+        const placeOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+        return [(placeOf('.run-corner')?.bottom ?? 0) + 2, (placeOf('.run-keys')?.top ?? 0) - 2];
+      });
+      const column = (await columnAt(page, 30)).slice(from, to);
+      expect(column.length).toBeGreaterThan(400);
+      // An edge can mix the colors of its two sides, and has none that is not between them.
+      const strange = column.flatMap((color, y) => {
+        const [above, below] = [column[y - 2] ?? color, column[y + 2] ?? color];
+        const isMixed = color.every((part, i) => part >= Math.min(above[i] ?? 0, below[i] ?? 0) - 3 && part <= Math.max(above[i] ?? 0, below[i] ?? 0) + 3);
+        return isMixed ? [] : [`${y}: ${color.join(' ')}`];
+      });
+      expect(strange).toEqual([]);
+    });
+  }
+}
+
+test('has one straight line over the band of the question and its tip', async ({ page }) => {
+  await choose(page, 'frame');
+  const game = new Game(page);
+  await game.open(address);
+  await game.play();
+  const { join, top } = await game.run.locator('.run-question').evaluate((question) => {
+    const { right, top: above } = getComputedStyle(question, '::before');
+    const box = question.getBoundingClientRect();
+    return { join: Math.round(box.right - parseFloat(right) - innerWidth * 0.03), top: Math.floor(box.top + parseFloat(above)) };
+  });
+  // Where the background ends.
+  const topAt = async (x: number) => {
+    const column = await columnAt(page, x);
+    const start = top - 4;
+    return column.findIndex((color, y) => y > start && !isNear(color, column[start]));
+  };
+  const [far, before, after] = [await topAt(join - 212), await topAt(join - 12), await topAt(join + 12)];
+  const rise = (far - before) / 200;
+  expect(rise).toBeGreaterThan(0.03);
+  expect(Math.abs(before - rise * 24 - after)).toBeLessThanOrEqual(1);
+});
+
 /** For each tip, the rows of the picture that cross it: where it ends, and how far the stripe is from there. */
 async function findEdges({ picture, tips, stripe }: { picture: string; tips: string[]; stripe: string }) {
   const image = new Image();
