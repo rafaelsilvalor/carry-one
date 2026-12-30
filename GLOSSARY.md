@@ -40,8 +40,24 @@ _Evite_: truque, macete
 Uma conta pequena no caminho de um **atalho**. Pode ser digitada, e não vale pontos nem conta como erro.
 _Evite_: conta, etapa
 
+**Número guardado** (`kept`):
+Um número do caminho que a pessoa deixa na tela enquanto resolve uma **conta** no Treino, como 70 em 47 + 38. O jogo não diz se ele está certo.
+_Evite_: pedaço, resposta parcial; passo, que é do **atalho**
+
+**Lugar** (`slot`):
+O espaço na tela para um **número guardado**. Há um para cada casa do maior número da **conta**.
+_Evite_: campo, que é onde se digita
+
+**Ferramenta** (`tool`):
+O que dá os **lugares** e o desenho dos **números guardados**. Hoje só existe a Casas (`places`).
+_Evite_: atalho
+
+**Resposta direta** (`isDirect`):
+A resposta dada sem nenhum **número guardado** naquela **conta**, nem um que já saiu da tela. Só ela conta para a **maestria** e passa uma **revisão**.
+_Evite_: resposta de cabeça
+
 **Maestria** (`mastery`):
-A parte das últimas 20 **contas** de um **nível** que saiu certa e dentro do **tempo-alvo**.
+A parte das últimas 20 **respostas diretas** de um **nível** que saiu certa e dentro do **tempo-alvo**.
 _Evite_: pontos, score
 
 **Tempo-alvo** (`targetTime`):

@@ -135,6 +135,13 @@ describe('the end', () => {
     });
   });
 
+  it('says how many questions had kept numbers, and nothing without them', () => {
+    const run = giveMany(start(at('add_carry_2d')), 3);
+    const counted = { key: 'training.kept', values: { count: 1 } };
+    expect(endOf(run).facts).not.toContainEqual(expect.objectContaining({ key: 'training.kept' }));
+    expect(endOf(give(run, true, { kept: [{ value: 70, tool: 'places' }] })).facts).toContainEqual(counted);
+  });
+
   it('tells a run that was left from a whole one, and has little to say of an empty one', () => {
     const keysOf = (run: EndedTraining) => summaryOfTraining(run, run.progress, today).facts.map(({ key }) => key);
     const some = giveMany(start(at('add_1d')), 3);

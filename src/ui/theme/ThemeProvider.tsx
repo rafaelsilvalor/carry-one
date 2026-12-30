@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { readThemeId, readTilt, savePageLook, saveThemeId, saveTilt } from '../../storage/settings';
 import { applyTheme, colorScheme } from './applyTheme';
+import { useMedia } from '../useMedia';
 import type { Theme } from './format';
 import { chooseTheme, wideThemeId } from './loadThemes';
 import { chooseTilt, roomForBands } from './tilts';
@@ -16,7 +17,7 @@ export function ThemeProvider({ themes, children }: Props) {
   // Only on opening: another size of the window never changes the theme in the middle of a run.
   const [firstId] = useState(() => (typeof matchMedia === 'function' && readRoom() ? wideThemeId : undefined));
   const [wantedTilt, setWantedTilt] = useState(readTilt);
-  const hasRoom = useSyncExternalStore(watchRoom, readRoom, () => false);
+  const hasRoom = useMedia(roomForBands);
   const theme = chooseTheme(themes, id ?? firstId);
   const tilt = theme !== undefined && hasRoom ? chooseTilt(theme, wantedTilt) : undefined;
 
@@ -48,12 +49,6 @@ export function ThemeProvider({ themes, children }: Props) {
   );
 
   return <ThemeContext value={choice}>{children}</ThemeContext>;
-}
-
-function watchRoom(onChange: () => void): () => void {
-  const room = matchMedia(roomForBands);
-  room.addEventListener('change', onChange);
-  return () => room.removeEventListener('change', onChange);
 }
 
 function readRoom(): boolean {

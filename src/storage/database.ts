@@ -57,8 +57,9 @@ export function resultOf<T>(request: IDBRequest<T>): Promise<T> {
 
 function open(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') throw new DOMException('No IndexedDB', 'SecurityError');
-  const request = indexedDB.open(databaseName, 3);
-  // 3 changes no store: it only brings the Sprints, which a page from before would take for damaged runs.
+  const request = indexedDB.open(databaseName, 4);
+  // 3 and 4 change no store. They only bring what a page from before would take for damaged runs: 3 the
+  // Sprints, and 4 the numbers kept on the way to an answer.
   // It all happens or none of it, and the stores that already exist stay as they are.
   request.onupgradeneeded = ({ oldVersion }) => {
     if (oldVersion < 1) {

@@ -179,7 +179,7 @@ test('opens the database of the game from before the Training, and keeps its rec
   await game.open();
   await expect(game.record).toContainText(game.texts.text('start.record'));
   expect(await game.recordTotal()).toBe(total);
-  expect(await page.evaluate(storesOf)).toEqual({ version: 3, stores: ['runs', 'training'] });
+  expect(await page.evaluate(storesOf)).toEqual({ version: 4, stores: ['runs', 'training'] });
   await game.play();
   await game.playUntilThirdMistake(0);
   await expect.poll(() => page.evaluate(countRuns)).toBe(2);

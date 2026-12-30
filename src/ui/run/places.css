@@ -1,0 +1,89 @@
+/*
+ * The row of the kept numbers, between the question and the answer. It takes no height of its own: the
+ * gap before the answer has room for it, so the bands of a theme know where the answer is.
+ */
+.run[data-tool] .run-stage {
+  --size: min(30cqh, 24cqw);
+  --between: calc(var(--size) * 0.74);
+}
+
+.run[data-tool] .run-answer {
+  margin-top: var(--between);
+}
+
+.run-places {
+  --height: calc(var(--size) * 0.5);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: calc(var(--size) * 0.12);
+  height: var(--height);
+  margin: calc(var(--size) * 0.12) 0 calc(var(--size) * -0.62);
+}
+
+.run .run-places > * {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  /* Four digits and the cross, always, so a number changes the width of nothing. */
+  width: calc(var(--height) * 2.5);
+  height: 100%;
+  padding: 0;
+  border: 2px solid var(--color-muted);
+  color: var(--color-muted);
+}
+
+.run .run-places button {
+  background: var(--color-muted);
+  color: var(--color-bg);
+  font-size: calc(var(--height) * 0.86);
+  line-height: 1;
+}
+
+.run .run-places button:disabled {
+  opacity: 1;
+}
+
+.run .run-places button:focus-visible {
+  outline-offset: 3px;
+}
+
+.run .run-places svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: max(12px, var(--height) * 0.28);
+  height: max(12px, var(--height) * 0.28);
+  stroke-width: 3;
+}
+
+.run-places button:disabled svg {
+  visibility: hidden;
+}
+
+.run .run-place {
+  border-style: dashed;
+  font-size: clamp(12px, var(--height) * 0.24, 22px);
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
+}
+
+/* Only a place, with nothing to say yet. */
+.run-place:empty {
+  opacity: 0.5;
+}
+
+[data-tilt] .run[data-tool] .run-stage {
+  --size: min(23.5cqh, 16cqw);
+}
+
+[data-tilt='deg10'] .run[data-tool] .run-stage {
+  --size: min(20cqh, 15cqw);
+}
+
+[data-tilt] .run-places {
+  margin-left: var(--start);
+}

@@ -61,13 +61,13 @@ Pontos do acerto = pontos do degrau, ou do nível no Treino e no Sprint, × velo
 - **Mistura:** cerca de 60% do ponto fraco, 30% de erros recentes e 10% de aquecimento.
 - **Trilha:** no Treino, o ponto fraco é o nível da trilha em que a pessoa está. Subir vai para o próximo, descer volta para o anterior. A ordem dos 27 níveis está em `scenarios/training.json`.
 - **De onde sai cada parte:** os erros recentes são primeiro o tipo errado no próprio Treino, depois as revisões vencidas, da mais atrasada para a menos. O aquecimento é de um nível já passado na trilha. Se faltar uma dessas partes, a vaga vai para o nível atual. O tipo errado no Treino volta, do erro mais antigo para o mais novo, até a pessoa acertar em uma dessas voltas.
-- **Sobe de nível:** 18 das últimas 20 contas do nível certas e dentro do tempo-alvo.
-- **Desce de nível:** menos de 14 certas nas últimas 20.
+- **Sobe de nível:** 18 das últimas 20 contas diretas do nível certas e dentro do tempo-alvo.
+- **Desce de nível:** menos de 14 certas nas últimas 20 diretas.
 - Depois de subir ou descer, a contagem recomeça.
 - **Revisão:** o tipo de conta errada volta na mesma sessão, e depois em 1, 3, 7 e 14 dias, com outros números. Cada intervalo conta da última revisão feita, não do primeiro erro: quem passa a revisão de 1 dia no dia 11 revê no dia 14. Três contas certas passam a revisão. Um erro devolve o tipo ao intervalo de 1 dia. Depois dos 14 dias, ele sai da fila.
 - Erros de qualquer run entram na fila, e a revisão só acontece no Treino.
 - **Tempo-alvo:** parte do tempo no teste inicial. Com o último nível da trilha dominado, o jogo sugere 10% a menos, e a pessoa aceita ou não. Nos outros níveis, não há sugestão: eles só voltam a contar depois de uma queda, e um tempo menor prenderia a pessoa (docs/adr/0021). Nível sem teste começa com o tempo de referência.
-- **Maestria** de um nível: a parte das últimas 20 contas certa e no tempo-alvo. Com 90%, está dominado. Depois da revisão de 14 dias, está firme.
+- **Maestria** de um nível: a parte das últimas 20 contas diretas certa e no tempo-alvo. Com 90%, está dominado. Depois da revisão de 14 dias, está firme.
 - A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez.
 - Um nível dominado continua mostrado como dominado depois que a pessoa sobe, embora a contagem recomece.
 - O Treino mostra pontos e sequência, mas não vale recorde.
@@ -75,6 +75,20 @@ Pontos do acerto = pontos do degrau, ou do nível no Treino e no Sprint, × velo
 - **Depois de um erro,** o jogo espera a pessoa continuar, e esse tempo não entra na resposta da conta seguinte.
 - **Sair:** a qualquer momento, e tudo o que foi respondido vale. Sair sem responder não muda nada.
 - **O nível mostrado** antes, no fim e depois do teste é sempre o que vale, calculado do que está guardado. Refazer o teste nunca tira um nível.
+
+## Números guardados
+
+No Treino, em um computador, dá para resolver a conta em etapas: a pessoa digita um número do caminho e o deixa na tela, como 70 e 15 em 47 + 38. Rafael aprovou estas regras em 29/12/2026 (docs/adr/0034).
+
+- **Espaço só guarda.** Ele não responde e não diz se o número está certo, nem quando é a resposta. **Enter** dá a resposta final, e o erro conta como erro.
+- **Lugares:** um para cada casa do maior número da conta, dois em 47 + 38 e três em 356 + 278. Uma conta só com números de um algarismo não tem lugares. Com os lugares cheios, Espaço não faz nada, e o número continua no campo.
+- **Tirar:** Delete tira o último, L limpa todos e clicar em um número tira só ele. Com o campo vazio, Apagar traz o último de volta para corrigir, mas não enquanto a tecla fica apertada.
+- **No teclado numérico:** `+` guarda, `−` tira o último e `*` limpa todos.
+- **O que fica no histórico:** todos os números guardados na conta, na ordem, inclusive os que saíram da tela.
+- **Maestria:** só a resposta direta conta. Uma conta com número guardado, mesmo que ele tenha saído da tela, fica fora das últimas 20, certa ou errada, e por isso não sobe nem desce a pessoa.
+- **Revisão:** o erro entra na fila como qualquer outro, e só acerto direto passa uma revisão. Um acerto com número guardado deixa a revisão como estava e dá a vez às outras vencidas. Na volta dentro do mesmo Treino, ele basta para o tipo errado parar de voltar.
+- **Pontos e sequência** são os mesmos da resposta direta.
+- Escalada, Sprint e teste inicial não têm números guardados. No celular, o Treino também não.
 
 ## Atalhos no erro
 

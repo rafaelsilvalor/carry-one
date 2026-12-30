@@ -150,7 +150,7 @@ describe('a file', () => {
     await saveRun(climbOf('c', 7));
     await saveRun(entry('a', played(3)));
     const text = await exported();
-    expect(JSON.parse(text)).toMatchObject({ schema: 5, runs: [{ id: 'c' }], sprints: [{ id: 'a' }] });
+    expect(JSON.parse(text)).toMatchObject({ schema: 6, runs: [{ id: 'c' }], sprints: [{ id: 'a' }] });
     vi.stubGlobal('indexedDB', new IDBFactory());
     expect(await importRuns(text)).toEqual({ ok: true, added: 2, unchanged: 0, conflicting: [] });
     expect(await importRuns(text)).toEqual({ ok: true, added: 0, unchanged: 2, conflicting: [] });

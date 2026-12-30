@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { SkillTag } from '../core/engine/question';
 import { shortestTargetTime, type LevelMove } from '../core/engine/trainingProgress';
-import { attempt, checkSums, count, day, duration, instant, look, order, origin, question, skillTag, stats } from './answerFormat';
+import { attempt, checkSums, count, day, duration, instant, look, order, origin, question, skillTag, stats, trainingAttempt } from './answerFormat';
 import { runFormat, type StoredRun } from './runFormat';
 import { sprintFormat, type StoredSprint } from './sprintFormat';
 
@@ -34,7 +34,7 @@ const run = z
     }),
     moves: z.array(z.strictObject({ direction: z.enum(['up', 'down']), from: skillTag, to: skillTag })).readonly(),
     answers: z
-      .array(z.strictObject({ part: z.enum(['weakPoint', 'recentMistakes', 'warmUp']), question, points: count, attempt }))
+      .array(z.strictObject({ part: z.enum(['weakPoint', 'recentMistakes', 'warmUp']), question, points: count, attempt: trainingAttempt }))
       .min(1)
       .readonly(),
   })

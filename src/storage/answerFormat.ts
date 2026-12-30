@@ -74,10 +74,14 @@ export const question = z.strictObject({
   answerSpec: z.strictObject({ kind: z.literal('exact_number'), value: positive }),
 });
 
-export const attempt = z.discriminatedUnion('isCorrect', [
-  z.strictObject({ ...answered, isCorrect: z.literal(true), errorType: z.null() }),
-  z.strictObject({ ...answered, isCorrect: z.literal(false), errorType }),
-]);
+const hit = z.strictObject({ ...answered, isCorrect: z.literal(true), errorType: z.null() });
+const miss = z.strictObject({ ...answered, isCorrect: z.literal(false), errorType });
+export const attempt = z.discriminatedUnion('isCorrect', [hit, miss]);
+
+/** Missing in a direct answer, and in every one from before the game had it. */
+const kept = z.array(z.strictObject({ value: count, tool: z.enum(['places']) })).min(1).readonly().optional();
+/** As `TrainingAttempt`. */
+export const trainingAttempt = z.discriminatedUnion('isCorrect', [hit.extend({ kept }), miss.extend({ kept })]);
 
 /** Which rules and which questions a run had. */
 export const origin = {

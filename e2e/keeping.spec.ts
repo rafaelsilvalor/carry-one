@@ -1,0 +1,208 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { Game } from './game';
+import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
+import { english, portuguese } from './texts';
+import { runAt, storedTraining, TrainingGame } from './trainingGame';
+
+const { text } = english;
+const row = (page: Page) => page.locator('.run-places');
+const kept = (page: Page) => row(page).getByRole('button');
+/** The digits in the field. */
+const typed = (page: Page) => page.locator('.run-answer');
+
+async function openAt(game: TrainingGame, level: Parameters<typeof runAt>[0], answers = 3): Promise<void> {
+  await game.openWithHeldClock();
+  await game.importRun(runAt(level, answers));
+  await game.goToTraining();
+}
+
+/** Answers directly until a question of the level comes: the others can have fewer places. */
+async function untilLevel(game: TrainingGame, places: number): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await game.question();
+    if ((await row(game.page).locator('> *').count()) === places) return;
+    await game.give('right');
+  }
+  throw new Error(`No question with ${places} places`);
+}
+
+async function keep(page: Page, ...numbers: number[]): Promise<void> {
+  for (const number of numbers) {
+    await page.keyboard.type(String(number));
+    await page.keyboard.press('Space');
+  }
+}
+
+/** The numbers kept in each answer of the last run that was stored. */
+async function storedNumbers(page: Page): Promise<(number[] | undefined)[]> {
+  const run = (await storedTraining(page)).toSorted((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0)).at(-1);
+  const answers = (run?.answers ?? []) as { attempt: { kept?: { value: number; tool: string }[] } }[];
+  return answers.map(({ attempt }) => attempt.kept?.map(({ value }) => value));
+}
+
+test('keeps with Space, takes off, clears and brings back, and only Enter answers', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  await expect(game.home).toContainText(text('training.keepHow'));
+  await game.train();
+  await untilLevel(game, 2);
+
+  await keep(page, 70, 15);
+  await expect(kept(page)).toHaveText(['70', '15']);
+  await expect(typed(page)).toHaveText('');
+  // Full: the number stays in the field.
+  await keep(page, 8);
+  await expect(kept(page)).toHaveCount(2);
+  await expect(typed(page)).toHaveText('8');
+  await expect(game.run).not.toHaveAttribute('data-moment');
+
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(kept(page)).toHaveText(['70']);
+  await expect(typed(page)).toHaveText('15');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Delete');
+  await expect(kept(page)).toHaveText(['70']);
+  await keep(page, 9);
+  await kept(page).first().click();
+  await expect(kept(page)).toHaveText(['9']);
+  await page.keyboard.press('l');
+  await expect(kept(page)).toHaveCount(0);
+
+  // On the number keys.
+  await page.keyboard.type('60');
+  await page.keyboard.press('NumpadAdd');
+  await page.keyboard.type('7');
+  await page.keyboard.press('NumpadAdd');
+  await expect(kept(page)).toHaveText(['60', '7']);
+  await page.keyboard.press('NumpadSubtract');
+  await expect(kept(page)).toHaveText(['60']);
+  await page.keyboard.press('NumpadMultiply');
+  await expect(kept(page)).toHaveCount(0);
+
+  await game.give('right');
+  await expect.poll(async () => (await storedNumbers(page)).at(-1)).toEqual([70, 15, 15, 9, 60, 7]);
+  await game.question();
+  await game.leave();
+  await expect(game.end).toContainText(text('training.kept', { count: 1 }));
+});
+
+test('does not say that a kept number is the answer, and a wrong Enter is a mistake', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_3d');
+  await game.train();
+  await untilLevel(game, 3);
+  const [left = 0, right = 0] = (await game.question()).split(' + ').map(Number);
+  await keep(page, left + right);
+  await expect(game.run).not.toHaveAttribute('data-moment');
+  await expect(kept(page)).toHaveText([String(left + right)]);
+  expect(await game.answer('wrong')).toBe('miss');
+  await expect(kept(page)).toBeDisabled();
+  await expect(game.button('help.continue')).toBeVisible();
+});
+
+test('takes one number off with the keyboard, and the next Enter answers', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_carry_2d');
+  await game.train();
+  await untilLevel(game, 2);
+  await keep(page, 70, 15);
+  await kept(page).first().focus();
+  await page.keyboard.press('Space');
+  await expect(kept(page)).toHaveText(['15']);
+  await game.type(1);
+  await page.keyboard.press('Enter');
+  await expect(game.run).toHaveAttribute('data-moment', 'miss');
+  await expect(kept(page)).toHaveText(['15']);
+});
+
+test('has no places in a question of one digit, and moves nothing for it', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'mul_table_6_9');
+  await game.train();
+  await untilLevel(game, 0);
+  const top = () => typed(page).evaluate((element) => element.getBoundingClientRect().top);
+  const before = await top();
+  await keep(page, 5);
+  await expect(typed(page)).toHaveText('5');
+  await page.keyboard.press('Backspace');
+  await untilLevel(game, 2);
+  expect(await top()).toBeCloseTo(before, 0);
+  await keep(page, 50);
+  expect(await top()).toBeCloseTo(before, 0);
+});
+
+test('does not exist in the Climb, the Sprint and the placement test', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await game.openWithHeldClock();
+  const isWithout = async () => {
+    await expect(row(page)).toHaveCount(0);
+    await keep(page, 7);
+    await expect(typed(page)).toHaveText('7');
+  };
+  await game.play();
+  await isWithout();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await new Game(page).isEnded().catch(() => undefined);
+  await game.goToStart();
+
+  await page.getByRole('radio', { name: 'Sprint' }).check();
+  await game.play();
+  await isWithout();
+  await page.reload();
+  await game.isReady();
+
+  await game.goToTraining();
+  await game.press('training.takeTest');
+  await game.press('placement.start');
+  await game.question();
+  await isWithout();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the Training is as it was', async ({ page }) => {
+    const game = new TrainingGame(page, english, 'touch');
+    await openAt(game, 'add_carry_2d');
+    await expect(game.home).not.toContainText(text('training.keepHow'));
+    await game.train();
+    await expect(row(page)).toHaveCount(0);
+    expect(await game.give('right')).toBe('hit');
+  });
+});
+
+for (const tilt of ['frame', 'deg4', 'deg10', 'straight', null]) {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 1366, height: 600 }, { width: 800, height: 500 }]) {
+    test.describe(`${tilt ?? 'without bands'} at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport, locale: 'pt-BR', contextOptions: { reducedMotion: 'reduce' } });
+
+      test('fits every number between the question and the answer', async ({ page }) => {
+        await page.addInitScript((saved) => {
+          localStorage.setItem('carry-one.theme', saved === null ? 'mix' : 'blue');
+          if (saved !== null) localStorage.setItem('carry-one.tilt', saved);
+        }, tilt);
+        const game = new TrainingGame(page, portuguese);
+        await openAt(game, 'add_carry_3d');
+        await freeAxeFromHeldClock(page);
+        expect(await brokenTexts(page)).toEqual([]);
+        await game.train();
+        await untilLevel(game, 3);
+        const isWhole = async (step: string) => {
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${tilt}-${viewport.width}-${step}.png` });
+          const hasBands = tilt !== null && viewport.height >= 600;
+          expect.soft(await (hasBands ? bandProblems(page) : brokenTexts(page)), step).toEqual([]);
+          expect.soft((await seriousProblems(page)).problems, step).toEqual([]);
+        };
+        await isWhole('empty');
+        await keep(page, 8888, 8888, 8888);
+        await isWhole('full');
+        await game.answer('wrong');
+        await isWhole('miss');
+      });
+    });
+  }
+}

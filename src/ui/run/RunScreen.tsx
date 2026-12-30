@@ -13,15 +13,19 @@ import {
   type ReactNode,
 } from 'react';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
+import { slotsOf } from '../../core/engine/tools';
 import { useI18n, type I18n } from '../i18n/useI18n';
 import { MusicToggle } from '../music/MusicToggle';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
 import { ignorePressMs } from '../useEarlyPressGuard';
+import { useMedia } from '../useMedia';
 import { Water, WaterEdge } from '../water/Water';
 import { Digits } from './Digits';
+import { shownNumbers, type Keeping } from './keeping';
 import { Keypad, type Key } from './Keypad';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
+import { Places } from './Places';
 import './run.css';
 import './bands.css';
 import {
@@ -36,6 +40,7 @@ import {
   type Moment,
   type RunView,
 } from './runView';
+import { roomForTools, toolKeys } from './tools';
 import { useHeldEnter } from './useHeldEnter';
 import { useRunClock } from './useRunClock';
 
@@ -103,6 +108,7 @@ export function RunScreen<Run extends AnyRun>({
   const [isLeaving, setIsLeaving] = useState(false);
   const { read: readElapsed, start: startClock } = useRunClock(durationMs !== undefined);
   const isEnterHeld = useHeldEnter();
+  const hasRoom = useMedia(roomForTools);
   const helpedUntil = useRef(-Infinity);
 
   const askToLeave = useCallback(() => {
@@ -188,11 +194,15 @@ export function RunScreen<Run extends AnyRun>({
     if (ended !== null) tellEnd(ended);
   }, [ended]);
 
+  const tool = hasRoom ? view.kind.tool : undefined;
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const isDigit = /^[0-9]$/.test(event.key);
-    if (!isDigit && !['Enter', 'Escape', 'Backspace'].includes(event.key)) return;
+    const toolEvent = tool === undefined ? undefined : toolKeys[event.key];
+    if (!isDigit && toolEvent === undefined && !['Enter', 'Escape', 'Backspace'].includes(event.key)) return;
     if (isHelping && event.key !== 'Escape' && !leaving.current?.open) return;
+    // It presses the button, as anywhere.
+    if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
     // A key held down is one press. Only erasing repeats.
     if (event.repeat && event.key !== 'Backspace') return event.preventDefault();
     if (leaving.current?.open) return;
@@ -200,7 +210,8 @@ export function RunScreen<Run extends AnyRun>({
     const at = performance.now();
     const focused = event.target instanceof HTMLButtonElement ? event.target : null;
     if (event.key === 'Escape') askToLeave();
-    else if (event.key === 'Backspace') dispatch({ type: 'erase' });
+    else if (toolEvent !== undefined) dispatch(toolEvent);
+    else if (event.key === 'Backspace') dispatch({ type: 'erase', isRepeat: event.repeat });
     else if (isDigit) {
       // Whoever types on the keyboard will press Enter to answer, not to press a focused button.
       focused?.blur();
@@ -228,6 +239,8 @@ export function RunScreen<Run extends AnyRun>({
     }
   }, [readElapsed, startClock]);
 
+  const onDrop = useCallback((id: number) => dispatch({ type: 'drop', id }), []);
+
   const splash = useMemo(() => {
     if (feedback === null || feedback.moment === 'miss') return null;
     return { power: feedback.moment !== 'hit' ? 1.8 : praise(i18n, feedback).isGreat ? 1.5 : 0.45 };
@@ -245,6 +258,7 @@ export function RunScreen<Run extends AnyRun>({
       className="run"
       data-moment={feedback?.moment}
       data-great={praised?.isGreat || undefined}
+      data-tool={tool}
       // Keeps the focus off a pressed key, or the next Enter would press it again.
       // In the help, a click gives the focus as anywhere else.
       onMouseDown={(event) => {
@@ -268,6 +282,9 @@ export function RunScreen<Run extends AnyRun>({
       </button>
       <div className="run-stage">
         <Question question={question} />
+        {tool === undefined ? null : (
+          <Places slots={slotsOf(tool, question.prompt)} keeping={view.keeping} isAsking={asked !== null} onDrop={onDrop} />
+        )}
         <AnswerLine typed={typed} right={question.answerSpec.value} isMiss={feedback?.moment === 'miss'} />
         <Note typed={feedback === null ? null : typed} praised={praised} />
       </div>
@@ -293,7 +310,7 @@ export function RunScreen<Run extends AnyRun>({
       </p>
       {/* Apart from the question, which would be said again with each digit. */}
       <p className="sr-only" aria-live="polite">
-        {view.phase === 'question' ? view.typed : ''}
+        {view.phase === 'question' ? view.typed || saidKept(i18n, view.keeping) : ''}
       </p>
     </main>
   );
@@ -357,6 +374,12 @@ function Shout({ praised, onSkip }: { praised: Praise; onSkip(): void }) {
       </p>
     </div>
   );
+}
+
+/** Said when a number leaves the field, which would be silent. */
+function saidKept({ text }: I18n, keeping: Keeping): string {
+  const numbers = shownNumbers(keeping).map(({ value }) => value);
+  return numbers.length === 0 ? '' : `${text('run.kept')}: ${numbers.join(', ')}`;
 }
 
 /** What a screen reader says: the question once it is on the screen, and the answer after a mistake. */

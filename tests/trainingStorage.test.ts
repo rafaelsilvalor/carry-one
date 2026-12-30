@@ -15,7 +15,7 @@ import { offerEntry, placementEntry, readProgress, trainingEntry, type Placement
 import type { Entry, StoredTrainingRun } from '../src/storage/trainingFormat';
 import { play } from './climbs';
 import { load, withValue, type Path } from './scenarios';
-import { at, giveMany, luck, scenario, start, today, track } from './trainings';
+import { at, give, giveMany, luck, scenario, start, today, track } from './trainings';
 
 const climbs = load([climbAddSub]);
 const nobody = startOfTrack(scenario);
@@ -314,7 +314,7 @@ describe('exporting and importing', () => {
 
   it('leaves the format as it was for who never trained', async () => {
     await saveRun(climbOf('a', 1));
-    expect(await parsed()).toEqual({ schema: 5, runs: [climbOf('a', 1)] });
+    expect(await parsed()).toEqual({ schema: 6, runs: [climbOf('a', 1)] });
   });
 
   it.each<[string, Path, unknown]>([
@@ -598,4 +598,42 @@ it('stores exactly what the engine produces', () => {
   expectTypeOf<StoredTrainingRun['result']>().toExtend<TrainingResult>();
   expectTypeOf<Training['answers']>().toExtend<StoredTrainingRun['answers']>();
   expectTypeOf<StoredTrainingRun['answers']>().toExtend<Training['answers']>();
+});
+
+describe('the numbers kept on the way', () => {
+  const kept = [
+    { value: 70, tool: 'places' as const },
+    { value: 15, tool: 'places' as const },
+  ];
+  const helped = () => give(give(start(at('add_carry_2d')), true, { kept }), true);
+
+  it('come back in order, from the device and from a file', async () => {
+    const run = helped();
+    await saveTraining(run, 1);
+    const file = await exported();
+    newDevice();
+    expect(await importRuns(file)).toMatchObject({ ok: true, added: 1 });
+    const [stored] = (await parsed()).training as StoredTrainingRun[];
+    expect(stored?.answers[0]?.attempt.kept).toEqual(kept);
+    expect(stored?.answers[1]?.attempt).not.toHaveProperty('kept');
+    expect((await known()).counting).toEqual(run.progress.counting);
+  });
+
+  it('are not in a file from before them, which still opens', async () => {
+    const entry = trainingEntry(give(start(nobody), true), 1);
+    const old = JSON.stringify({ schema: 5, runs: [], training: [entry] });
+    expect(old).not.toContain('kept');
+    expect(await importRuns(old)).toMatchObject({ ok: true, added: 1 });
+    expect((await known()).counting).toHaveLength(1);
+  });
+
+  it('are refused in the runs without them, and when they are not numbers', async () => {
+    const climb = climbOf('a', 1);
+    const [answer, ...others] = climb.answers;
+    const withKept = { ...climb, answers: [{ ...answer, attempt: { ...answer?.attempt, kept } }, ...others] };
+    expect(await importRuns(JSON.stringify({ schema: 6, runs: [withKept] }))).toMatchObject({ ok: false });
+    const entry = JSON.stringify({ schema: 6, runs: [], training: [trainingEntry(helped(), 1)] });
+    expect(await importRuns(entry.replace('"value":70', '"value":-70'))).toMatchObject({ ok: false });
+    expect(await importRuns(entry.replace('"tool":"places"', '"tool":"abacus"'))).toMatchObject({ ok: false });
+  });
 });

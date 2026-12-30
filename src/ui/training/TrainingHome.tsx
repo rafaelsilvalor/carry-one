@@ -9,7 +9,9 @@ import '../screens.css';
 import { failureOf } from '../screenText';
 import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
+import { roomForTools } from '../run/tools';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { useMedia } from '../useMedia';
 import { Water, WaterEdge } from '../water/Water';
 import { DamagedEntries } from './DamagedEntries';
 import { loadProgress } from './keepTraining';
@@ -31,6 +33,7 @@ type Read = { known: KnownProgress } | { failure: StorageFailure };
 /** Before a run: the level where the person is, and the placement test, first for who never trained. */
 export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }: Props) {
   const { text, pick } = useI18n();
+  const hasTools = useMedia(roomForTools);
   const [read, setRead] = useState<Read | null>(null);
   /** Another number reads the progress again. */
   const [reading, setReading] = useState(0);
@@ -104,6 +107,7 @@ export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }:
                 <Texts texts={[aimOf(scenario, known.progress)]} />
               </p>
               <p className="prose">{text('training.how')}</p>
+              {hasTools ? <p className="prose">{text('training.keepHow')}</p> : null}
               <DamagedEntries count={known.unreadable} />
             </div>
           </>
