@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { ClimbScenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
-import { readRecordTotal } from '../recordTotal';
+import { readRecordReached } from '../recordTotal';
 import { saveEarlier } from '../result/unsaved';
 import '../screens.css';
 import { failureOf, type ScreenText } from '../screenText';
@@ -12,10 +12,15 @@ import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
 import { loadProgress } from '../training/keepTraining';
 import { levelNumber } from '../training/trainingView';
+import { useTheme } from '../theme/useTheme';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { useMotion } from '../water/motion';
+import { Water, WaterEdge } from '../water/Water';
 import { downloadFile } from './downloadFile';
 import type { PlayableScenario } from './climbs';
 import { exportHistory, importHistory } from './history';
+import './menu.css';
+import { MenuScene } from './MenuScene';
 import { RunPicker, type Standing, type Standings } from './RunPicker';
 
 interface StandingsRead {
@@ -26,6 +31,8 @@ interface StandingsRead {
 
 /** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
 const waitingMs = 200;
+/** How long the water takes to cover the menu: `menu-cover` in menu.css. */
+const coverMs = 320;
 
 interface Props {
   choices: readonly PlayableScenario[];
@@ -47,6 +54,14 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
   const ignoreEarlyPress = useEarlyPressGuard(isReturning);
   const playButton = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const options = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLElement>(null);
+  /** Also true while one of the options has the focus, so choosing a theme with a menu does not hide them. */
+  const [isInSettings, setInSettings] = useState(false);
+  const [isLeaving, setLeaving] = useState(false);
+  const leave = useEffectEvent(onPlay);
+  const isMenu = useTheme().water !== undefined;
+  const isStill = useMotion()[0].pace === 'still';
 
   useEffect(() => {
     let isCurrent = true;
@@ -65,6 +80,12 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
       isCurrent = false;
     };
   }, [choices, reading]);
+
+  useEffect(() => {
+    if (!isLeaving) return;
+    const timer = setTimeout(leave, coverMs);
+    return () => clearTimeout(timer);
+  }, [isLeaving]);
 
   const showWaiting = (key: MessageKey) => {
     setReport([{ key }]);
@@ -97,30 +118,79 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
     playButton.current?.focus({ preventScroll: true });
   };
 
+  const choose = (choice: PlayableScenario) => {
+    setInSettings(false);
+    onChoose(choice);
+  };
+
+  const onAction = () => {
+    if (isMenu && isInSettings) options.current?.querySelector<HTMLElement>('select, button, input')?.focus();
+    else if (isMenu && !isStill) setLeaving(true);
+    else onPlay();
+  };
+
+  /** The arrows also work from the action, which has the focus, and Escape comes back from the options. */
+  const onMenuKey = (event: KeyboardEvent) => {
+    const { target, key } = event;
+    if (!(target instanceof HTMLElement)) return;
+    const isInOptions = options.current?.contains(target) ?? false;
+    if (key === 'Escape' && isInOptions) return playButton.current?.focus({ preventScroll: true });
+    const step = { ArrowDown: 1, ArrowUp: -1 }[key];
+    if (step === undefined || isInOptions || target instanceof HTMLInputElement) return;
+    event.preventDefault();
+    const rows = [...(page.current?.querySelectorAll<HTMLInputElement>('.choice input') ?? [])];
+    const next = rows[(rows.findIndex(({ checked }) => checked) + step + rows.length) % rows.length];
+    // From here on the arrows are the ones of the browser, which also says the new choice aloud.
+    next?.focus({ preventScroll: true });
+    next?.click();
+  };
+
+  /** A click on what is already chosen opens it. */
+  const wasChosen = useRef(false);
+  const onMenuClick = ({ target, detail }: MouseEvent) => {
+    if (detail === 1 && wasChosen.current && target instanceof HTMLElement && target.closest('.choice')) playButton.current?.click();
+    wasChosen.current = false;
+  };
+
   return (
-    <main className="screen start" onClickCapture={(event) => isChoiceByKey(event) || ignoreEarlyPress(event)}>
-      <div className="screen-body">
-        <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
-          {text('app.name')}
-        </h1>
-        {/* Before the list, or the action would cover it on a small phone. */}
-        {read?.failure ? <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} /> : null}
-        <RunPicker
-          choices={choices}
-          chosen={chosen}
-          standings={read?.standings ?? new Map()}
-          onChoose={onChoose}
-          // A real click, so an early press is ignored here too.
-          onEnter={() => playButton.current?.click()}
-        />
-        <p className="prose start-report" role="status">
-          <Texts texts={report} />
-        </p>
+    <main
+      ref={page}
+      className="screen start"
+      data-still={isStill ? '' : undefined}
+      data-settings={isMenu && isInSettings ? '' : undefined}
+      onClickCapture={(event) => isChoiceByKey(event) || ignoreEarlyPress(event)}
+      onPointerDown={({ target }) => {
+        wasChosen.current = target instanceof Element && target.closest('.choice:has(:checked)') !== null;
+      }}
+      onKeyDown={isMenu ? onMenuKey : undefined}
+      onClick={isMenu ? onMenuClick : undefined}
+    >
+      {isMenu ? <Menu chosen={chosen} standing={read?.standings.get(chosen.id)} isInSettings={isInSettings} /> : null}
+      <div className="start-main">
+        <div className="screen-body">
+          <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
+            {text('app.name')}
+          </h1>
+          {/* Before the list, or the action would cover it on a small phone. */}
+          {read?.failure ? <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} /> : null}
+          <RunPicker
+            choices={choices}
+            chosen={chosen}
+            standings={read?.standings ?? new Map()}
+            onChoose={choose}
+            settings={isMenu ? { isChosen: isInSettings, onChoose: () => setInSettings(true) } : undefined}
+            // A real click, so an early press is ignored here too.
+            onEnter={() => playButton.current?.click()}
+          />
+          <p className="prose start-report" role="status">
+            <Texts texts={report} />
+          </p>
+        </div>
+        <div className="screen-actions">
+          <PlayButton ref={playButton} onPlay={onAction}>{text(isMenu && isInSettings ? 'start.openSettings' : 'start.play')}</PlayButton>
+        </div>
       </div>
-      <div className="screen-actions">
-        <PlayButton ref={playButton} onPlay={onPlay}>{text('start.play')}</PlayButton>
-      </div>
-      <div className="start-options">
+      <div ref={options} className="start-options" onFocusCapture={() => setInSettings(true)}>
         {children}
         <button type="button" onClick={() => void onExport()}>
           {text('history.export')}
@@ -137,7 +207,22 @@ export function StartScreen({ choices, chosen, onChoose, isReturning, onPlay, ch
           onChange={(event) => void onFile(event.currentTarget)}
         />
       </div>
+      {isLeaving ? <div className="menu-cover" aria-hidden="true" /> : null}
     </main>
+  );
+}
+
+/** The water of the menu, its edge and the scene of the choice. */
+function Menu({ chosen, standing, isInSettings }: { chosen: PlayableScenario; standing: Standing | undefined; isInSettings: boolean }) {
+  const choice = isInSettings ? 'settings' : chosen.id;
+  // Another choice sends another ring.
+  const splash = useMemo(() => ({ power: 0.5, choice }), [choice]);
+  return (
+    <>
+      <Water hasCredits isOpen streak={2} splash={splash} />
+      <WaterEdge />
+      {isInSettings ? null : <MenuScene chosen={chosen} standing={standing} />}
+    </>
   );
 }
 
@@ -153,7 +238,8 @@ async function readRecords(choices: readonly PlayableScenario[]): Promise<Standi
   await Promise.all(
     choices.filter(isClimb).map(async (climb) => {
       try {
-        standings.set(climb.id, { kind: 'record', value: await readRecordTotal(climb) });
+        const record = await readRecordReached(climb);
+        standings.set(climb.id, { kind: 'record', value: record?.total ?? null, rung: record?.rung });
       } catch (error) {
         failure = failureOf(error);
       }

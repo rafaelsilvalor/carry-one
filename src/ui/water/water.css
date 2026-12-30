@@ -18,7 +18,7 @@
   height: 0;
 }
 
-[data-water] :is(.run, .result, .training-end) {
+[data-water] :is(.run, .start, .result, .training-end) {
   isolation: isolate;
   /* Until the first frame, and where the browser cannot draw the water. */
   background: linear-gradient(var(--water-top), var(--water-middle) 55%, var(--water-bottom));
@@ -85,7 +85,7 @@
   --slope: 0;
 }
 
-[data-water] :is(.result, .training-end)::before {
+[data-water] :is(.start, .result, .training-end)::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -103,15 +103,15 @@
   background: var(--color-hit);
 }
 
-[data-water] :is(.result, .training-end) > .water-edge {
+[data-water] :is(.start, .result, .training-end) > .water-edge {
   position: fixed;
   top: 0;
-  left: calc(var(--panel-end) + var(--slope) * 50vh);
+  left: calc(var(--constants-from, var(--panel-end)) + var(--slope) * 50vh);
 }
 
-[data-water] :is(.result, .training-end) > .water-edge + .water-edge {
+[data-water] :is(.start, .result, .training-end) > .water-edge + .water-edge {
   top: 100vh;
-  left: calc(var(--panel-end) - var(--slope) * 50vh);
+  left: calc(var(--constants-from, var(--panel-end)) - var(--slope) * 50vh);
 }
 
 [data-water] :is(.result, .training-end) .screen-body {

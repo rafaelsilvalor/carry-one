@@ -108,6 +108,14 @@ _Evite_: barra, placa
 A cor larga do lado direito da tela, atrás de tudo. As **faixas** terminam na borda dela.
 _Evite_: faixa
 
+**Menu** (`menu`):
+O **Início** de um tema com **água**: as escolhas de um lado e a **cena** do outro. Nos outros temas o Início é uma lista.
+_Evite_: tela inicial
+
+**Cena** (`scene`):
+O desenho do **menu** que mostra até onde a pessoa chegou na escolha marcada: a escada da Escalada ou os níveis do Treino.
+_Evite_: ilustração
+
 **Água** (`water`):
 A parte opcional da **forma** com as cores do fundo em movimento. Ela enche a **listra** com os acertos seguidos e esvazia no erro.
 _Evite_: mar, fundo animado

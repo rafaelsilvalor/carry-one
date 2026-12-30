@@ -23,6 +23,7 @@ export function motionText({ pace, waterInQuestions, constantsInQuestions }: Mot
   return [pace, waterInQuestions && 'water', constantsInQuestions && 'constants'].filter(Boolean).join(' ');
 }
 
+const withoutBrowser = readMotionText(null, false);
 let current: Motion | undefined;
 const listeners = new Set<() => void>();
 
@@ -45,5 +46,5 @@ function setMotion(next: Motion): void {
 }
 
 export function useMotion(): [Motion, (next: Motion) => void] {
-  return [useSyncExternalStore(subscribe, readCurrent), setMotion];
+  return [useSyncExternalStore(subscribe, readCurrent, () => withoutBrowser), setMotion];
 }

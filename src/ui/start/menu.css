@@ -1,0 +1,375 @@
+/*
+ * The start of a theme with water: the choices on a panel to the left, and to the right a scene of what
+ * is chosen. Both sides are drawn on the same axis: each one is turned and leaned around the same point
+ * of the edge between them, so in their own measures everything is straight, and on the screen every
+ * bar ends on that edge. The angles are the ones of run/bands.css.
+ */
+[data-water] .start {
+  --panel-end: 48vw;
+  --constants-from: 85vw;
+  --slope: 0.2126;
+  --axis: skewX(-12deg);
+  /* Straight letters on a leaning edge. */
+  --upright: skewX(12deg);
+  --row: clamp(40px, 8.6vh, 88px);
+  --chosen-row: clamp(112px, 22vh, 224px);
+  --text-start: 7vw;
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+[data-water][data-tilt='deg4'] .start {
+  --slope: 0.105;
+  --axis: rotate(-4deg) skewX(-10deg);
+  --upright: none;
+}
+
+[data-water][data-tilt='deg10'] .start {
+  --axis: rotate(-10deg) skewX(-22deg);
+  --upright: none;
+}
+
+[data-water][data-tilt='straight'] .start {
+  --slope: 0;
+  --axis: none;
+  --upright: none;
+}
+
+.start-main {
+  display: contents;
+}
+
+[data-water] .start-main {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  width: var(--panel-end);
+  transform: var(--axis);
+  transform-origin: 100% 50%;
+}
+
+[data-water] .start .screen-body {
+  flex: none;
+  gap: 0.5rem;
+  padding: 0;
+  overflow-wrap: normal;
+  container-type: normal;
+}
+
+[data-water] .start :is(h1, .problem, .start-report, .choice, .menu-plate, .play) {
+  transform: var(--upright);
+  transform-origin: 0 50%;
+}
+
+[data-water] .start :is(h1, .problem, .start-report) {
+  margin-left: var(--text-start);
+}
+
+[data-water] .start h1 {
+  padding: 0;
+  font-size: clamp(1.75rem, 5.6vh, 3.5rem);
+}
+
+[data-water] .choices {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+}
+
+/* Heard, and not needed by who sees the list. */
+[data-water] .choices legend,
+[data-water] .choice-standing {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-water] .choice {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  gap: 0;
+  height: var(--row);
+  padding: 0 4vw 0 var(--text-start);
+  color: var(--front);
+}
+
+[data-water] .choice:has(:checked) {
+  height: var(--chosen-row);
+  background: none;
+  color: var(--band-question-text);
+}
+
+[data-water] .choice .choice-name {
+  color: inherit;
+  font-size: min(3.2vw, 6vh);
+  white-space: nowrap;
+}
+
+[data-water] .choice:hover:not(:has(:checked)) .choice-name {
+  color: var(--color-hit);
+}
+
+[data-water] .choice:has(:checked) .choice-name {
+  font-size: min(5.6vw, 11.5vh);
+}
+
+[data-water] .choice-description {
+  max-width: 30rem;
+  font-size: max(0.875rem, min(1.25vw, 2.2vh));
+  line-height: 1.25;
+}
+
+[data-water] .choice:not(:has(:checked)) .choice-description {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* The bar says which one is chosen. Forced colors take it away, and the mark comes back. */
+[data-water] .choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+[data-water] .choice:has(:focus-visible) {
+  outline: none;
+}
+
+[data-water] .choice:has(:focus-visible) .choice-name {
+  text-decoration: underline 0.045em;
+  text-underline-offset: 0.14em;
+}
+
+/* One bar for the whole list, that travels to the choice. It starts out of the screen in every tilt. */
+.menu-bar {
+  display: none;
+}
+
+[data-water] .menu-bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: -50vw;
+  z-index: -1;
+  display: block;
+  height: var(--chosen-row);
+  background: linear-gradient(to left, var(--band-question-end) 2.6vw, var(--band-question) 2.6vw);
+  transform: translateY(calc(var(--at) * var(--row)));
+}
+
+[data-water] .start .screen-actions {
+  position: static;
+  margin-left: var(--text-start);
+  background: none;
+}
+
+[data-water] .start .play {
+  flex: none;
+  min-height: 0;
+  height: clamp(48px, 8vh, 76px);
+  --lean: calc(var(--slope) * clamp(48px, 8vh, 76px));
+  padding: 0 calc(1.1em + var(--lean)) 0 1.1em;
+  background: var(--color-hit);
+  color: var(--color-ink);
+  font-size: min(3.2vw, 4.6vh);
+}
+
+[data-water]:is([data-tilt='frame']) .start .play {
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+}
+
+[data-water] .start .play:hover {
+  background: var(--color-text);
+}
+
+[data-water] .start .play:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -7px var(--color-ink);
+}
+
+/* The scene, from the edge to the right */
+[data-water] .menu-scene {
+  position: absolute;
+  inset: 0 0 0 var(--panel-end);
+  z-index: -1;
+  font-size: max(1.125rem, min(2vw, 3vh));
+  transform: var(--axis);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.menu-steps {
+  position: absolute;
+  display: flex;
+}
+
+.menu-steps i {
+  background: color-mix(in srgb, var(--color-hit) 14%, transparent);
+  border: 2px solid var(--color-hit);
+}
+
+.menu-steps [data-step='done'] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.menu-steps [data-step='here'] {
+  background: var(--band-question-end);
+  border-color: var(--band-question-end);
+}
+
+/* A staircase that rises to the right, with its feet under the screen */
+[data-run='climb'] .menu-steps {
+  inset: 16vh 15vw -30vh 5vw;
+  align-items: flex-end;
+  gap: 0.5vw;
+}
+
+[data-run='climb'] .menu-steps i {
+  flex: 1;
+  height: calc(38% + 62% * var(--i) / (var(--steps) - 1));
+  transform-origin: 50% 100%;
+}
+
+/* A ladder with a rung for each level */
+[data-run='training'] .menu-steps {
+  inset: 9vh auto 9vh 5vw;
+  flex-direction: column-reverse;
+  gap: 0.6vh;
+  width: 15vw;
+}
+
+[data-run='training'] .menu-steps i {
+  flex: 1;
+  transform-origin: 0 50%;
+}
+
+[data-run='training'] .menu-steps [data-step='here'] {
+  width: 125%;
+}
+
+.menu-plate {
+  position: absolute;
+  top: 13vh;
+  left: 4vw;
+  padding: 0.35em 1em 0.45em 0.7em;
+  background: var(--color-bg);
+}
+
+[data-run='training'] .menu-plate {
+  top: 32vh;
+  left: 23vw;
+}
+
+.menu-plate strong {
+  display: block;
+  font-size: min(13vh, 36vw / var(--length));
+  line-height: 0.95;
+}
+
+/* The options are the scene of their own row. */
+[data-water] .start-options {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--panel-end) + 9vw);
+  z-index: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: 0;
+  min-width: 20rem;
+  max-width: 34vw;
+  padding: 1rem 0;
+  color: var(--front);
+  font-size: max(1rem, 1.9vh);
+  transform: translateY(-50%);
+}
+
+[data-water] .start:not([data-settings]) .start-options {
+  display: none;
+}
+
+[data-water] .start-options::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3.5rem;
+  z-index: -1;
+  background: var(--color-bg);
+  transform: skewX(calc(-1 * atan(var(--slope))));
+}
+
+/* The water rises over the menu, and the next screen is already on it. */
+.menu-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(var(--color-hit) 0 10px, var(--water-top) 10px, var(--water-middle) 55%, var(--water-bottom));
+  animation: menu-cover 0.32s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+@keyframes menu-cover {
+  from {
+    transform: translateY(102%);
+  }
+}
+
+/* The choice of motion of the person, which starts as still where the device asks for less. */
+[data-water] .start:not([data-still]) .menu-bar {
+  transition: transform 0.22s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+[data-water] .start:not([data-still]) :is(.choice, .choice-name) {
+  transition:
+    height 0.22s cubic-bezier(0.2, 1, 0.4, 1),
+    font-size 0.22s cubic-bezier(0.2, 1, 0.4, 1);
+}
+
+[data-water] .start:not([data-still]) .menu-steps i {
+  animation: menu-rise 0.42s calc(var(--i) * 0.4s / var(--steps)) cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+
+[data-water] .start:not([data-still]) [data-run='training'] .menu-steps i {
+  animation-name: menu-reach;
+}
+
+[data-water] .start:not([data-still]) .menu-plate {
+  animation: menu-plate 0.3s 0.12s cubic-bezier(0.2, 1, 0.4, 1) backwards;
+}
+
+@keyframes menu-rise {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes menu-reach {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes menu-plate {
+  from {
+    opacity: 0;
+    translate: 6vw 0;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-water] .choice:has(:checked) {
+    outline: 4px solid;
+    outline-offset: -4px;
+  }
+
+  .menu-steps [data-step] {
+    forced-color-adjust: none;
+  }
+}

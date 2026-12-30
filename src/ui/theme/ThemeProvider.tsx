@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNod
 import { readThemeId, readTilt, savePageLook, saveThemeId, saveTilt } from '../../storage/settings';
 import { applyTheme, colorScheme } from './applyTheme';
 import type { Theme } from './format';
-import { chooseTheme } from './loadThemes';
+import { chooseTheme, wideThemeId } from './loadThemes';
 import { chooseTilt, roomForBands } from './tilts';
 import { ThemeContext, type ThemeChoice } from './useTheme';
 
@@ -13,9 +13,11 @@ interface Props {
 
 export function ThemeProvider({ themes, children }: Props) {
   const [id, setId] = useState(readThemeId);
+  // Only on opening: another size of the window never changes the theme in the middle of a run.
+  const [firstId] = useState(() => (typeof matchMedia === 'function' && readRoom() ? wideThemeId : undefined));
   const [wantedTilt, setWantedTilt] = useState(readTilt);
   const hasRoom = useSyncExternalStore(watchRoom, readRoom, () => false);
-  const theme = chooseTheme(themes, id ?? undefined);
+  const theme = chooseTheme(themes, id ?? firstId);
   const tilt = theme !== undefined && hasRoom ? chooseTilt(theme, wantedTilt) : undefined;
 
   // Before the paint, so colors, fonts, bands and effects change at once.

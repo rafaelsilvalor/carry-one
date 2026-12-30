@@ -17,6 +17,8 @@ interface Props {
   splash?: Splash | null;
   /** A constant that is clicked bursts, and becomes the name of someone whose open work the game uses. */
   hasCredits?: boolean;
+  /** Without a stripe: the tide is all over the screen, and the constants stay on the right of the edge. */
+  isOpen?: boolean;
 }
 
 export interface Splash {
@@ -68,7 +70,7 @@ export function WaterEdge() {
   );
 }
 
-function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false }: Props) {
+function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false, isOpen = false }: Props) {
   const { text } = useI18n();
   const { theme, tilt } = useTheme();
   const [motion] = useMotion();
@@ -86,7 +88,7 @@ function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false }
   const constantSpeed = isAsking && !motion.constantsInQuestions ? 0 : speed;
 
   /** What a frame reads: always the last render. */
-  const readState = useEffectEvent(() => ({ shape, speed, waterSpeed, constantSpeed, streak, labels }));
+  const readState = useEffectEvent(() => ({ isOpen, shape, speed, waterSpeed, constantSpeed, streak, labels }));
   const addLabel = useEffectEvent((label: Omit<Label, 'id' | 'bornAt' | 'credit' | 'age'>) => {
     const next = { ...label, id: lastId.current++, bornAt: performance.now(), credit: draw.current(), age: 0 };
     setLabels((before) => [...before, next]);
@@ -132,7 +134,7 @@ function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false }
         edge = { atTop: one.left - slope * one.top, slope };
       }
       // What is at the bottom of the screen covers it.
-      const floor = (page.querySelector('.run-help') ?? page.querySelector('.run-keys, .screen-actions'))?.getBoundingClientRect();
+      const floor = (page.querySelector('.run-help') ?? page.querySelector('.run-keys, :not(.start-main) > .screen-actions'))?.getBoundingClientRect();
       bed = { top: screen.height * 0.22, bottom: floor?.top ?? screen.height };
       wake.current();
     };
@@ -177,7 +179,7 @@ function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false }
       paint?.({ seconds: waterTime, colors: water, ring: ring.current });
       floating = floatingAt(constantTime, lanes).filter((one) => !burst.has(nameOf(one)));
       const under = floating.find((one) => nameOf(one) === lit);
-      paintScene(context, screen, { seconds: waterTime, water: paint && back, colors: water, stripe, edge, tideTop: tide, floating, lit: under });
+      paintScene(context, screen, { seconds: waterTime, water: paint && back, colors: water, stripe: state.isOpen ? null : stripe, edge, tideTop: tide, floating, lit: under });
       moveLabels(state.labels, state.speed, seconds);
 
       const isMoving = waterRate + constantRate + state.waterSpeed + state.constantSpeed > 0;
@@ -205,7 +207,7 @@ function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false }
     };
 
     const find = (event: PointerEvent | MouseEvent): Floating | undefined => {
-      if (!hasCredits || (event.target instanceof Element && event.target.closest('button, a, .screen-actions'))) return undefined;
+      if (!hasCredits || (event.target instanceof Element && event.target.closest('button, a, label, .screen-actions, .start-options'))) return undefined;
       const near = floating
         .filter(({ height }) => visible(height) > 0.35)
         .map((one) => ({ one, place: placeOf(one, edge, screen) }))

@@ -1,6 +1,8 @@
 import { readTheme, type Theme, type ThemeError } from './format';
 
 const defaultThemeId = 'mix';
+/** The first one on a computer, where its bands and its water fit. */
+export const wideThemeId = 'blue';
 
 /** Reads theme files by path. A bad file only takes itself out, and says why. */
 export function loadThemes(files: Readonly<Record<string, unknown>>): { themes: Theme[]; errors: ThemeError[] } {

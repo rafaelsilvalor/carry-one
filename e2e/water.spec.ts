@@ -8,11 +8,13 @@ import { bandProblems, brokenTexts, freeAxeFromHeldClock, seriousProblems } from
 import { visitScreens } from './screens';
 import { runAt, TrainingGame } from './trainingGame';
 
-/** Opens in the blue theme, with what the person chose before. A later visit keeps what changed since. */
+test.use({ chosenTheme: 'blue' });
+
+/** With what the person chose before. A later visit keeps what changed since. */
 async function choose(page: Page, saved: { tilt?: Tilt; motion?: string } = {}): Promise<void> {
   await page.addInitScript(({ tilt, motion }) => {
-    if (localStorage.getItem('carry-one.theme') !== null) return;
-    localStorage.setItem('carry-one.theme', 'blue');
+    if (localStorage.getItem('carry-one.chosen') !== null) return;
+    localStorage.setItem('carry-one.chosen', 'yes');
     if (tilt !== undefined) localStorage.setItem('carry-one.tilt', tilt);
     if (motion !== undefined) localStorage.setItem('carry-one.motion', motion);
   }, saved);
@@ -32,18 +34,23 @@ async function picturesOf(page: Page): Promise<{ water: string; stripe: string }
   });
 }
 
-test('starts with straight numbers, and only offers the motion where the water is drawn', async ({ page }) => {
-  const game = new Game(page);
-  await game.open();
-  await expect(page.getByLabel('Motion')).toHaveCount(0);
-  await page.getByLabel('Theme').selectOption({ label: 'Blue' });
-  await expect(page.getByLabel('Angle')).toHaveValue(blue.shape.tilts[0] as string);
-  await expect(page.getByLabel('Angle')).toHaveValue('frame');
-  await expect(page.getByLabel('Motion')).toHaveValue('full');
-  await expect(page.locator('canvas.water')).toHaveCount(0);
-  await game.playButton.focus();
-  await game.play();
-  await expect(page.locator('canvas.water')).toHaveCount(1);
+test.describe('in Mix', () => {
+  test.use({ chosenTheme: 'mix' });
+
+  test('has no motion to choose, until the person chooses Blue, which starts with straight numbers', async ({ page }) => {
+    const game = new Game(page);
+    await game.open();
+    await expect(page.getByLabel('Motion')).toHaveCount(0);
+    await expect(page.locator('canvas.water')).toHaveCount(0);
+    await page.getByLabel('Theme').focus();
+    await page.getByLabel('Theme').selectOption({ label: 'Blue' });
+    // The options stay on the screen, with the focus where it was.
+    await expect(page.getByLabel('Theme')).toBeFocused();
+    await expect(page.getByLabel('Angle')).toHaveValue(blue.shape.tilts[0] as string);
+    await expect(page.getByLabel('Angle')).toHaveValue('frame');
+    await expect(page.getByLabel('Motion')).toHaveValue('full');
+    await expect(page.locator('canvas.water')).toHaveCount(1);
+  });
 });
 
 for (const { name, motion, water, stripe } of [
@@ -107,9 +114,11 @@ test('keeps the choice of motion for the next visit', async ({ page }) => {
   await choose(page);
   const game = new Game(page);
   await game.open();
+  await game.openSettings();
   await page.getByLabel('Motion').selectOption({ label: 'Soft' });
   await page.getByLabel('Constants move in questions').uncheck();
   await game.reload();
+  await game.openSettings();
   await expect(page.getByLabel('Motion')).toHaveValue('soft');
   await expect(page.getByLabel('Water moves in questions')).toBeChecked();
   await expect(page.getByLabel('Constants move in questions')).not.toBeChecked();
@@ -179,6 +188,7 @@ test.describe('with less motion on the device', () => {
     await choose(page);
     const game = new Game(page);
     await game.open();
+    await game.openSettings();
     await expect(page.getByLabel('Motion')).toHaveValue('still');
     await expect(page.getByLabel('Water moves in questions')).toHaveCount(0);
     await page.getByLabel('Motion').selectOption({ label: 'Soft' });

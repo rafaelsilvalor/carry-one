@@ -186,7 +186,13 @@ export class Game {
     if (this.isClockHeld) await this.wait(1000);
   }
 
+  /** In the menu of a theme with water, the options are the scene of the last row. */
+  async openSettings(): Promise<void> {
+    if ((await this.page.locator('.start .menu-scene').count()) > 0) await this.choices.last().click();
+  }
+
   async import(file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+    await this.openSettings();
     const chooser = this.page.waitForEvent('filechooser');
     await this.button('history.import').click();
     await (await chooser).setFiles(file);
@@ -194,6 +200,7 @@ export class Game {
   }
 
   async export(): Promise<void> {
+    await this.openSettings();
     await this.button('history.export').click();
     await this.waitForReport();
   }

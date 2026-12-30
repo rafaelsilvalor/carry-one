@@ -12,7 +12,8 @@ export interface StripeFrame {
   /** Already painted, to stretch over the screen. Without it, what is behind the canvas shows. */
   water: CanvasImageSource | null;
   colors: WaterColors;
-  stripe: string;
+  /** `null` without one. */
+  stripe: string | null;
   edge: Edge;
   /** In pixels from the top of the screen. */
   tideTop: number;
@@ -43,15 +44,17 @@ export function paintScene(context: CanvasRenderingContext2D, screen: { width: n
   if (water === null) context.clearRect(0, 0, width, height);
   else context.drawImage(water, 0, 0, width, height);
   context.save();
-  context.beginPath();
-  context.moveTo(edge.atTop, 0);
-  context.lineTo(width, 0);
-  context.lineTo(width, height);
-  context.lineTo(edge.atTop + edge.slope * height, height);
-  context.clip();
-  context.globalAlpha = 0.45;
-  context.fillStyle = stripe;
-  context.fillRect(0, 0, width, height);
+  if (stripe !== null) {
+    context.beginPath();
+    context.moveTo(edge.atTop, 0);
+    context.lineTo(width, 0);
+    context.lineTo(width, height);
+    context.lineTo(edge.atTop + edge.slope * height, height);
+    context.clip();
+    context.globalAlpha = 0.45;
+    context.fillStyle = stripe;
+    context.fillRect(0, 0, width, height);
+  }
 
   wave(context, screen, colors.crest, 0.45, tideTop - 10, 9, seconds * 64);
   wave(context, screen, colors.tide, 0.8, tideTop, 7, seconds * 88 + 90);
