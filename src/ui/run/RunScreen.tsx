@@ -177,7 +177,8 @@ export function RunScreen<Run extends AnyRun>({
   // Typing gives another view, but the run only changes with an answer or on leaving.
   const run: Run = view.run;
   const tellAnswer = useEffectEvent(onAnswer);
-  useEffect(() => {
+  // Before the paint, or a page that closes as soon as the person sees the end would lose the run.
+  useLayoutEffect(() => {
     if (run.answers.length > 0) tellAnswer(run);
   }, [run]);
 
