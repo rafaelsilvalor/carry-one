@@ -1,7 +1,7 @@
 import addSub from '../scenarios/climb-add-sub.json' with { type: 'json' };
 import type { Page } from '@playwright/test';
 import type { Question } from '../src/core/engine/question';
-import { explain } from '../src/core/engine/shortcut';
+import { explain, toolFor } from '../src/core/engine/shortcut';
 import { readMistake } from '../src/core/validators/readMistake';
 import { pickText } from '../src/ui/i18n/translator';
 import { rewrittenPieces, solvedPieces, textOf } from '../src/ui/training/mistakeHelpView';
@@ -302,8 +302,10 @@ test('explains the question that was missed, and the answer that was typed', asy
     const line = textOf(isFact ? solvedPieces(english, explanation.fact) : rewrittenPieces(english, missed, explanation.rewritten));
     // With nothing to open, the idea takes the place of the line.
     const more = isFact && explanation.neighbors.length === 0 ? english.message(explanation.idea) : line;
+    const tool = toolFor(missed, explanation);
+    const named = tool === undefined ? '' : ` ${text('help.tool', { tool: { key: `tool.${tool}`, values: {} } })}`;
     await game.wait(1000);
-    await expect(game.run.locator('.mistake-help > [aria-live]')).toHaveText(`${english.message(mistake)} ${more}`);
+    await expect(game.run.locator('.mistake-help > [aria-live]')).toHaveText(`${english.message(mistake)} ${more}${named}`);
     await game.goOn();
   }
 });
