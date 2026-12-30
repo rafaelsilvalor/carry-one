@@ -45,6 +45,7 @@ Comandos (o `e2e` usa o Chromium do Playwright; em máquina nova, rode antes `np
 | `src/storage/` | IndexedDB, exportar e importar JSON; `localStorage` só para preferências lidas antes da primeira tela | conter regra do jogo |
 | `src/ui/` | telas, teclado, sons, leitura dos temas | calcular pontos ou níveis |
 | `scenarios/`, `themes/`, `locales/` | só arquivos JSON | conter código |
+| `offline/` | a cópia do jogo que abre sem internet, e o passo do build que a escreve (`docs/adr/0033`) | mexer nas runs |
 | `docs/adr/` | decisões explicadas | |
 
 O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como parâmetro. O lint barra importações proibidas.

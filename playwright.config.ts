@@ -22,6 +22,8 @@ export default defineConfig({
   use: {
     locale: 'en-US',
     viewport: { width: 1280, height: 800 },
+    // Only e2e/offline.spec.ts has it: here it would hide from the tests what they change on the network.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'published', testIgnore: onlyInDev, use: { baseURL: published } },

@@ -25,7 +25,7 @@ O `check` confere tipos, lint, testes e as skills. O `npm run e2e` joga no naveg
 - [Decisões, com exemplos](docs/adr/)
 - [Regras para agentes de IA](AGENTS.md)
 
-Seus dados de treino ficam só no seu aparelho.
+Depois da primeira visita, o jogo abre sem internet, e dá para instalar pelo navegador. Seus dados de treino ficam só no seu aparelho.
 
 ---
 
@@ -45,7 +45,7 @@ npm run check
 
 `npm run e2e` plays the game in a browser. Run `npx playwright install chromium` once before it.
 
-Code and commits are in English. The rules, the glossary and the decision records are in Brazilian Portuguese. Your training data stays on your device.
+Code and commits are in English. The rules, the glossary and the decision records are in Brazilian Portuguese. After the first visit the game opens without a network, and the browser can install it. Your training data stays on your device.
 
 ## License
 

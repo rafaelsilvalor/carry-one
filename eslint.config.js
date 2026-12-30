@@ -19,6 +19,7 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.strict,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
+  { files: ['offline/worker.js'], languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly', __MUSIC__: 'readonly' } } },
   { files: ['src/ui/**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
   {
     files: ['src/core/**/*.ts'],
