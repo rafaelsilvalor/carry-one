@@ -12,9 +12,9 @@ import { load, loadAny, withValue, type Path } from './scenarios';
 const published = [
   { id: 'climb-add-sub', version: 1, fingerprint: 'eb40a292f62ddf5c' },
   { id: 'climb-all-areas', version: 1, fingerprint: 'c0af9fff68fd8848' },
-  { id: 'sprint-hard', version: 1, fingerprint: '1a818b42b5e1fa94' },
-  { id: 'sprint-light', version: 1, fingerprint: 'f47b9495ff1a895c' },
-  { id: 'sprint-medium', version: 1, fingerprint: '9eb3331e15e90d26' },
+  { id: 'sprint-hard', version: 1, fingerprint: '17b8d22f1e867507' },
+  { id: 'sprint-light', version: 1, fingerprint: '722cda2788a81d95' },
+  { id: 'sprint-medium', version: 1, fingerprint: '3ac8005fb78f9a07' },
   { id: 'training', version: 1, fingerprint: '78e1e7f20cd4dfe0' },
   { id: 'training', version: 2, fingerprint: '4611c85daf824f0a' },
 ];

@@ -21,7 +21,7 @@ O que o jogo faz, em um lugar só. Os números ficam nos cenários; aqui está o
 - **Contas:** os níveis saem em blocos embaralhados pela semente, cada um uma vez por bloco (docs/adr/0024).
 - **Os 2 minutos:** começam quando a primeira conta aparece, e nada os para, nem a resposta certa depois de um erro, nem a aba escondida. Uma resposta dada até o último instante vale. A conta aberta depois disso não conta em nada.
 - **Erro:** só zera a sequência.
-- **Bônus de acerto:** a partir de 10 respostas, certas ou erradas.
+- **Bônus de acerto:** a partir de 8 respostas, certas ou erradas.
 - **Sair** depois dos 2 minutos é uma run inteira. Antes, não vale recorde.
 
 ## Pontos
