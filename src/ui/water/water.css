@@ -18,7 +18,7 @@
   height: 0;
 }
 
-[data-water] :is(.run, .start, .result, .training-end, .credits, .evolution) {
+[data-water] :is(.run, .start, .result, .training-home, .training-end, .placement, .credits, .evolution) {
   isolation: isolate;
   /* Until the first frame, and where the browser cannot draw the water. */
   background: linear-gradient(var(--water-top), var(--water-middle) 55%, var(--water-bottom));
@@ -72,20 +72,20 @@
 }
 
 /* The end of a run: everything that is read stays on a panel, with the same edge as the bands. */
-[data-water] :is(.result, .training-end, .credits, .evolution) {
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) {
   --slope: 0.2126;
   --panel-end: 80vw;
 }
 
-[data-water][data-tilt='deg4'] :is(.result, .training-end, .credits, .evolution) {
+[data-water][data-tilt='deg4'] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) {
   --slope: 0.105;
 }
 
-[data-water][data-tilt='straight'] :is(.result, .training-end, .credits, .evolution) {
+[data-water][data-tilt='straight'] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) {
   --slope: 0;
 }
 
-[data-water] :is(.start, .result, .training-end, .credits, .evolution)::before {
+[data-water] :is(.start, .result, .training-home, .training-end, .placement, .credits, .evolution)::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -103,19 +103,39 @@
   background: var(--color-hit);
 }
 
-[data-water] :is(.start, .result, .training-end, .credits, .evolution) > .water-edge {
+[data-water] :is(.start, .result, .training-home, .training-end, .placement, .credits, .evolution) > .water-edge {
   position: fixed;
   top: 0;
   left: calc(var(--constants-from, var(--panel-end)) + var(--slope) * 50vh);
 }
 
-[data-water] :is(.start, .result, .training-end, .credits, .evolution) > .water-edge + .water-edge {
+[data-water] :is(.start, .result, .training-home, .training-end, .placement, .credits, .evolution) > .water-edge + .water-edge {
   top: 100vh;
   left: calc(var(--constants-from, var(--panel-end)) - var(--slope) * 50vh);
 }
 
-[data-water] :is(.result, .training-end, .credits) .screen-body {
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits) .screen-body {
   width: calc(var(--panel-end) - var(--slope) * 50vh);
+}
+
+/* On a large screen the words grow with it, as the ones of the menu do. */
+[data-water] :is(.result, .training-home, .placement) {
+  font-size: max(2rem, min(3.8vh, 2.5vw));
+}
+
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits) .prose {
+  max-width: 34em;
+  font-size: max(1.125rem, min(2.2vh, 1.4vw));
+}
+
+[data-water] .training-home .training-level strong {
+  font-size: min(12cqw, max(6rem, 12vh));
+}
+
+[data-water] .credits ul.prose {
+  max-width: none;
+  font-size: max(1rem, min(2vh, 1.3vw));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24em), 1fr));
 }
 
 /* The total is the band of the question, from the side of the screen. */
@@ -139,6 +159,161 @@
   z-index: -1;
   background: var(--band-question);
   clip-path: inherit;
+}
+
+/*
+ * The actions, with the shape of the menu: the first one lit, and the others quiet beside it. As wide as
+ * the panel is at its lower end, where a long page goes under them.
+ */
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  width: calc(var(--panel-end) - var(--slope) * 50vh);
+  padding: 1vh 1rem 2.6vh var(--side);
+}
+
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions > button {
+  --tall: max(52px, 8.4vh);
+  --lean: calc(var(--slope) * var(--tall));
+  flex: none;
+  min-height: 0;
+  height: var(--tall);
+  padding: 0 calc(1.1em + var(--lean)) 0 calc(1.1em + var(--lean));
+  border: 0;
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  white-space: nowrap;
+}
+
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions > .play {
+  background: var(--color-hit);
+  color: var(--color-ink);
+  font-size: min(3vw, 4.6vh);
+}
+
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions > .play:hover {
+  background: var(--color-text);
+}
+
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions > .to-start {
+  font-size: min(1.9vw, 3vh);
+}
+
+/* A ring would be cut by the lean, so it is the line of the menu. */
+[data-water] :is(.result, .training-home, .training-end, .placement, .credits, .evolution) > .screen-actions > button:focus-visible {
+  outline: none;
+  text-decoration: underline 0.09em;
+  text-underline-offset: 0.16em;
+}
+
+/* On the full color of a new record, everything is the other way around. */
+[data-water] .result[data-new-record] > .screen-actions {
+  background: var(--color-hit);
+}
+
+[data-water] .result[data-new-record] > .screen-actions > .play {
+  background: var(--color-ink);
+  color: var(--color-hit);
+}
+
+[data-water] .result[data-new-record] > .screen-actions > .play:hover {
+  background: var(--color-bg);
+}
+
+/* A new rung: the band of the question takes the screen for a moment, over the water. */
+[data-water] .run-shout {
+  --slope: 0.2126;
+  --rise: 0.16em;
+  place-content: center start;
+  justify-items: start;
+  background: linear-gradient(var(--water-top), var(--water-middle) 55%, var(--water-bottom));
+  color: var(--color-text);
+}
+
+[data-water][data-tilt='deg4'] .run-shout {
+  --slope: 0.105;
+}
+
+[data-water][data-tilt='straight'] .run-shout {
+  --slope: 0;
+  --rise: 0em;
+}
+
+[data-water] .run-shout strong {
+  isolation: isolate;
+  position: relative;
+  width: 92cqw;
+  padding: var(--rise) 12cqw 0 8cqw;
+  background: var(--band-question-end);
+  color: var(--color-ink);
+  /* The letters, and the sides that they leave. */
+  font-size: min(130cqw / var(--length), 44cqh);
+  clip-path: polygon(0 var(--rise), 100% 0, calc(100% - var(--slope) * (1.25em + var(--rise))) 100%, 0 100%);
+}
+
+[data-water] .run-shout strong::before {
+  content: '';
+  position: absolute;
+  inset: 0 3cqw 0 0;
+  z-index: -1;
+  background: var(--tone);
+  clip-path: inherit;
+}
+
+[data-water] .run-shout p {
+  margin-left: 8cqw;
+  padding: 0.05em 0.7em 0.12em;
+  background: var(--color-bg);
+}
+
+/* Leaving: the panel leans, and its words do not. */
+[data-water] .run-leaving {
+  --slope: 0.2126;
+  width: min(40rem, 80vw);
+  padding: 2.25rem 4.5rem 2.25rem 4rem;
+  overflow: visible;
+  border: 0;
+  border-right: 18px solid var(--band-question-end);
+  font-size: 1.25rem;
+  transform: skewX(calc(-1 * atan(var(--slope))));
+}
+
+[data-water][data-tilt='deg4'] .run-leaving {
+  --slope: 0.105;
+}
+
+[data-water][data-tilt='straight'] .run-leaving {
+  --slope: 0;
+}
+
+[data-water] .run-leaving > * {
+  transform: skewX(atan(var(--slope)));
+}
+
+[data-water] .run-leaving h2 {
+  font-size: 3rem;
+}
+
+[data-water] .run .run-leaving button {
+  --lean: calc(var(--slope) * 60px);
+  height: 60px;
+  padding: 0 calc(1em + var(--lean));
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--font-display-weight);
+}
+
+[data-water] .run .run-leaving button:first-child {
+  background: var(--color-hit);
+  color: var(--color-ink);
+}
+
+[data-water] .run .run-leaving button:focus-visible {
+  outline: none;
+  text-decoration: underline 0.09em;
+  text-underline-offset: 0.16em;
 }
 
 /* The names of who made what the game uses */

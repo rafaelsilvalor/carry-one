@@ -10,6 +10,7 @@ import { failureOf } from '../screenText';
 import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { Water, WaterEdge } from '../water/Water';
 import { DamagedEntries } from './DamagedEntries';
 import { loadProgress } from './keepTraining';
 import './training.css';
@@ -77,6 +78,8 @@ export function TrainingHome({ scenario, hasDecided, onTrain, onTest, onStart }:
 
   return (
     <main className="screen training-home" onClickCapture={ignoreEarlyPress}>
+      <Water hasCredits />
+      <WaterEdge />
       <div className="screen-body">
         {known === null ? (
           <>

@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/useI18n';
 import { PlayButton } from '../PlayButton';
 import '../screens.css';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
+import { Water, WaterEdge } from '../water/Water';
 import './placement.css';
 import { minutesOfWholeTest } from './placementView';
 
@@ -23,6 +24,8 @@ export function PlacementIntro({ scenario, hasProgress, onStart, onSkip }: Props
   const title = text('placement.title');
   return (
     <main className="screen placement placement-intro" onClickCapture={ignoreEarlyPress}>
+      <Water hasCredits />
+      <WaterEdge />
       <div className="screen-body">
         <h1 style={{ '--length': title.length } as CSSProperties}>{title}</h1>
         {/* The focus goes to the button, which brings this to a screen reader. */}

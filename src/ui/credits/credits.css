@@ -7,7 +7,7 @@
   font-size: clamp(2.5rem, 9vh, 5rem);
 }
 
-.credits ul {
+.credits ul.prose {
   max-width: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));

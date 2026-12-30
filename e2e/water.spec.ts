@@ -207,6 +207,35 @@ test.describe('with less motion on the device', () => {
     });
   }
 
+  for (const { width, height, tilt } of [
+    { width: 800, height: 600, tilt: 'deg10' },
+    { width: 1366, height: 641, tilt: 'frame' },
+    { width: 1920, height: 1080, tilt: 'deg4' },
+  ] as const) {
+    test(`has the water, and every text whole, around the Training and the placement test at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await choose(page, { tilt });
+      const game = new TrainingGame(page);
+      await game.openWithHeldClock();
+      const inspect = async (screen: string) => {
+        await game.wait(200);
+        await expect(page.locator('canvas.water'), screen).toHaveCount(1);
+        expect.soft(await brokenTexts(page), screen).toEqual([]);
+        expect.soft(await textsOverWater(page), screen).toEqual([]);
+      };
+      await game.goToTraining();
+      await inspect('before the first run');
+      await game.press('training.takeTest');
+      await inspect('introduction of the test');
+      await game.play();
+      await game.wait(1000);
+      for (let i = 0; i < 5; i++) await game.answer(i < 3 ? 'right' : 'wrong');
+      await game.wait(3000);
+      await expect(page.locator('.placement-end')).toBeVisible();
+      await inspect('end of the test');
+    });
+  }
+
   for (const { width, height, leans } of [
     { width: 800, height: 600, leans: ['frame', 'deg10'] },
     { width: 1280, height: 600, leans: ['frame', 'deg10'] },

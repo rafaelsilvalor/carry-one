@@ -42,7 +42,7 @@
   --climb: 0px;
   /* The turn takes the left end of the panel further down. */
   --row: max(36px, 6.2vh);
-  --chosen-row: max(112px, 17vh);
+  --chosen-row: max(100px, 17vh);
 }
 
 [data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
@@ -143,6 +143,11 @@
   font-size: min(5.2vw, 11.5vh);
 }
 
+/* Two lines go under it, and a taller bar would take the action out of the screen. */
+[data-water][data-tilt='deg10'] .choice:has(:checked) .choice-name {
+  font-size: min(5.2vw, 9.5vh);
+}
+
 [data-water] .choice-description {
   max-width: 26em;
   font-size: max(0.875rem, min(1.25vw, 2.2vh));
@@ -215,7 +220,8 @@
 
 [data-water] .start .play:focus-visible {
   outline: none;
-  box-shadow: inset 0 -7px var(--color-ink);
+  text-decoration: underline 0.09em;
+  text-underline-offset: 0.16em;
 }
 
 /* The scene, from the edge to the right */
@@ -427,8 +433,29 @@
   max-width: 34vw;
   padding: 1rem 0;
   color: var(--front);
-  font-size: max(1rem, 1.9vh);
+  font-size: max(1rem, min(1.7vw, 2.5vh));
   transform: translateY(-50%);
+}
+
+/* What it is on one side, and what is chosen on the other */
+[data-water] .start-options > label:not(.start-check) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  color: var(--quiet);
+}
+
+[data-water] .start-options :is(button, select, .start-check) {
+  min-height: max(44px, 5vh);
+}
+
+[data-water] .start-options select {
+  color: var(--front);
+  font-family: var(--font-display);
+  font-size: 1.1em;
+  font-weight: var(--font-display-weight);
 }
 
 [data-water] .start:not([data-settings]) .start-options {
@@ -438,7 +465,8 @@
 [data-water] .start-options::before {
   content: '';
   position: absolute;
-  inset: 0 -3.5rem;
+  /* What it leans from its middle to its ends */
+  inset: 0 calc(-1 * max(3.5rem, 7vh));
   z-index: -1;
   background: var(--color-bg);
   transform: skewX(calc(-1 * atan(var(--slope))));

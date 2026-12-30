@@ -696,21 +696,6 @@
   border-color: var(--color-hit);
 }
 
-[data-water] .evolution .screen-actions {
-  /* As wide as the panel is at its lower end, where a long page goes under it. */
-  width: calc(var(--panel-end) - var(--low));
-  padding: 1vh 0 2vh var(--side);
-}
-
-[data-water] .evolution .play {
-  background: var(--color-hit);
-  color: var(--color-ink);
-}
-
-[data-water] .evolution .play:hover {
-  background: var(--front);
-}
-
 /* Colors are the ones of the person: the borders and the marks say the rest. */
 @media (forced-colors: active) {
   .evolution-level[data-state='here'] {
