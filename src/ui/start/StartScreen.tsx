@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import type { ClimbScenario, Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
+import type { ClimbScenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { StorageFailure } from '../../storage/database';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -14,6 +14,7 @@ import { loadProgress } from '../training/keepTraining';
 import { levelNumber } from '../training/trainingView';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { downloadFile } from './downloadFile';
+import type { PlayableScenario } from './climbs';
 import { exportHistory, importHistory } from './history';
 import { RunPicker, type Standing, type Standings } from './RunPicker';
 
@@ -27,9 +28,9 @@ interface StandingsRead {
 const waitingMs = 200;
 
 interface Props {
-  choices: readonly Scenario[];
-  chosen: Scenario;
-  onChoose(choice: Scenario): void;
+  choices: readonly PlayableScenario[];
+  chosen: PlayableScenario;
+  onChoose(choice: PlayableScenario): void;
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
   onPlay(): void;
@@ -146,7 +147,7 @@ function isChoiceByKey({ target, detail }: MouseEvent): boolean {
 }
 
 /** It never rejects: what can be read shows, also when the rest cannot. */
-async function readRecords(choices: readonly Scenario[]): Promise<StandingsRead> {
+async function readRecords(choices: readonly PlayableScenario[]): Promise<StandingsRead> {
   const standings = new Map<string, Standing>();
   let failure: StorageFailure | null = null;
   await Promise.all(
@@ -162,7 +163,7 @@ async function readRecords(choices: readonly Scenario[]): Promise<StandingsRead>
 }
 
 /** Never rejects: without it, the row goes without a level, and the Training says why. */
-async function readLevels(choices: readonly Scenario[]): Promise<Standings> {
+async function readLevels(choices: readonly PlayableScenario[]): Promise<Standings> {
   const standings = new Map<string, Standing>();
   for (const training of choices.filter(isTraining)) {
     try {
@@ -175,5 +176,5 @@ async function readLevels(choices: readonly Scenario[]): Promise<Standings> {
   return standings;
 }
 
-const isClimb = (scenario: Scenario): scenario is ClimbScenario => scenario.run === 'climb';
-const isTraining = (scenario: Scenario): scenario is TrainingScenario => scenario.run === 'training';
+const isClimb = (scenario: PlayableScenario): scenario is ClimbScenario => scenario.run === 'climb';
+const isTraining = (scenario: PlayableScenario): scenario is TrainingScenario => scenario.run === 'training';

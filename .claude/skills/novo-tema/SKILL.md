@@ -72,7 +72,7 @@ Opcional. `shape` põe uma faixa atrás da conta e outra atrás da resposta, em 
 - `bands.question` e `bands.answer` têm `fill`, a cor da faixa, `text`, com 4,5 sobre `fill`, e `end`, a ponta, que não leva texto.
 - `stripe` é a listra do fundo, à direita. `text`, `muted`, `hit`, `miss` e `rung` passam sobre ela, com 4,5.
 
-Outra inclinação ou outro desenho muda o código, e `docs/adr/0024-a-theme-can-have-a-shape.md` diz por quê.
+Outra inclinação ou outro desenho muda o código, e `docs/adr/0025-a-theme-can-have-a-shape.md` diz por quê.
 
 Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou mantido da Mistura de propósito.
 

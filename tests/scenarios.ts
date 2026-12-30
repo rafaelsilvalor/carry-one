@@ -1,5 +1,11 @@
 import type { ScenarioError } from '../src/core/scenario/errors';
-import { loadScenario, type ClimbScenario, type Scenario, type TrainingScenario } from '../src/core/scenario/loadScenario';
+import {
+  loadScenario,
+  type ClimbScenario,
+  type Scenario,
+  type SprintScenario,
+  type TrainingScenario,
+} from '../src/core/scenario/loadScenario';
 
 export type Path = readonly (string | number)[];
 
@@ -29,6 +35,12 @@ export function load(files: readonly unknown[], id = 'climb-add-sub'): ClimbScen
 export function loadTraining(file: unknown): TrainingScenario {
   const scenario = loadAny([file], 'training');
   if (scenario.run !== 'training') throw new Error(`Not a Training: ${scenario.run}`);
+  return scenario;
+}
+
+export function loadSprint(file: unknown): SprintScenario {
+  const scenario = loadAny([file], 'sprint-test');
+  if (scenario.run !== 'sprint') throw new Error(`Not a Sprint: ${scenario.run}`);
   return scenario;
 }
 
