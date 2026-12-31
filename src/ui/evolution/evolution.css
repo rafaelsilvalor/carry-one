@@ -89,8 +89,9 @@
 .evolution-column p {
   padding: 0.3rem 0;
   background: var(--plate);
-  font-size: 1rem;
-  line-height: 1.3rem;
+  /* Here and in the levels, larger letters in the browser grow only as far as the column has room. */
+  font-size: min(1rem, 40cqw);
+  line-height: 1.3em;
   text-align: center;
   white-space: nowrap;
 }
@@ -107,8 +108,9 @@
   background: var(--color-bg);
   color: var(--quiet);
   border: 2px dashed var(--rule);
-  font-size: 1.125rem;
+  font-size: min(1.125rem, 45cqw);
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -146,8 +148,8 @@
   position: absolute;
   top: -2px;
   left: -2px;
-  width: 0.9rem;
-  height: 0.9rem;
+  width: min(0.9rem, 32cqw);
+  height: min(0.9rem, 32cqw);
   background: var(--here);
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
@@ -251,6 +253,7 @@
 /* The chosen level or run: the band of the question, from the side of the screen */
 .evolution-detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--gap);
 }
@@ -338,7 +341,9 @@
 }
 
 .evolution-chart {
-  padding: 0.6rem 3.5rem 0 3.75rem;
+  /* On a narrow phone, larger letters in the browser grow only as far as the line keeps some room. */
+  padding: 0.6rem min(3.5rem, 22vw) 0 min(3.75rem, 22vw);
+  font-size: min(0.875rem, 6vw);
 }
 
 .evolution-plot {
@@ -369,7 +374,7 @@
 .evolution-line span {
   position: absolute;
   right: 100%;
-  padding-right: 0.6rem;
+  padding-right: min(0.6rem, 3vw);
   color: var(--quiet);
   white-space: nowrap;
   transform: translateY(-50%);
@@ -382,7 +387,7 @@
 .evolution-line[data-target] span {
   right: auto;
   left: 100%;
-  padding: 0 0 0 0.6rem;
+  padding: 0 0 0 min(0.6rem, 3vw);
   color: var(--front);
 }
 
@@ -528,7 +533,7 @@
 
 .evolution-last li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  grid-template-columns: minmax(0, 1fr) min(8.5rem, 60%);
   align-items: center;
   gap: 0.6rem;
   font-size: 1.125rem;
@@ -576,6 +581,12 @@
     grid-area: 1 / 2 / span 3;
     align-self: center;
   }
+
+  /* Here it has half of the width. */
+  .evolution .evolution-chart {
+    padding-inline: min(3.75rem, 9vw) min(3.5rem, 9vw);
+    font-size: min(0.875rem, 2.6vw);
+  }
 }
 
 @media (min-width: 800px) and (min-height: 600px) {
@@ -611,8 +622,12 @@
     font-size: var(--word);
   }
 
-  .evolution :is(.evolution-chart, .evolution-table, .evolution-key) {
+  .evolution :is(.evolution-table, .evolution-key) {
     font-size: calc(0.875 * var(--word));
+  }
+
+  .evolution .evolution-chart {
+    font-size: min(calc(0.875 * var(--word)), 2.6vw);
   }
 
   .evolution .evolution-facts dd {

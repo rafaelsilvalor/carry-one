@@ -5,12 +5,29 @@ import type { Page } from '@playwright/test';
 /** What axe finds in the screen as it is, and the rules it could check. */
 export async function seriousProblems(page: Page): Promise<{ problems: string[]; checked: string[] }> {
   // Without the legacy mode, axe ends in a second page, where the held clock stops it.
-  const { violations, passes } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+  // Axe leaves the size of what is pressed out, unless asked.
+  const axe = new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).setLegacyMode();
+  const { violations, passes } = await axe.analyze();
   const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical');
+  for (const violation of serious.filter(({ id }) => id === 'target-size')) {
+    const isUnderAction = await Promise.all(violation.nodes.map(({ target }) => isLargeUnderAction(page, target.join(' '))));
+    violation.nodes = violation.nodes.filter((_, i) => !isUnderAction[i]);
+    if (violation.nodes.length === 0) serious.splice(serious.indexOf(violation), 1);
+  }
   return {
     problems: serious.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`),
     checked: passes.map(({ id }) => id),
   };
+}
+
+/** Axe counts only the part that shows, and the page scrolls under the action, which stays over its end. */
+function isLargeUnderAction(page: Page, selector: string): Promise<boolean> {
+  return page.evaluate((target) => {
+    const box = document.querySelector(target)?.getBoundingClientRect();
+    const action = document.querySelector('.screen-actions')?.getBoundingClientRect();
+    if (box === undefined || action === undefined) return false;
+    return box.width >= 24 && box.height >= 24 && box.bottom > action.top && box.top < action.bottom;
+  }, selector);
 }
 
 /** Axe takes its steps with timers of zero, which would wait forever. The game has none of those. */

@@ -91,15 +91,19 @@
   margin-left: var(--text-start);
 }
 
+[data-water] .start:has(.start-main :is(.problem, .start-report:not(:empty))) .choice-description {
+  font-size: max(min(0.875rem, 2.34vh), min(1.25vw, 2.2vh));
+}
+
 /* Three lines of it leave the action whole in a low window. */
 [data-water] .start .start-report {
-  font-size: max(1rem, min(1.125rem, 2.6vh));
+  font-size: max(min(1rem, 3vh), min(1.125rem, 2.6vh));
   line-height: 1.25;
 }
 
 [data-water] .start h1 {
   padding: 0;
-  font-size: max(1.75rem, 5.6vh);
+  font-size: max(min(1.75rem, 7vh), 5.6vh);
 }
 
 [data-water] .choices {
@@ -159,7 +163,8 @@
 
 [data-water] .choice-description {
   max-width: 26em;
-  font-size: max(0.875rem, min(1.25vw, 2.2vh));
+  /* Larger letters in the browser grow it only as far as the bar has room. */
+  font-size: max(min(0.875rem, 3vh), min(1.25vw, 2.2vh));
   line-height: 1.25;
 }
 
@@ -443,11 +448,12 @@
   flex-direction: column;
   align-items: start;
   gap: 0;
-  min-width: 20rem;
+  min-width: min(20rem, 40vw);
   max-width: 34vw;
   padding: 1rem 0;
   color: var(--front);
-  font-size: max(1rem, min(1.7vw, 2.5vh));
+  /* All the rows have to fit in the height, however large the letters of the browser are. */
+  font-size: max(min(1rem, 3vh), min(1.7vw, 2.5vh));
   transform: translateY(-50%);
 }
 
@@ -466,6 +472,8 @@
 }
 
 [data-water] .start-options select {
+  min-width: 0;
+  max-width: 100%;
   color: var(--front);
   font-family: var(--font-display);
   font-size: 1.1em;
@@ -480,7 +488,7 @@
   content: '';
   position: absolute;
   /* What it leans from its middle to its ends */
-  inset: 0 calc(-1 * max(3.5rem, 7vh));
+  inset: 0 calc(-1 * max(min(3.5rem, 7vw), 7vh));
   z-index: -1;
   background: var(--color-bg);
   transform: skewX(calc(-1 * atan(var(--slope))));

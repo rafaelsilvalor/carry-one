@@ -310,6 +310,25 @@
   }
 }
 
+/* A computer with the page at 400%: one row of keys, as in run.css. */
+@media (max-width: 559px) and (min-width: 300px) and (max-height: 400px) {
+  .mistake-help {
+    --keys: 45px;
+  }
+
+  .run .mistake-actions button {
+    min-height: 44px;
+  }
+
+  .mistake-list {
+    font-size: min(240cqw / var(--length), 1.25rem, 20px);
+  }
+
+  .mistake-keys .mistake-go-on {
+    font-size: min(1.75rem, 8vw);
+  }
+}
+
 /* Without colors of its own, the change needs another mark, and each button its edge. */
 @media (forced-colors: active) {
   .mistake-help b {

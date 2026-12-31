@@ -200,7 +200,9 @@ export function RunScreen<Run extends AnyRun>({
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const isDigit = /^[0-9]$/.test(event.key);
     const toolEvent = tool === undefined ? undefined : toolKeys[event.key];
-    if (!isDigit && toolEvent === undefined && !['Enter', 'Escape', 'Backspace'].includes(event.key)) return;
+    // Over the whole screen, the shout would cover what the focus goes to, so this only skips it.
+    const isUnderShout = event.key === 'Tab' && (moment === 'rung' || moment === 'streak');
+    if (!isDigit && toolEvent === undefined && !isUnderShout && !['Enter', 'Escape', 'Backspace'].includes(event.key)) return;
     if (isHelping && event.key !== 'Escape' && !leaving.current?.open) return;
     // It presses the button, as anywhere.
     if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
@@ -218,7 +220,7 @@ export function RunScreen<Run extends AnyRun>({
       focused?.blur();
       startClock(at);
       dispatch({ type: 'digit', digit: event.key, at });
-    } else if (focused) return;
+    } else if (focused && !isUnderShout) return;
     else dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'physical_keyboard' });
     event.preventDefault();
   });
@@ -350,12 +352,13 @@ const SwapButton = memo(function SwapButton({ tools, tool, isAsking, onSwap }: S
   );
 });
 
+// Not paragraphs, here and below: a person can put more room between those, and there is none here.
 const Question = memo(function Question({ question }: { question: QuestionData }) {
   const { message } = useI18n();
   return (
-    <p className="run-question" data-kind={question.prompt.kind}>
+    <div className="run-question" data-kind={question.prompt.kind}>
       <Digits>{message(describePrompt(question.prompt))}</Digits>
-    </p>
+    </div>
   );
 });
 
@@ -364,13 +367,13 @@ function AnswerLine({ typed, right, isMiss }: { typed: string; right: number; is
   const columns = isMiss ? wrongColumns(typed, right) : [...typed].map((digit) => ({ digit, isWrong: false }));
   const answer = columns.map(({ digit }) => digit).join('');
   return (
-    <p className="run-answer" role="img" aria-label={`${text(isMiss ? 'run.rightAnswer' : 'run.answer')} ${answer}`}>
+    <div className="run-answer" role="img" aria-label={`${text(isMiss ? 'run.rightAnswer' : 'run.answer')} ${answer}`}>
       {Array.from({ length: answerCells }, (_, i) => (
         <i key={i} className={columns[i]?.isWrong ? 'run-wrong' : undefined}>
           {columns[i]?.digit}
         </i>
       ))}
-    </p>
+    </div>
   );
 }
 
@@ -378,7 +381,7 @@ function AnswerLine({ typed, right, isMiss }: { typed: string; right: number; is
 function Note({ typed, praised }: { typed: string | null; praised: Praise | null }) {
   const { text } = useI18n();
   return (
-    <p className="run-note">
+    <div className="run-note">
       {typed === null ? null : praised === null ? (
         <span className="run-said">
           {text('run.typed')} <Digits>{typed}</Digits>
@@ -389,7 +392,7 @@ function Note({ typed, praised }: { typed: string | null; praised: Praise | null
         </span>
       )}
       <WaterEdge />
-    </p>
+    </div>
   );
 }
 

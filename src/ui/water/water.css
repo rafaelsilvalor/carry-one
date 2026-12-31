@@ -293,11 +293,12 @@
 [data-water] .run-leaving {
   --slope: 0.2126;
   width: min(40rem, 80vw);
-  padding: 2.25rem 4.5rem 2.25rem 4rem;
+  /* It does not scroll, so larger letters in the browser grow only as far as the screen has room. */
+  padding: min(2.25rem, 6vh) min(4.5rem, 9vw) min(2.25rem, 6vh) min(4rem, 8vw);
   overflow: visible;
   border: 0;
   border-right: 18px solid var(--band-question-end);
-  font-size: 1.25rem;
+  font-size: min(1.25rem, 3.6vh);
   transform: skewX(calc(-1 * atan(var(--slope))));
 }
 
@@ -314,7 +315,7 @@
 }
 
 [data-water] .run-leaving h2 {
-  font-size: 3rem;
+  font-size: min(3rem, 8vh);
 }
 
 [data-water] .run .run-leaving button {
@@ -325,7 +326,7 @@
   border-radius: 0;
   clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: min(1.5rem, 5vh);
   font-weight: var(--font-display-weight);
 }
 

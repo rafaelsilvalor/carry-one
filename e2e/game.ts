@@ -229,9 +229,15 @@ export class Game {
     await this.waitForReport();
   }
 
-  /** Before the work, the start says what it is doing for a moment. */
+  /**
+   * Before the work, the start says what it is doing for a moment. The end of it comes later on a slow computer,
+   * and a screen opened before that shows the history without the file.
+   */
   private async waitForReport(): Promise<void> {
+    const working = [this.texts.text('history.importing'), this.texts.text('history.exporting')];
+    await expect(this.report).not.toBeEmpty();
     if (this.isClockHeld) await this.wait(200);
+    await expect.poll(async () => working.includes((await this.report.textContent()) ?? '')).toBe(false);
   }
 }
 
