@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { skillTags } from '../core/engine/questionList';
 import { tools } from '../core/engine/tools';
+import { inputSources } from '../core/telemetry/attempt';
 
 // What a run of any kind has. Each kind adds its own in a file of its own.
 
@@ -43,7 +44,7 @@ const answered = {
   latencyMs: duration,
   firstKeyMs: duration,
   typed: z.string(),
-  inputSource: z.enum(['physical_keyboard', 'on_screen_keypad']),
+  inputSource: z.enum(inputSources),
 };
 const errorType = z.enum([
   'missed_carry',

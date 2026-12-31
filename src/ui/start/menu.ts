@@ -32,6 +32,7 @@ const menu: readonly Entry[] = [
           },
           { id: 'audio', drawing: 'audio', items: [{ setting: 'sound' }, { setting: 'music' }, { setting: 'volume' }] },
           { id: 'language', drawing: 'languages', items: [{ setting: 'locale' }] },
+          { id: 'pad', drawing: 'pad', items: [{ setting: 'padWay' }] },
         ],
       },
       { id: 'history', drawing: 'history', items: [{ id: 'export', does: 'export', drawing: 'export' }, { id: 'import', does: 'import', drawing: 'import' }] },
@@ -51,6 +52,7 @@ const settingTexts = {
   music: ['music.label', 'music.about'],
   volume: ['music.volume', 'music.volumeAbout'],
   locale: ['language.label', 'language.about'],
+  padWay: ['pad.way', 'pad.wayAbout'],
 } as const satisfies Record<string, readonly [MessageKey, MessageKey]>;
 
 export type SettingId = keyof typeof settingTexts;

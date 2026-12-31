@@ -6,7 +6,7 @@ export type PadPress = Direction | 'choose' | 'back';
 export interface PadReading {
   /** Any other layout has its buttons and sticks in unknown places. */
   mapping: string;
-  buttons: readonly { readonly pressed: boolean }[];
+  buttons: readonly { readonly pressed: boolean; readonly value?: number }[];
   axes: readonly number[];
 }
 
@@ -58,4 +58,42 @@ function leaning({ axes: [x = 0, y = 0] }: PadReading, last: Direction | undefin
   if (Math.max(Math.abs(x), Math.abs(y)) < tilted) return undefined;
   if (Math.abs(x) > Math.abs(y)) return x > 0 ? 'right' : 'left';
   return y > 0 ? 'down' : 'up';
+}
+
+/** Every button by its place, with the names of an Xbox pad. */
+const buttons = {
+  0: 'a',
+  1: 'b',
+  2: 'x',
+  3: 'y',
+  4: 'lb',
+  5: 'rb',
+  6: 'lt',
+  7: 'rt',
+  8: 'view',
+  9: 'menu',
+  12: 'up',
+  13: 'down',
+  14: 'left',
+  15: 'right',
+} as const;
+export type PadButton = (typeof buttons)[keyof typeof buttons];
+
+/** A trigger counts from here, and until it is well back: a finger rests on it. */
+const pulled = 0.4;
+const stillPulled = 0.2;
+
+/** What is down, with every pad as one. */
+export function heldButtons(before: ReadonlySet<PadButton>, all: readonly PadReading[]): ReadonlySet<PadButton> {
+  const held = new Set<PadButton>();
+  for (const pad of all) {
+    if (pad.mapping !== 'standard') continue;
+    for (const [place, name] of Object.entries(buttons)) {
+      const button = pad.buttons[Number(place)];
+      if (button === undefined) continue;
+      const isTrigger = name === 'lt' || name === 'rt';
+      if (isTrigger && button.value !== undefined ? button.value > (before.has(name) ? stillPulled : pulled) : button.pressed) held.add(name);
+    }
+  }
+  return held;
 }

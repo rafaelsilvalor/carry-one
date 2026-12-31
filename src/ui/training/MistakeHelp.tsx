@@ -4,7 +4,9 @@ import { explain, toolFor, type Explanation } from '../../core/engine/shortcut';
 import { readMistake } from '../../core/validators/readMistake';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
+import { usePadInUse } from '../navigation/padInUse';
 import { Keypad, type Key } from '../run/Keypad';
+import { PadKeys } from '../run/PadKeys';
 import { answerCells } from '../run/runView';
 import { roomForTools } from '../run/tools';
 import { toolName } from '../run/toolText';
@@ -120,10 +122,12 @@ function Hint({ question, typed, explanation, isPaused, onSteps, onContinue }: H
               goOn.current?.focus();
             }}
           >
+            <PadA />
             {text(isShortcut ? 'help.steps' : 'help.neighbors')}
           </button>
         ) : null}
         <button type="button" className="mistake-go-on" ref={goOn} onClick={onContinue}>
+          <PadA />
           {text('help.continue')}
         </button>
       </div>
@@ -154,6 +158,7 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
   const goOn = useRef<HTMLButtonElement>(null);
   const isDone = isOver(view);
   const press = useCallback((key: Key) => dispatch({ press: key }), []);
+  const write = useCallback((typed: string) => dispatch({ write: typed }), []);
   useKeys(isPaused, (key) => {
     if (isDone) {
       if (key === 'confirm') goOn.current?.click();
@@ -221,7 +226,12 @@ function Steps({ question, explanation, isPaused, onContinue }: StepsProps) {
         </ol>
       </div>
       <div className="mistake-keys" onPointerDownCapture={ignoreEarlyTap}>
-        {isDone ? <GoOn ref={goOn} isPaused={isPaused} onContinue={onContinue} /> : <Keypad onPress={press} />}
+        {isDone ? <GoOn ref={goOn} isPaused={isPaused} onContinue={onContinue} /> : (
+          <>
+            <Keypad onPress={press} />
+            {isPaused ? null : <PadKeys typed={view.typed} onPress={press} onWrite={write} />}
+          </>
+        )}
       </div>
       <p className="sr-only" aria-live="polite">
         {isSpeaking && !isPaused ? said : ''}
@@ -249,9 +259,15 @@ function GoOn({ ref, isPaused, onContinue }: GoOnProps) {
   }, [isPaused, ref]);
   return (
     <button type="button" className="mistake-go-on" ref={ref} onClickCapture={ignoreEarlyPress} onClick={onContinue}>
+      <PadA />
       {text('help.continue')}
     </button>
   );
+}
+
+/** Says that A presses this one, while a pad is in use and the focus is here. */
+function PadA() {
+  return usePadInUse() ? <span className="pad-a" aria-hidden="true" /> : null;
 }
 
 /** One calculation: digits in cells of one width, and what the shortcut changed in another color. */

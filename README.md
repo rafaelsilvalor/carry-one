@@ -17,7 +17,7 @@ De graça, sem cadastro, no computador e no celular.
 - **Treino:** 10 minutos no seu ponto fraco. O que você errou volta em outros dias, e cada erro vem com um atalho para aquela conta. Um teste inicial encontra o seu nível.
 - **Evolução:** veja os níveis que você domina, se está mais rápido e os seus recordes.
 - **27 níveis de conta:** de 7 + 5 a 43 × 27, com soma, subtração, tabuada, multiplicação, divisão e sequências.
-- **Como um jogo:** ande pelas telas com setas, WASD, controle, mouse ou toque.
+- **Como um jogo:** ande pelas telas com setas, WASD, controle, mouse ou toque. Com um controle, responda com um botão por número ou como em um soroban, nas duas mãos.
 - **Do seu jeito:** dois temas, som, música, movimento, português e inglês.
 - **Sem internet:** depois da primeira visita, o jogo abre sem rede, e dá para instalar pelo navegador.
 
@@ -74,7 +74,7 @@ Free, no account, on computers and phones. The picture above is a Sprint in the 
 - **Training:** 10 minutes on your weak point. What you missed comes back on other days, and each mistake comes with a shortcut for that question. A placement test finds your level.
 - **Progress:** see the levels you have mastered, whether you are getting faster, and your records.
 - **27 levels of questions:** from 7 + 5 to 43 × 27, with addition, subtraction, times tables, multiplication, division and chains.
-- **Like a game:** go through the screens with the arrows, WASD, a gamepad, the mouse or touch.
+- **Like a game:** go through the screens with the arrows, WASD, a gamepad, the mouse or touch. With a gamepad, answer with a button for each number or as on a soroban, with both hands.
 - **Your way:** two themes, sound, music, motion, Portuguese and English.
 - **Offline:** after the first visit the game opens without a network, and the browser can install it.
 

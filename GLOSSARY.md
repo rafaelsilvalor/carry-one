@@ -152,6 +152,10 @@ _Evite_: página, aba; nível sozinho, que é o do Treino
 A linha do **menu** em que a pessoa está. É também onde fica o foco do teclado.
 _Evite_: cursor, seleção
 
+**Jeito do controle** (`padWay`):
+Como a pessoa escreve números com um controle: **Números**, um botão para cada um, ou **Soroban**, uma mão para cada **casa**. Nenhum dos dois soma.
+_Evite_: modo, que é o do jogo; soroban para a **ferramenta** Casas
+
 **Evolução** (`evolution`):
 A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana, e os **recordes**. Ela só lê o **histórico**: nada é guardado para ela.
 _Evite_: estatísticas, painel, progresso

@@ -87,6 +87,8 @@ export type Feedback<Run extends AnyRun = Climb> = RunView<Run> & { phase: 'feed
 export type RunEvent =
   | { type: 'shown'; at: number }
   | { type: 'digit'; digit: string; at: number }
+  /** The whole number at once, from a way of writing that can change any place. */
+  | { type: 'write'; typed: string; at: number }
   /** `bringsBack` says that, with nothing typed, the last kept number returns to the field. */
   | { type: 'erase'; bringsBack: boolean }
   | { type: 'keep' }
@@ -146,15 +148,9 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
     case 'shown':
       return view.shownAt === null ? { ...view, shownAt: event.at } : view;
     case 'digit':
-      if (view.typed.length >= answerCells) return view;
-      return {
-        ...view,
-        typed: view.typed + event.digit,
-        // A digit can come a few milliseconds before the paint is known: the time starts with it.
-        shownAt: view.shownAt ?? event.at,
-        firstKeyAt: view.firstKeyAt ?? event.at,
-        hasSwapped: false,
-      };
+      return view.typed.length >= answerCells ? view : written(view, view.typed + event.digit, event.at);
+    case 'write':
+      return event.typed === view.typed ? view : written(view, event.typed, event.at);
     case 'erase':
       return view.typed === '' && event.bringsBack ? bringBack(view) : withKeeping(view, view.keeping, view.typed.slice(0, -1));
     case 'keep': {
@@ -177,6 +173,11 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
     default:
       return view;
   }
+}
+
+/** A digit can come a few milliseconds before the paint is known: the time starts with it. */
+function written<Run extends AnyRun>(view: QuestionView<Run>, typed: string, at: number): QuestionView<Run> {
+  return { ...view, typed, shownAt: view.shownAt ?? at, firstKeyAt: view.firstKeyAt ?? at, hasSwapped: false };
 }
 
 function bringBack<Run extends AnyRun>(view: QuestionView<Run>): QuestionView<Run> {

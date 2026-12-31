@@ -60,7 +60,7 @@ export interface StepsView {
 
 export const isOver = ({ steps, done }: StepsView) => done.length === steps.length;
 
-export type StepsEvent = { press: Key } | 'seeAnswer';
+export type StepsEvent = { press: Key } | { write: string } | 'seeAnswer';
 
 /** A wrong step shows its right value and goes on: it is help, and not another question. */
 export function updateSteps(view: StepsView, event: StepsEvent): StepsView {
@@ -70,6 +70,7 @@ export function updateSteps(view: StepsView, event: StepsEvent): StepsView {
   if (event === 'seeAnswer') {
     return { steps, typed: '', done: steps.map((_, i) => done[i] ?? { given: null, isRight: false }) };
   }
+  if ('write' in event) return { ...view, typed: event.write };
   switch (event.press) {
     case 'erase':
       return { ...view, typed: typed.slice(0, -1) };

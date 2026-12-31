@@ -24,4 +24,6 @@
 
 O controle só é lido no formato padrão dos navegadores: em outro, um eixo parado pode parecer uma direção, e a marca andaria sozinha. Ele também não abre a janela de escolher arquivo, que pede tecla, clique ou toque, e a tela diz isso. Nos primeiros 600 ms de uma tela, Esc e B não valem, como os outros botões.
 
+Durante a conta, os botões do controle escrevem números (docs/adr/0039).
+
 **Quando rever:** se uma tela precisar de um caminho que a posição não explica, ou quando as teclas puderem ser trocadas.

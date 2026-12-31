@@ -175,9 +175,14 @@ export class Game {
     // Waits from before the answer, because a short feedback could be gone after it.
     const [moment] = await Promise.all([
       this.page.waitForFunction(() => document.querySelector<HTMLElement>('.run')?.dataset.moment),
-      this.input === 'touch' ? this.button('run.confirm').tap() : this.page.keyboard.press('Enter'),
+      this.confirm(),
     ]);
     return (await moment.jsonValue()) ?? '';
+  }
+
+  protected async confirm(): Promise<void> {
+    if (this.input === 'touch') await this.button('run.confirm').tap();
+    else await this.page.keyboard.press('Enter');
   }
 
   /** The points that the feedback gives. */

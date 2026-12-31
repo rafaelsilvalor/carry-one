@@ -30,9 +30,7 @@ export const Keypad = memo(function Keypad({ onPress }: Props) {
         </button>
       ))}
       <button className="run-erase" aria-label={text('run.erase')} {...press('erase')}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 5h12v14H9l-7-7zM12 9l6 6m0-6-6 6" />
-        </svg>
+        <EraseIcon />
       </button>
       <button className="run-zero" {...press('0')}>
         0
@@ -43,3 +41,11 @@ export const Keypad = memo(function Keypad({ onPress }: Props) {
     </div>
   );
 });
+
+export function EraseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 5h12v14H9l-7-7zM12 9l6 6m0-6-6 6" />
+    </svg>
+  );
+}

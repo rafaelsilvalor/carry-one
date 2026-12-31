@@ -52,6 +52,8 @@ export const bars = {
   /** From here up, and from above down to here */
   export: up([under, 28, 'open'], [under, 46], [under, 64], [under, 88, 'here'], [under, 64], [under, 46], [under, 28, 'open']),
   import: up([72, over, 'open'], [54, over], [36, over], [12, over, 'here'], [36, over], [54, over], [72, over, 'open']),
+  /** A hand on each side, and the bead that is worth 5 in red */
+  pad: { way: 'up', lanes: [[[under, 28]], [[under, 40]], [[under, 52]], [[under, 64]], [[under, 90, 'here']], [], [[under, 76, 'open']], [[under, 64]], [[under, 52]], [[under, 40]], [[under, 28]]] },
   /** They roll up the screen. */
   credits: across([28, 72], [12, 88, 'here'], [22, 78], [34, 66], [8, 92], [26, 74], [18, 82, 'open'], [32, 68, 'open'], [14, 86, 'open']),
 } as const satisfies Record<string, Bars>;

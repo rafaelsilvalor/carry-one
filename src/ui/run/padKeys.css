@@ -1,0 +1,171 @@
+/* The buttons of the pad, over the keys and exactly as large, so nothing moves when they come. */
+.run:has(> .run-pad) > :is(.run-keys, .run-pad) {
+  grid-area: 3 / 1 / 4 / -1;
+}
+
+.mistake-keys:has(> .run-pad) > * {
+  grid-area: 1 / 1;
+}
+
+.run-pad {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  min-width: 0;
+  padding-top: 1px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* In the way of the digits each one is over its own key, which a click still finds. */
+.run-pad[data-way='digits'] {
+  pointer-events: none;
+}
+
+.run-pad span {
+  position: relative;
+  display: grid;
+  /* Low, so the name of the button has the top for itself. */
+  place-items: end center;
+  min-width: 0;
+  padding-bottom: 0.15em;
+  background: var(--color-bg);
+  font-size: min(1.75rem, 40px);
+}
+
+.run-pad [data-word] {
+  font-size: min(1.125rem, 4.2vw, 24px);
+}
+
+.run-pad [data-held] {
+  background: var(--band-question-end, var(--color-hit));
+  color: var(--color-ink);
+}
+
+.run-pad kbd {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  color: var(--color-hit);
+  font: inherit;
+  font-size: min(0.875rem, 16px);
+  line-height: 1.2;
+}
+
+.run-pad [data-held] kbd {
+  color: inherit;
+}
+
+.run-pad .pad-arrow {
+  width: 0.8em;
+  height: 0.8em;
+  fill: currentColor;
+  stroke: none;
+}
+
+.run-pad[data-way='soroban'] {
+  grid-template-rows: 1fr 1fr 1fr;
+}
+
+.run-hand {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template: auto minmax(0, 1fr) / repeat(5, 1fr);
+  gap: 0 1px;
+  order: -1;
+}
+
+.run-hand small {
+  grid-column: 1 / -1;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: min(0.875rem, 16px);
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Where the keys are in one row, as in run.css. */
+@media (min-width: 560px), (min-width: 300px) and (max-height: 400px) {
+  .run-pad[data-way='digits'] {
+    grid-template-columns: repeat(12, 1fr);
+  }
+
+  .run-pad[data-way='soroban'] {
+    grid-template: 1fr / 1.4fr 5fr 5fr 1fr 1.2fr;
+  }
+
+  .run-hand {
+    grid-column: auto;
+    order: 0;
+  }
+
+  .run-pad span {
+    font-size: min(1.75rem, 4vw, 34px);
+  }
+
+  .run-pad [data-word] {
+    font-size: min(1rem, 1.9vw, 22px);
+  }
+
+  .run-pad kbd {
+    font-size: min(0.875rem, 1.6vw, 16px);
+  }
+}
+
+/* With the names of the hands above, a low row has no line left for the name of the button. */
+@media (max-height: 480px) {
+  .run-hand span {
+    place-items: end start;
+    padding-left: 6px;
+  }
+}
+
+/* The button that leaves, for who has a pad in the hands */
+.run-leave {
+  position: relative;
+}
+
+.run-leave .pad-menu {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 0.9em;
+  height: 0.9em;
+  color: var(--color-hit);
+}
+
+/* On the button that A presses now */
+.mistake-help .pad-a {
+  margin-right: 0.4em;
+  font: inherit;
+}
+
+.mistake-help .pad-a::before {
+  content: 'A';
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border: 2px solid;
+  border-radius: 50%;
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+.mistake-help button:not(:focus) .pad-a {
+  visibility: hidden;
+}
+
+/* Each key keeps an edge, and the one that is held another color. */
+@media (forced-colors: active) {
+  .run-pad span {
+    outline: 1px solid;
+  }
+
+  .run-pad [data-held] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

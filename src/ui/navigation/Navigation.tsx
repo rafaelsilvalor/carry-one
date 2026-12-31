@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { goBack, move, press } from './move';
 import type { Direction } from './nearest';
-import { readPads, type PadPress, type PadState } from './pad';
+import { heldButtons, readPads, type PadButton, type PadPress, type PadState } from './pad';
 import { PadHints } from './PadHints';
-import { setPadInUse } from './padInUse';
+import { setPadConnected, setPadInUse } from './padInUse';
+import { typistNow } from './padTyping';
 
 const arrows: Record<string, Direction | undefined> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
@@ -83,24 +84,36 @@ function usePad(): void {
     if (typeof navigator.getGamepads !== 'function') return;
     let frame = 0;
     let state: PadState | null = null;
+    let held: ReadonlySet<PadButton> | null = null;
     const read = () => {
       const pads = navigator.getGamepads().filter((pad) => pad !== null && pad.connected) as Gamepad[];
       if (pads.length === 0) {
         frame = 0;
-        state = null;
+        state = held = null;
         setPadInUse(false);
+        setPadConnected(false);
         return;
       }
       frame = requestAnimationFrame(read);
+      setPadConnected(true);
       // Behind another window, the pad is for that one.
       if (!document.hasFocus()) {
-        state = null;
+        state = held = null;
         return;
       }
       const { presses, isRepeat, state: next } = readPads(state, pads, performance.now());
       state = next;
-      if (presses.length > 0) setPadInUse(true);
-      for (const one of presses) tell(keyOf[one], isRepeat);
+      // What was down before the first reading was meant for something else, as in `readPads`.
+      const before = held;
+      const nowHeld = heldButtons(before ?? new Set(), pads);
+      held = nowHeld;
+      const pressed = before === null ? [] : [...nowHeld].filter((button) => !before.has(button));
+      if (presses.length > 0 || pressed.length > 0) setPadInUse(true);
+      // Every button types there, so another one leaves.
+      if (pressed.includes('menu') && document.querySelector('.run') !== null) return tell('Escape', false);
+      const type = typistNow();
+      if (type === null) for (const one of presses) tell(keyOf[one], isRepeat);
+      else if (before !== null && (pressed.length > 0 || nowHeld.size !== before.size)) type(pressed, nowHeld);
     };
     const start = () => {
       if (frame === 0) read();

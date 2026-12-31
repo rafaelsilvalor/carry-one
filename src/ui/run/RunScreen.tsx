@@ -14,7 +14,9 @@ import {
 } from 'react';
 import { describePrompt, type Question as QuestionData } from '../../core/engine/question';
 import type { Tool } from '../../core/engine/tools';
+import type { InputSource } from '../../core/telemetry/attempt';
 import { useI18n, type I18n } from '../i18n/useI18n';
+import { usePadInUse } from '../navigation/padInUse';
 import { MusicToggle } from '../music/MusicToggle';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useSound } from '../sound/useSound';
@@ -24,6 +26,7 @@ import { Water, WaterEdge } from '../water/Water';
 import { Digits } from './Digits';
 import { shownNumbers, type Keeping } from './keeping';
 import { Keypad, type Key } from './Keypad';
+import { PadKeys } from './PadKeys';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
 import { ToolSketch } from './ToolSketch';
 import './run.css';
@@ -109,6 +112,7 @@ export function RunScreen<Run extends AnyRun>({
   const [isLeaving, setIsLeaving] = useState(false);
   const { read: readElapsed, start: startClock } = useRunClock(durationMs !== undefined);
   const isEnterHeld = useHeldEnter();
+  const isPadInUse = usePadInUse();
   const hasRoom = useMedia(roomForTools);
   const helpedUntil = useRef(-Infinity);
 
@@ -230,17 +234,23 @@ export function RunScreen<Run extends AnyRun>({
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  const onPress = useCallback((key: Key) => {
+  const onPress = useCallback((key: Key, source: InputSource = 'on_screen_keypad') => {
     const at = performance.now();
     // The keys come where the help was, so this is the second tap of a double one.
-    if (at - helpedUntil.current < ignorePressMs) return;
+    if (source === 'on_screen_keypad' && at - helpedUntil.current < ignorePressMs) return;
     if (key === 'erase') dispatch({ type: 'erase', bringsBack: tool !== undefined });
-    else if (key === 'confirm') dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source: 'on_screen_keypad' });
+    else if (key === 'confirm') dispatch({ type: 'confirm', at, elapsedMs: readElapsed(), source });
     else {
       startClock(at);
       dispatch({ type: 'digit', digit: key, at });
     }
   }, [readElapsed, startClock, tool]);
+
+  const onWrite = useCallback((typed: string) => {
+    const at = performance.now();
+    startClock(at);
+    dispatch({ type: 'write', typed, at });
+  }, [startClock]);
 
   const onDrop = useCallback((id: number) => dispatch({ type: 'drop', id }), []);
   const onSwap = useCallback(() => dispatch({ type: 'swap' }), []);
@@ -286,6 +296,11 @@ export function RunScreen<Run extends AnyRun>({
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
+        {isPadInUse ? (
+          <svg className="pad-menu" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        ) : null}
       </button>
       <div className="run-stage">
         <Question question={question} />
@@ -297,6 +312,7 @@ export function RunScreen<Run extends AnyRun>({
       </div>
       {/* It keeps its place under the help, so the question stays where it is while the help is not taller. */}
       <Keypad onPress={onPress} />
+      {isHelping || isLeaving ? null : <PadKeys typed={view.phase === 'question' ? view.typed : ''} onPress={onPress} onWrite={onWrite} />}
       {isHelping ? (
         <div className="run-help">
           <MistakeHelp feedback={feedback} isPaused={isLeaving} onContinue={goOn} />

@@ -20,7 +20,7 @@ interface AnsweredQuestion {
   firstKeyMs: number;
   /** Exactly as typed, leading zeros included. */
   typed: string;
-  inputSource: 'physical_keyboard' | 'on_screen_keypad';
+  inputSource: InputSource;
 }
 
 /** Only a wrong answer has an `errorType`. */
@@ -41,6 +41,10 @@ export type TrainingAttempt = Attempt & {
   /** Every one, in the order it was kept, also those taken off later. Missing in a direct answer. */
   kept?: readonly KeptNumber[] | undefined;
 };
+
+/** What the person answered with. Each way of a pad has its own, because one is much faster than the other. */
+export const inputSources = ['physical_keyboard', 'on_screen_keypad', 'gamepad_digits', 'gamepad_soroban'] as const;
+export type InputSource = (typeof inputSources)[number];
 
 /** Whether the person went straight to the answer. Only then it says what the person masters: docs/adr/0034. */
 export function isDirect({ kept = [] }: Pick<TrainingAttempt, 'kept'>): boolean {

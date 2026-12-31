@@ -1,5 +1,7 @@
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
+import { usePadConnected } from '../navigation/padInUse';
+import { padWays, usePadWay, type PadWay } from '../navigation/padWay';
 import { useMusic } from '../music/useMusic';
 import { useSound } from '../sound/useSound';
 import type { Tilt } from '../theme/tilts';
@@ -21,6 +23,7 @@ export type Setting =
 
 const tiltNames: Record<Tilt, MessageKey> = { deg4: 'tilt.deg4', deg10: 'tilt.deg10', frame: 'tilt.frame', straight: 'tilt.straight' };
 const paceNames: Record<Pace, MessageKey> = { full: 'motion.full', soft: 'motion.soft', still: 'motion.still' };
+const wayNames: Record<PadWay, MessageKey> = { digits: 'pad.digits', soroban: 'pad.soroban' };
 /** From 5 to 100. */
 const volumes = Array.from({ length: 20 }, (_, i) => 5 * (i + 1));
 
@@ -31,6 +34,8 @@ export function useSettings(): Record<SettingId, Setting | undefined> {
   const [motion, setMotion] = useMotion();
   const { isOn, setOn } = useSound();
   const { choice: music, choose: setMusic } = useMusic();
+  const [padWay, setPadWay] = usePadWay();
+  const hasPad = usePadConnected();
   const inQuestions = (part: 'waterInQuestions' | 'constantsInQuestions'): Setting | undefined =>
     water === undefined || motion.pace === 'still'
       ? undefined
@@ -61,6 +66,13 @@ export function useSettings(): Record<SettingId, Setting | undefined> {
         }
       : undefined,
     locale: optionsOf(languages.map(({ locale: id, name }) => ({ id, name, lang: id })), locale, setLocale),
+    padWay: hasPad
+      ? optionsOf(
+          padWays.map((id) => ({ id, name: text(wayNames[id]) })),
+          padWay,
+          (id) => setPadWay(padWays.find((way) => way === id) ?? padWay),
+        )
+      : undefined,
   };
 }
 
