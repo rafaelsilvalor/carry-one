@@ -130,7 +130,8 @@
 }
 
 [data-water] .training-now .stairs {
-  margin-right: calc(20px + var(--slope) * 1rem);
+  --end: calc(20px + var(--slope) * 1rem);
+  margin-right: var(--end);
 }
 
 [data-water] .training-news {

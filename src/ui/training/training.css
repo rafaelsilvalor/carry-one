@@ -86,7 +86,7 @@
   background: var(--color-surface);
   border-top: 6px solid var(--tone);
   /* Two digits fit in the narrowest step, however many there are. */
-  font-size: min(2.25rem, 70cqw / var(--steps));
+  font-size: min(2.25rem, (70cqw - var(--end, 0px)) / var(--steps));
   line-height: 1.1;
 }
 
@@ -197,7 +197,7 @@
   }
 
   .stairs li {
-    font-size: min(4rem, 70cqw / var(--steps));
+    font-size: min(4rem, (70cqw - var(--end, 0px)) / var(--steps));
     height: calc(5.5rem + var(--height) * var(--step));
   }
 
