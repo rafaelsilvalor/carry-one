@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
+import { PadHints } from '../navigation/PadHints';
 
 export interface LeaveTexts {
   question: MessageKey;
@@ -28,7 +29,9 @@ export function LeaveDialog({ ref, texts, onLeave, onClose }: Props) {
       aria-labelledby="run-leaving-title"
       aria-describedby="run-leaving-warning"
       // The browser gives the focus back to the button that opened it, and the next Enter would press it.
-      onClose={() => {
+      onClose={({ currentTarget }) => {
+        // The news comes late, and who is fast has already opened it again.
+        if (currentTarget.open) return;
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         onClose();
       }}
@@ -43,6 +46,7 @@ export function LeaveDialog({ ref, texts, onLeave, onClose }: Props) {
           {text(texts.leave)}
         </button>
       </div>
+      <PadHints />
     </dialog>
   );
 }

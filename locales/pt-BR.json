@@ -81,6 +81,7 @@
   "history.exported": "Histórico exportado. O arquivo está nos downloads.",
   "history.exporting": "Exportando o histórico…",
   "history.import": "Importar histórico",
+  "history.importByHand": "Para escolher o arquivo, aperte Enter ou clique aqui: o navegador não abre a janela pelo controle.",
   "history.importFailed": "Nada foi importado.",
   "history.importing": "Importando o histórico…",
   "history.invalid": "O arquivo tem dados errados ou que o jogo não reconhece. Exporte de novo no aparelho de origem.",

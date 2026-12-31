@@ -66,7 +66,7 @@ describe('nearest', () => {
 });
 
 describe('the pad', () => {
-  const pad = (down: readonly number[] = [], axes = [0, 0]): PadReading => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i) })), axes });
+  const pad = (down: readonly number[] = [], axes = [0, 0]): PadReading => ({ mapping: 'standard', buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i) })), axes });
   /** What each reading gave, one every 16 ms. */
   const play = (readings: readonly PadReading[], first: PadState | null = { held: [], repeatAt: 0 }) => {
     let state = first;
@@ -105,6 +105,20 @@ describe('the pad', () => {
   });
 
   it('reads a pad with fewer buttons', () => {
-    expect(play([{ buttons: [{ pressed: true }], axes: [] }]).flat()).toEqual(['choose']);
+    expect(play([{ mapping: 'standard', buttons: [{ pressed: true }], axes: [] }]).flat()).toEqual(['choose']);
+  });
+
+  it('goes one way in the diagonal, also with a hand that shakes', () => {
+    const shaking = Array.from({ length: 20 }, (_, i) => pad([], i % 2 === 0 ? [0.72, 0.7] : [0.7, 0.72]));
+    expect(play(shaking).flat()).toEqual(['right']);
+    const atTheEdge = Array.from({ length: 20 }, (_, i) => pad([], [0, i % 2 === 0 ? 0.52 : 0.48]));
+    expect(play(atTheEdge).flat()).toEqual(['down']);
+    expect(play([pad([], [0.9, 0]), pad([], [0.1, 0.9])]).flat()).toEqual(['right', 'down']);
+  });
+
+  it('never walks by itself with a broken stick or an unknown device', () => {
+    const broken = Array.from({ length: 200 }, () => pad([], [-1, 0]));
+    expect(play(broken, null).flat()).toEqual([]);
+    expect(play(broken.map((reading) => ({ ...reading, mapping: '' }))).flat()).toEqual([]);
   });
 });

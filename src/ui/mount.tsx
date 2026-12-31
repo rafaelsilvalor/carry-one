@@ -29,10 +29,11 @@ export function mount(children: ReactNode, files = themeFiles): void {
     <StrictMode>
       <I18nProvider {...language}>
         <ThemeProvider themes={themes}>
+          {/* First, because on a phone its line is over the screen. */}
+          <Navigation />
           <ThemedSounds>
             <MusicProvider>{children}</MusicProvider>
           </ThemedSounds>
-          <Navigation />
         </ThemeProvider>
       </I18nProvider>
     </StrictMode>,

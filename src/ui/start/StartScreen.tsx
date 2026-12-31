@@ -121,6 +121,12 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
     }
   };
 
+  /** The browser only opens its window for a key, a click or a touch, and never for a pad. */
+  const onImport = () => {
+    if (navigator.userActivation?.isActive === false) setReport([{ key: 'history.importByHand' }]);
+    else file.current?.click();
+  };
+
   const onExport = async () => {
     await showWaiting('history.exporting');
     setReport(await exportHistory(downloadFile));
@@ -237,7 +243,7 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
         <button type="button" onClick={() => void onExport()}>
           {text('history.export')}
         </button>
-        <button type="button" onClick={() => file.current?.click()}>
+        <button type="button" onClick={onImport}>
           {text('history.import')}
         </button>
         <input

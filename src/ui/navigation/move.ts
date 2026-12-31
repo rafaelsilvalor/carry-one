@@ -27,7 +27,7 @@ export function move(direction: Direction): boolean {
   }
   // A map moves inside itself. Here it is only left.
   const own = list ?? from.closest('[data-own-arrows]');
-  const others = all.filter((element) => element !== from && !own?.contains(element));
+  const others = all.filter((element) => element !== from && !own?.contains(element) && !isPassedBy(element, from, direction));
   const found = others[nearest(boxOf(from), others.map(boxOf), direction) ?? -1];
   if (found === undefined) return false;
   const nextList = found.closest('[data-one-by-one]');
@@ -37,6 +37,16 @@ export function move(direction: Direction): boolean {
     return mark(items.at(direction === 'up' ? -1 : 0));
   }
   return mark(entryOf(found, from, all, direction));
+}
+
+/**
+ * The actions stay at the foot of the window while the rest scrolls behind them. So what is behind can look like it
+ * comes after, and here the order of the page decides.
+ */
+function isPassedBy(element: HTMLElement, from: HTMLElement, direction: Direction): boolean {
+  if (from.closest('.screen-actions') === null || (direction !== 'up' && direction !== 'down')) return false;
+  const isAfter = (from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  return isAfter === (direction === 'up');
 }
 
 /** Coming from outside, a group is entered by what is chosen in it, if that is on the way. */

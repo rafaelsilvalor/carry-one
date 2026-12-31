@@ -81,6 +81,7 @@
   "history.exported": "History exported. The file is in your downloads.",
   "history.exporting": "Exporting the history…",
   "history.import": "Import history",
+  "history.importByHand": "To choose the file, press Enter or click here: the browser does not open the window for a gamepad.",
   "history.importFailed": "Nothing was imported.",
   "history.importing": "Importing the history…",
   "history.invalid": "The file has data that is wrong or that the game does not recognize. Export it again on the other device.",

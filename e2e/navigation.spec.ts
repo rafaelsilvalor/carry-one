@@ -15,13 +15,13 @@ const buttons: Record<Press, number> = { choose: 0, back: 1, up: 12, down: 13, l
 
 declare global {
   interface Window {
-    pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] };
+    pad: { connected: boolean; mapping: string; axes: number[]; buttons: { pressed: boolean }[] };
   }
 }
 
 async function plugPad(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    window.pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    window.pad = { connected: true, mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
     navigator.getGamepads = () => [window.pad as unknown as Gamepad];
   });
 }
@@ -54,9 +54,12 @@ const settle = (page: Page) => page.waitForTimeout(700);
 async function expectMark(page: Page): Promise<void> {
   const seen = await page.evaluate(() => {
     const element = document.activeElement;
-    return { isSomewhere: element !== null && element !== document.body, isVisible: element?.matches(':focus-visible') };
+    const box = element?.closest('label')?.getBoundingClientRect() ?? element?.getBoundingClientRect();
+    const over = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const isCovered = over?.closest('.pad-hints, .screen-actions') != null && !over.contains(element) && element?.closest('.screen-actions') == null;
+    return { isCovered, isSomewhere: element !== null && element !== document.body, isVisible: element?.matches(':focus-visible') };
   });
-  expect(seen).toEqual({ isSomewhere: true, isVisible: true });
+  expect(seen).toEqual({ isCovered: false, isSomewhere: true, isVisible: true });
 }
 
 for (const way of ways) {
@@ -256,4 +259,48 @@ test('the mark shows with the pad also after the mouse', async ({ page }) => {
   await page.getByRole('button', { name: 'Sound', exact: true }).click();
   await pressPad(page, buttons.down);
   await expectMark(page);
+});
+
+test.describe('in a low window', () => {
+  test.use({ chosenTheme: 'mix', viewport: { width: 1280, height: 500 } });
+
+  test('down from the action goes on, and does not choose what is behind it', async ({ page }) => {
+    await new Game(page).open();
+    const before = await page.locator('.choice :checked').getAttribute('value');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.start-options select').first()).toBeFocused();
+    await expect(page.locator('.choice :checked')).toHaveValue(before ?? '');
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  });
+});
+
+test.describe('with the pad on a phone', () => {
+  test.use({ chosenTheme: 'mix', viewport: { width: 360, height: 740 } });
+
+  test('the hints cover nothing, and the leave dialog has its own', async ({ page }) => {
+    await plugPad(page);
+    const game = new Game(page);
+    await game.open();
+    await page.getByRole('button', { name: 'Progress', exact: true }).click();
+    await settle(page);
+    for (let i = 0; i < 14 && !(await page.getByRole('button', { name: 'Levels', exact: true }).evaluate((it) => it === document.activeElement)); i++) await pressPad(page, buttons.up);
+    await expectMark(page);
+    await pressPad(page, buttons.back);
+    await settle(page);
+    await pressPad(page, buttons.choose);
+    await game.question();
+    await pressPad(page, buttons.back);
+    await expect(page.getByRole('dialog').locator('.pad-hints')).toBeVisible();
+  });
+});
+
+test('says how to choose the file when the pad cannot open the window', async ({ page }) => {
+  await plugPad(page);
+  // The test runner counts as a person who clicks, and a pad does not.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } }));
+  await new Game(page).open();
+  await page.getByRole('button', { name: 'Import history', exact: true }).evaluate((it) => it.focus());
+  await pressPad(page, buttons.choose);
+  await expect(page.locator('.start-report')).toContainText('press Enter or click');
 });

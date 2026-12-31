@@ -64,7 +64,7 @@ export function PlacementEnd({ run, keeping, onContinue }: Props) {
         {mayLose ? <p className="prose placement-notice">{text('storage.mayLose')}</p> : null}
       </div>
       <div className="screen-actions">
-        <PlayButton ref={continueButton} onPlay={() => void isSettled().then((isDone) => isDone && onContinue())}>
+        <PlayButton ref={continueButton} isBack onPlay={() => void isSettled().then((isDone) => isDone && onContinue())}>
           {text('placement.continue')}
         </PlayButton>
       </div>

@@ -25,7 +25,27 @@
   line-height: 1;
 }
 
-body:has(.run) .pad-hints,
-body:not(:has([data-back], .start[data-settings] .start-options :focus)) .pad-back {
+/* Where there is no free corner, they have a line of their own and cover nothing. */
+@media (max-width: 799px), (max-height: 599px) {
+  .pad-hints {
+    position: sticky;
+    justify-content: end;
+    padding-block: 0.4rem;
+  }
+
+  html:has(.pad-hints) {
+    scroll-padding-top: 3rem;
+  }
+}
+
+dialog .pad-hints {
+  position: static;
+  padding: 0.75rem 0 0;
+  background: none;
+  color: inherit;
+}
+
+body:has(.run) > #root > .pad-hints,
+body:not(:has([data-back], .start[data-settings] .start-options :focus)) :not(dialog) > .pad-hints .pad-back {
   display: none;
 }
