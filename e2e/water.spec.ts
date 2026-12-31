@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import blue from '../themes/blue.json' with { type: 'json' };
+import { contrast } from '../src/ui/theme/contrast';
 import { tilts, type Tilt } from '../src/ui/theme/tilts';
 import { credits } from '../src/ui/credits/credits';
 import { expect, test } from './fixtures';
@@ -175,6 +176,60 @@ test('turns a constant into a credit on the result, without a limit, and never i
   await expect(names).toHaveCount(0);
 });
 
+/** Where a color starts or ends on a line of the screen, in the column of the total. */
+async function edgeOf(page: Page, color: string, y: number, end: 'first' | 'last'): Promise<number> {
+  const picture = (await page.screenshot({ animations: 'disabled' })).toString('base64');
+  return page.evaluate(
+    async ([data, wanted, line, side]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext('2d');
+      if (context === null) throw new Error('No canvas');
+      context.drawImage(image, 0, 0);
+      const width = Math.round(document.querySelector('.result-score')?.getBoundingClientRect().right ?? 0);
+      const { data: pixels } = context.getImageData(0, Math.round(line), width, 1);
+      const hexAt = (x: number) => `#${[0, 1, 2].map((part) => (pixels[x * 4 + part] ?? 0).toString(16).padStart(2, '0')).join('')}`;
+      const places = Array.from({ length: width }, (_, x) => x).filter((x) => hexAt(x) === wanted);
+      const place = side === 'first' ? places[0] : places.at(-1);
+      if (place === undefined) throw new Error(`No ${wanted} at ${line}`);
+      return place;
+    },
+    [picture, color, y, end] as const,
+  );
+}
+
+/** The color behind each part of the result, read from the screen just before its first letter. */
+async function platesOf(page: Page): Promise<Record<'total' | 'fact' | 'weakPoint' | 'standing', string>> {
+  await page.mouse.move(0, 0);
+  const picture = (await page.screenshot({ animations: 'disabled' })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('No canvas');
+    context.drawImage(image, 0, 0);
+    const before = (selector: string) => {
+      const element = document.querySelector(selector);
+      if (element === null) throw new Error(`No ${selector}`);
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { left, top, height } = range.getBoundingClientRect();
+      const [r = 0, g = 0, b = 0] = context.getImageData(Math.round(left) - 5, Math.round(top + height / 2), 1, 1).data;
+      return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+    };
+    return {
+      total: before('.sum-total dd'),
+      fact: before('.facts dt'),
+      weakPoint: before('.weak-point dt'),
+      standing: before('.result-record strong'),
+    };
+  }, picture);
+}
+
 /** Clicks everywhere on the stripe, above what is at the bottom. */
 async function clickAlongTheStripe(page: Page): Promise<void> {
   for (let y = 100; y < 640; y += 40) {
@@ -194,6 +249,63 @@ test.describe('with less motion on the device', () => {
     await expect(page.getByLabel('Water moves in questions')).toHaveCount(0);
     await page.getByLabel('Motion').selectOption({ label: 'Soft' });
     await expect(page.getByLabel('Water moves in questions')).toBeChecked();
+  });
+
+  test('sets the total, the record and the weak point apart from the panel by their value', async ({ page }) => {
+    await choose(page);
+    const game = new Game(page);
+    await game.openWithHeldClock();
+    const panel = blue.colors.bg;
+    await game.play();
+    await game.playUntilThirdMistake(1);
+    const first = await platesOf(page);
+    expect(contrast(first.total, panel)).toBeGreaterThan(7);
+    expect(contrast(first.weakPoint, panel)).toBeGreaterThan(7);
+    // Seen, and quieter than what comes first.
+    expect(contrast(first.fact, panel)).toBeGreaterThan(1.5);
+    expect(contrast(first.weakPoint, first.fact)).toBeGreaterThan(3);
+
+    await game.play();
+    await game.playUntilThirdMistake(8);
+    await expect(game.standing).toContainText(game.texts.text('result.newRecord'));
+    const record = await platesOf(page);
+    expect(contrast(record.total, blue.colors.hit)).toBeGreaterThan(7);
+    expect(contrast(record.fact, blue.colors.hit)).toBeGreaterThan(7);
+    expect(contrast(record.weakPoint, record.fact)).toBeGreaterThan(7);
+    expect(contrast(record.standing, record.total)).toBeGreaterThan(7);
+  });
+
+  for (const { width, height, tilt } of [
+    { width: 1280, height: 800, tilt: 'frame' },
+    { width: 1280, height: 800, tilt: 'straight' },
+    { width: 1920, height: 1080, tilt: 'deg4' },
+  ] as const) {
+    test(`goes on with the new record along the line between the total and its tip at ${width}x${height} with ${tilt}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await choose(page, { tilt });
+      const game = new Game(page);
+      await game.openWithHeldClock();
+      await game.play();
+      await game.playUntilThirdMistake(1);
+      await game.play();
+      await game.playUntilThirdMistake(8);
+      await expect(game.standing).toContainText(game.texts.text('result.newRecord'));
+      const top = await game.result.locator('.result-record strong').evaluate((band) => band.getBoundingClientRect().top);
+      const tipFrom = await edgeOf(page, blue.shape.bands.question.end, top - 3, 'first');
+      const recordTo = await edgeOf(page, blue.shape.bands.question.fill, top + 3, 'last');
+      expect(Math.abs(tipFrom - recordTo)).toBeLessThanOrEqual(3);
+    });
+  }
+
+  test('ends every record of the Progress on the same line, on the band or not', async ({ page }) => {
+    await choose(page);
+    const game = new Game(page);
+    await game.openWithHeldClock();
+    await game.openEvolution();
+    await game.button('evolution.records').click();
+    const ends = await page.locator('.evolution-run > span:last-child').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().right));
+    expect(ends.length).toBeGreaterThan(2);
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(1);
   });
 
   for (const tilt of ['frame', 'straight'] as const) {

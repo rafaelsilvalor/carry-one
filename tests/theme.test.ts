@@ -180,6 +180,15 @@ describe('the shape of a theme', () => {
     expect(errorsOf(withValue(banded, end, '#7a0020'), 'banded')).toEqual([]);
   });
 
+  it('needs 4.5:1 for each text on the plates of a panel, which only come with water', () => {
+    const muted: Path = ['colors', 'muted'];
+    expect(errorsOf(withValue(blue, muted, '#8fb0e0'), 'blue')).toEqual([
+      expect.objectContaining({ path: 'colors.muted', reason: 'low_contrast', background: 'surface', limit: 4.5 }),
+    ]);
+    const { tilts, bands, stripe } = blue.shape;
+    expect(errorsOf(withValue(withValue(blue, ['shape'], { tilts, bands, stripe }), muted, '#8fb0e0'), 'blue')).toEqual([]);
+  });
+
   it('gives the wanted tilt, and its first one without a choice or with one that it does not have', () => {
     const { themes: [theme] } = loadThemes({ 'banded.json': banded });
     const { themes: [plain] } = loadThemes({ 'mix.json': mix });

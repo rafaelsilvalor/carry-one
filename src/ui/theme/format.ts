@@ -153,6 +153,9 @@ export function readTheme(data: unknown, themeId: string): Theme | ThemeError[] 
 /** What passes over the stripe of a shape: the corners, the ring of their focus and the note under the answer. */
 const overStripe = ['text', 'muted', 'hit', 'miss', 'rung'] as const;
 
+/** What is written on the plates of a panel over the water (panels.css), besides the text, which any theme has on its surface. */
+const onPlates = ['muted', 'rung', 'miss'] as const;
+
 function contrastErrors({ id, colors, shape }: Theme): ThemeError[] {
   const check = (path: string, value: string, background: NonNullable<ThemeError['background']>, behind: string, min: number) => {
     const ratio = contrast(value, behind);
@@ -171,7 +174,14 @@ function contrastErrors({ id, colors, shape }: Theme): ThemeError[] {
     ...check('shape.bands.question.text', question.text, 'shape.bands.question.fill', question.fill, 4.5),
     ...check('shape.bands.answer.text', answer.text, 'shape.bands.answer.fill', answer.fill, 4.5),
     ...overStripe.flatMap((front) => check(`colors.${front}`, colors[front], 'shape.stripe', shape.stripe, 4.5)),
-    // The plate of a very fast hit (water.css).
-    ...(shape.water === undefined ? [] : check('colors.ink', colors.ink, 'shape.bands.question.end', question.end, 4.5)),
+    ...(shape.water === undefined
+      ? []
+      : [
+          // The plate of a very fast hit (water.css).
+          ...check('colors.ink', colors.ink, 'shape.bands.question.end', question.end, 4.5),
+          ...onPlates.flatMap((front) => check(`colors.${front}`, colors[front], 'surface', colors.surface, 4.5)),
+          // The weak point after a new record, and the record itself after any other run.
+          ...check('colors.ink', colors.ink, 'shape.bands.question.fill', question.fill, 4.5),
+        ]),
   ];
 }

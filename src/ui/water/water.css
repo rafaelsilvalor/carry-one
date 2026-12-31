@@ -154,29 +154,34 @@
 }
 
 /* The total is the band of the question, from the side of the screen. */
-[data-water] .result:not([data-new-record]) .sum-total {
+[data-water] .result-score {
+  --total-tip: 28px;
+  /* The digits and the tip of the band, 0.24em and 28px, in the width of the column. */
+  --total-size: min((100cqw - var(--total-tip)) / (0.4735 * var(--length) + 0.24), 40vh, 16rem);
+}
+
+[data-water] .result .sum-total {
   isolation: isolate;
   position: relative;
   margin-left: calc(-1 * var(--side));
-  padding: 0 calc(0.24em + 28px) 0 var(--side);
+  padding: 0 calc(0.24em + var(--total-tip)) 0 var(--side);
   border: 0;
-  /* The digits and the tip of the band, 0.24em and 28px, in the width of the column. */
-  font-size: min((100cqw - 28px) / (0.4735 * var(--length) + 0.24), 40vh, 16rem);
+  font-size: var(--total-size);
   --lean: calc(var(--slope) * 0.98em);
   /* The color of the tip only where it is seen, or it shows along the whole edge of the band. */
-  background: linear-gradient(to left, var(--band-question-end) calc(28px + var(--lean) + 2px), var(--band-question) 0);
+  background: linear-gradient(to left, var(--band-question-end) calc(var(--total-tip) + var(--lean) + 2px), var(--band-question) 0);
   color: var(--band-question-text);
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
 }
 
-[data-water] .result:not([data-new-record]) .sum-total::before {
+[data-water] .result .sum-total::before {
   content: '';
   position: absolute;
   /* A little past the clip of the total, which cuts both at once. */
   inset: -1px 0;
   z-index: -1;
   background: var(--band-question);
-  clip-path: polygon(0 0, calc(100% - 28px) 0, calc(100% - 28px) 1px, calc(100% - 28px - var(--lean)) calc(100% - 1px), calc(100% - 28px - var(--lean)) 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - var(--total-tip)) 0, calc(100% - var(--total-tip)) 1px, calc(100% - var(--total-tip) - var(--lean)) calc(100% - 1px), calc(100% - var(--total-tip) - var(--lean)) 100%, 0 100%);
 }
 
 /*

@@ -401,6 +401,7 @@
   box-shadow: none;
 }
 
+/* The chosen one comes out of the line of the others on purpose. */
 [data-water] .level:has(:checked) {
   width: 112%;
   background: var(--band-question-end);

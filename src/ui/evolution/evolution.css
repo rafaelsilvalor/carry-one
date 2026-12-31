@@ -676,10 +676,15 @@
   padding-inline: var(--side) 3vw;
 }
 
-[data-water] .evolution :is(.evolution-band, .evolution-run:has(:checked)) {
+[data-water] .evolution :is(.evolution-band, .evolution-run) {
   --tip: 24px;
   /* As far as the edge of the panel at this height, or a little before. */
   margin-right: calc(-0.9 * var(--low));
+}
+
+/* Every record ends where the one on the band does. */
+[data-water] .evolution .evolution-run:not(:has(:checked)) {
+  padding-right: calc(var(--tip) + var(--lean, 0px) + 0.75rem);
 }
 
 [data-water][data-tilt='frame'] .evolution .evolution-band {
@@ -687,7 +692,7 @@
   --lean: 24px;
 }
 
-[data-water]:is([data-tilt='frame'], [data-tilt='deg10'], [data-tilt='deg4']) .evolution .evolution-run:has(:checked) {
+[data-water]:is([data-tilt='frame'], [data-tilt='deg10'], [data-tilt='deg4']) .evolution .evolution-run {
   --lean: 14px;
 }
 

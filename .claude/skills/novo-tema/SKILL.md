@@ -69,7 +69,7 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 Opcional. `shape` põe uma faixa atrás da conta e outra atrás da resposta, em telas a partir de 800 × 600. Sem o campo, a tela não tem faixas. O exemplo completo é `banded`, em `tests/themes.ts`.
 
 - `tilts` lista as inclinações que a pessoa pode escolher, e a primeira vale antes da escolha: `deg4`, `deg10`, `frame` (números retos, bordas inclinadas) e `straight`. Com duas ou mais, o Início mostra "Ângulo". Ponha `deg4` primeiro e ofereça as quatro, a não ser que o card peça outra coisa. `straight` nunca sai, para quem se incomoda com a tela inclinada (a olho).
-- `bands.question` e `bands.answer` têm `fill`, a cor da faixa, `text`, com 4,5 sobre `fill`, e `end`, a ponta, que não leva texto. Com `water`, a ponta da conta é também a placa do acerto muito rápido, e `ink` precisa de 4,5 sobre ela.
+- `bands.question` e `bands.answer` têm `fill`, a cor da faixa, `text`, com 4,5 sobre `fill`, e `end`, a ponta, que não leva texto. Com `water`, a ponta da conta é também a placa do acerto muito rápido, e `ink` precisa de 4,5 sobre ela. Também com `water`, `muted`, `miss` e `rung` precisam de 4,5 sobre `surface`, porque os painéis ganham placas dessa cor (`docs/adr/0036-three-values-on-every-panel.md`).
 - `stripe` é a listra do fundo, à direita. `text`, `muted`, `hit`, `miss` e `rung` passam sobre ela, com 4,5.
 
 - `water` é opcional e põe água em movimento atrás de tudo: `top`, `middle` e `bottom` são o fundo, de cima para baixo, `tide` é o que enche a listra e `crest`, a espuma e as constantes. Nenhum texto fica sobre ela, então essas cores não têm contraste mínimo. Os textos ganham uma placa de `bg`. O exemplo completo é `themes/blue.json`, e `docs/adr/0026-the-water-never-touches-a-text.md` diz por quê.
@@ -89,3 +89,7 @@ Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou man
 O limite de contraste está certo e a cor é que muda: `src/ui/theme/format.ts` e o teste ficam como estão.
 
 Pronto quando `npm run check` passa, `git status` mostra só o arquivo do tema e o card tem a frase, o que foi visto na tela e o que não deu para conferir, como sons sem ninguém para ouvir.
+
+## Alinhar as bordas
+
+Regra de Rafael, de 31/12/2026: o que fica junto alinha, a menos que haja um bom motivo para a diferença. Uma faixa embaixo de outra termina na mesma linha inclinada. Se a de cima tem ponta colorida, escolha a linha entre a faixa e a ponta ou o fim da ponta, e prefira a primeira. Números em lista terminam no mesmo lugar, também na linha escolhida. Uma diferença com motivo, como a dificuldade escolhida do Sprint, que sai para a direita, leva um comentário no CSS que diz qual é.

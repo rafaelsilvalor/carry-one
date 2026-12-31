@@ -68,7 +68,7 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
       <Water hasCredits />
       <WaterEdge />
       <div className="screen-body">
-        <div className="result-score">
+        <div className="result-score" style={{ '--length': Math.max(number(result.total).length, 3) } as CSSProperties}>
           <h1>{text(`result.${result.outcome}`)}</h1>
           {performed === null ? (
             <p className="prose">{text('result.noAnswers')}</p>
@@ -113,7 +113,6 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
 /** Written as a sum on paper: the parts, the line and what they add up to. */
 function Sum({ points, bonus, total }: { points: number; bonus: number; total: number }) {
   const { text, number } = useI18n();
-  const written = number(total);
   return (
     <dl className="sum">
       <div>
@@ -128,10 +127,10 @@ function Sum({ points, bonus, total }: { points: number; bonus: number; total: n
           <Digits>{text('run.gain', { points: bonus })}</Digits>
         </dd>
       </div>
-      <div className="sum-total" style={{ '--length': Math.max(written.length, 3) } as CSSProperties}>
+      <div className="sum-total">
         <dt className="sr-only">{text('result.total')}</dt>
         <dd>
-          <Digits>{written}</Digits>
+          <Digits>{number(total)}</Digits>
         </dd>
       </div>
     </dl>

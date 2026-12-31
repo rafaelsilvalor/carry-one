@@ -1,0 +1,168 @@
+/*
+ * What is read on the panel of a theme with water, in three values as in the question: a white band for the
+ * one thing that matters most, plates of the surface for what explains it, and the full color for what to do
+ * next. They all lean with the edge of the panel (docs/adr/0036).
+ */
+
+/* The band goes from the side of the screen to its tip, as tall as its words. */
+[data-water] :is(.training-level, .placement-intro h1, .placement-end h1, .credits h1, .result-score:not(:has(.sum)) h1) {
+  --tip: 20px;
+  isolation: isolate;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25em calc(var(--tip) + 1.1rem) 0.3em 0;
+  color: var(--band-question-text);
+}
+
+[data-water] :is(.training-level, .placement-intro h1, .placement-end h1, .credits h1, .result-score:not(:has(.sum)) h1)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--side) - 20vh);
+  z-index: -1;
+  background: var(--band-question);
+  border-right: var(--tip) solid var(--band-question-end);
+  transform: skewX(calc(-1 * atan(var(--slope))));
+  /* So what comes under it can start on its edge. */
+  transform-origin: 100% 100%;
+}
+
+[data-water] :is(.training-level, .placement-end h1) strong {
+  margin-bottom: 0;
+  color: inherit;
+}
+
+[data-water] :is(.placement-end h1, .credits h1, .result-score > h1) + .prose {
+  margin-top: 1rem;
+}
+
+/* The tip takes some of the width of the column. */
+[data-water] .training-home .screen-body:has(.tools) .training-level strong {
+  font-size: min(5.8cqw, 11vh);
+}
+
+/* The plates lean around the lower left corner, and what is written on them stays straight. */
+[data-water] :is(.facts, .training-news) {
+  transform: skewX(calc(-1 * atan(var(--slope))));
+  transform-origin: 0 100%;
+}
+
+[data-water] :is(.facts > div > *, .training-news > * > *) {
+  transform: skewX(atan(var(--slope)));
+}
+
+[data-water] .facts {
+  --plate: var(--color-surface);
+  --front: var(--color-text);
+  --quiet: var(--color-muted);
+  gap: 4px;
+}
+
+[data-water] .facts > div {
+  padding: 0.16em 0.7em 0.2em;
+  background: var(--plate);
+  color: var(--front);
+}
+
+/* The numbers under each other, away from what they are. */
+[data-water] .facts > div > dt {
+  margin-right: auto;
+}
+
+[data-water] .facts > div > .climb-played {
+  flex-basis: 100%;
+}
+
+[data-water] .facts > .weak-point {
+  --front: var(--color-ink);
+  --quiet: var(--color-ink);
+  --plate: var(--color-hit);
+  margin-top: 0.3em;
+  padding-block: 0.35em 0.45em;
+  text-wrap: balance;
+}
+
+[data-water] .result-record strong {
+  color: var(--color-hit);
+}
+
+/* A new record: the panel has the full color, so the plates are the dark of the page and white. */
+[data-water] .result[data-new-record] .facts {
+  --plate: var(--color-bg);
+}
+
+[data-water] .result[data-new-record] .facts > .weak-point {
+  --plate: var(--band-question);
+}
+
+[data-water] .result[data-new-record] .sum {
+  --band-question: var(--color-bg);
+  --band-question-text: var(--color-text);
+}
+
+[data-water] .result[data-new-record] .result-record {
+  isolation: isolate;
+  margin-top: 0;
+}
+
+/* Right under the total, and its end goes on along the line between the band of the total and its tip. */
+[data-water] .result[data-new-record] .result-record strong {
+  --end: calc(var(--total-tip) + var(--slope) * 0.98 * var(--total-size));
+  position: relative;
+  margin-bottom: 0.12em;
+  padding: 0.08em calc(var(--end) + 0.3em) 0.14em 0;
+  color: var(--band-question-text);
+}
+
+[data-water] .result[data-new-record] .result-record strong::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--end) 0 calc(-1 * var(--side) - 20vh);
+  z-index: -1;
+  background: var(--band-question);
+  transform: skewX(calc(-1 * atan(var(--slope))));
+  transform-origin: 100% 0;
+}
+
+/* The end of a Training. The steps end on the line between the band over them and its tip. */
+[data-water] .training-now .training-level {
+  width: 100%;
+}
+
+[data-water] .training-now .stairs {
+  margin-right: calc(20px + var(--slope) * 1rem);
+}
+
+[data-water] .training-news {
+  gap: 6px;
+}
+
+[data-water] .training-news > * {
+  padding: 0.5em 1.1em 0.6em;
+  background: var(--color-surface);
+}
+
+/* Without a plate, it is the text itself that stays straight, from the edge of the plates over it. */
+[data-water] .training-news > .training-notice {
+  padding: 0;
+  background: none;
+  transform: skewX(atan(var(--slope)));
+  transform-origin: 0 0;
+}
+
+/* Where the person is now, lit. */
+[data-water] .stairs li:last-child {
+  background: var(--color-hit);
+  color: var(--color-ink);
+}
+
+/* With letters so large that the parts are one under the other, a tall list would lean out of the screen. */
+[data-water] :is(.result, .training-end) .screen-body {
+  container: panel / inline-size;
+}
+
+@container panel (max-width: 31rem) {
+  [data-water] :is(.facts, .training-news) {
+    --slope: 0;
+  }
+}

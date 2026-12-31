@@ -6,6 +6,7 @@ import { creditBag, type Credit } from '../credits/credits';
 import { useMotion } from './motion';
 import { constantFont, paintScene, placeOf, visible, type Edge } from './stripeCanvas';
 import './water.css';
+import './panels.css';
 import { paintWater, ringSeconds, type Ring } from './waterCanvas';
 
 interface Props {
