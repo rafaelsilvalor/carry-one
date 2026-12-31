@@ -46,6 +46,26 @@ Pontos do acerto = pontos do degrau, ou do nível no Treino e no Sprint, × velo
 - **Ponto fraco:** o nível com menos acertos em proporção na run. No empate, o mais lento em relação ao tempo de referência do degrau dele, ou do próprio nível no Sprint. Assim, uma run sem erros também tem um ponto fraco.
 - Sem nenhuma resposta, não há acurácia, tempo típico nem ponto fraco.
 
+## Evolução
+
+A tela que mostra o que a pessoa domina, os tempos dela e os recordes. Só lê o histórico: abrir a tela não muda nada (docs/adr/0032).
+
+- **Níveis:** o nível atual, os dominados e as revisões são os do Treino. As respostas da Escalada e do Sprint entram no tempo e na acurácia de um nível, e nunca na maestria dele.
+- **Quais respostas:** as de todas as runs e do teste inicial, inclusive as de runs encerradas no meio.
+- **Semana:** 7 dias seguidos, e a última termina hoje. A tela mostra 12.
+- **Tempo típico da semana:** a mediana das respostas certas do nível, com 5 certas ou mais.
+- **Acurácia da semana:** certas ÷ respondidas do nível, arredondada para baixo, com 5 respostas ou mais. Com menos, a tela diz que faltam contas, e nunca mostra zero.
+- **"Você ficou 21% mais rápido":** cada nível é comparado com ele mesmo, as últimas 4 semanas contra as 8 anteriores, com 5 certas ou mais em cada período. O número é a mediana dessas mudanças. Só aparece com 3 níveis ou mais para comparar e com ganho de 1% ou mais.
+- **Recordes:** o maior total de cada Escalada e de cada dificuldade do Sprint, e as últimas 10 runs. Só contam runs inteiras com as regras e o motor de hoje.
+
+## Tema
+
+- A pessoa escolhe o tema no Início, e a escolha fica salva naquele navegador. No Azul, em uma tela grande, ela fica em Ajustes.
+- **Enquanto a pessoa não escolhe:** Azul se a janela tem 800 × 600 ou mais ao abrir o jogo, e Mistura nas menores.
+- Um tema muda cores, letras, sons, efeitos e a forma da tela, e nunca regras, pontos ou recordes. A mesma run vale o mesmo em qualquer tema.
+- As faixas, a água e o ângulo do Azul só aparecem em uma janela de 800 × 600 ou mais. Nas menores, ficam as cores e as letras (docs/adr/0025).
+- A escolha de tema, som, música, movimento e idioma não vai no histórico exportado. Cada run guarda só o tema e o ângulo com que foi jogada.
+
 ## Teste inicial
 
 - Encontra o nível em que o Treino começa. É opcional: sem ele, o Treino começa no primeiro nível.

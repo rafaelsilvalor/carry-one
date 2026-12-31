@@ -36,4 +36,5 @@ The code below is part of the game that is built and published.
 | Package | Author | License | Changes |
 | --- | --- | --- | --- |
 | `react`, `react-dom`, `scheduler` | [Meta Platforms, Inc. and affiliates](https://github.com/facebook/react) | [MIT](https://github.com/facebook/react/blob/main/LICENSE) | none |
+| `vite`, only the small code it adds to load modules in older browsers | [VoidZero Inc. and Vite contributors](https://github.com/vitejs/vite) | [MIT](https://github.com/vitejs/vite/blob/main/LICENSE) | none |
 | `zod` | [Colin McDonnell](https://github.com/colinhacks/zod), Copyright 2025 | [MIT](https://github.com/colinhacks/zod/blob/main/LICENSE) | none |

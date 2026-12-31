@@ -86,7 +86,15 @@ _Evite_: partida, sessão
 **Run** que começa fácil e sobe **degrau** por **degrau**.
 
 **Sprint** (`sprint`):
-**Run** de 2 minutos em uma dificuldade escolhida, com relógio na tela.
+**Run** de 2 minutos em uma **dificuldade** escolhida, com relógio na tela.
+
+**Dificuldade** (`difficulty`):
+Cada um dos **cenários** do Sprint: Leve, Média e Difícil. No arquivo, é o número que põe os cenários em ordem.
+_Evite_: nível, que é um tipo de **conta**
+
+**Recorde** (`record`):
+O maior total de uma pessoa em um **cenário**, entre as **runs** inteiras com as mesmas regras. O Treino não tem.
+_Evite_: melhor marca, ranking
 
 **Degrau** (`rung`):
 Uma parada da **Escalada**, com um ou mais **níveis**, seus pontos e seu **tempo de referência**.
@@ -109,7 +117,7 @@ Um código curto calculado das regras de um **cenário**, já com a herança res
 _Evite_: hash, assinatura
 
 **Tema** (`theme`):
-Um arquivo só de dados com a aparência e os sons. Nunca muda regras.
+Um arquivo só de dados com a aparência e os sons. A pessoa escolhe um no **Início**, e ele nunca muda regras.
 _Evite_: skin
 
 **Forma** (`shape`):
@@ -124,12 +132,20 @@ _Evite_: barra, placa
 A cor larga do lado direito da tela, atrás de tudo. As **faixas** terminam na borda dela.
 _Evite_: faixa
 
+**Início** (`start`):
+A primeira tela, em que a pessoa escolhe a **run**, o **tema** e as outras preferências, e exporta ou importa o **histórico**.
+_Evite_: tela inicial, home
+
+**Histórico** (`history`):
+As **runs** e os testes iniciais guardados no navegador, que a pessoa leva a outro aparelho em um arquivo. As preferências ficam de fora.
+_Evite_: backup, dados
+
 **Menu** (`menu`):
 O **Início** de um tema com **água**: as escolhas de um lado e a **cena** do outro. Nos outros temas o Início é uma lista.
 _Evite_: tela inicial
 
 **Evolução** (`evolution`):
-A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana, e os recordes. Ela só lê: nada é guardado para ela.
+A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana, e os **recordes**. Ela só lê o **histórico**: nada é guardado para ela.
 _Evite_: estatísticas, painel, progresso
 
 **Cena** (`scene`):
