@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadRuns } from '../src/ui/start/runs';
-import { blocks, blocksOf, type Blocks } from '../src/ui/start/blocks';
+import { bars, languageBars, recordBars, type Bars } from '../src/ui/start/bars';
 import { enter, goUp, markOn, menuOf, spotAt, type Level, type MenuFacts, type MenuItem, type SettingId } from '../src/ui/start/menu';
 import { advance, step, type Setting } from '../src/ui/start/useSettings';
 import { scenarioFiles } from '../src/ui/scenarioFiles';
@@ -118,11 +118,37 @@ describe('a setting', () => {
   });
 });
 
-it('draws each block of a drawing, in lines of the same length', () => {
-  for (const name of Object.keys(blocks) as Blocks[]) {
-    const lines = blocks[name];
-    expect(new Set(lines.map((line) => line.length)).size, name).toBe(1);
-    expect(blocksOf(name), name).toHaveLength(lines.join('').replaceAll('.', '').length);
-    expect(blocksOf(name).some(({ state }) => state === 'here'), name).toBe(true);
-  }
+describe('a drawing of the menu, as docs/visual-language.md says', () => {
+  const drawings: [string, Bars][] = [
+    ...Object.entries(bars),
+    ['records, none', recordBars([false, false, false])],
+    ['records, some', recordBars([true, false, true])],
+    ['records, all', recordBars([true, true, true])],
+    ['languages', languageBars(['pt-BR', 'en'], 'en')],
+  ];
+
+  it.each(drawings)('%s has one red bar, and none is heavy, out of its lane or over the menu', (_, { way, lanes }) => {
+    const pieces = lanes.flat();
+    expect(pieces.filter(([, , state]) => state === 'here')).toHaveLength(1);
+    expect(lanes.length).toBeGreaterThanOrEqual(6);
+    expect(lanes.length).toBeLessThanOrEqual(14);
+    for (const lane of lanes) {
+      let end = -Infinity;
+      for (const [from, to] of lane) {
+        expect(from).toBeGreaterThan(end);
+        expect(to).toBeGreaterThan(from);
+        end = to;
+      }
+    }
+    if (way === 'across') {
+      expect(Math.min(...pieces.map(([from]) => from))).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...pieces.map(([, to]) => to))).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('tells the truth about the records', () => {
+    const states = (hasRecord: boolean[]) => recordBars(hasRecord).lanes.flat().map(([, , state]) => state);
+    expect(states([true, false, false])).toEqual(['done', 'here', 'open']);
+    expect(states([true, true])).toEqual(['done', 'here']);
+  });
 });

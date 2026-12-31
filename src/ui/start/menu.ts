@@ -1,6 +1,6 @@
 import type { ClimbScenario, Scenario, SprintScenario } from '../../core/scenario/loadScenario';
 import type { LocalizedText, MessageKey } from '../i18n/translator';
-import type { Blocks } from './blocks';
+import type { BarsName } from './bars';
 
 /**
  * The whole menu of the game. To add, move or take out something, change this list: the screens, the keys and the
@@ -13,29 +13,29 @@ const menu: readonly Entry[] = [
     drawing: 'play',
     items: [
       { id: 'arcade', drawing: 'arcade', items: [{ id: 'climb', runs: 'climb' }, { id: 'sprint', runs: 'sprint' }] },
-      { id: 'training', drawing: 'training', items: [{ id: 'train', opens: 'training', drawing: 'training' }, { id: 'test', opens: 'test', drawing: 'check' }] },
+      { id: 'training', drawing: 'training', items: [{ id: 'train', opens: 'training', drawing: 'training' }, { id: 'test', opens: 'test', drawing: 'test' }] },
     ],
   },
-  { id: 'evolution', drawing: 'tide', items: [{ id: 'levels', opens: 'levels', drawing: 'tide' }, { id: 'records', opens: 'records', drawing: 'cup' }] },
+  { id: 'evolution', drawing: 'tide', items: [{ id: 'levels', opens: 'levels', drawing: 'tide' }, { id: 'records', opens: 'records', drawing: 'records' }] },
   {
     id: 'system',
-    drawing: 'gear',
+    drawing: 'system',
     items: [
       {
         id: 'settings',
-        drawing: 'sliders',
+        drawing: 'settings',
         items: [
           {
             id: 'image',
-            drawing: 'window',
+            drawing: 'image',
             items: [{ setting: 'theme' }, { setting: 'tilt' }, { setting: 'pace' }, { setting: 'waterInQuestions' }, { setting: 'constantsInQuestions' }],
           },
-          { id: 'audio', drawing: 'speaker', items: [{ setting: 'sound' }, { setting: 'music' }, { setting: 'volume' }] },
-          { id: 'language', drawing: 'speech', items: [{ setting: 'locale' }] },
+          { id: 'audio', drawing: 'audio', items: [{ setting: 'sound' }, { setting: 'music' }, { setting: 'volume' }] },
+          { id: 'language', drawing: 'languages', items: [{ setting: 'locale' }] },
         ],
       },
-      { id: 'history', drawing: 'box', items: [{ id: 'export', does: 'export', drawing: 'up' }, { id: 'import', does: 'import', drawing: 'down' }] },
-      { id: 'credits', opens: 'credits', drawing: 'star' },
+      { id: 'history', drawing: 'history', items: [{ id: 'export', does: 'export', drawing: 'export' }, { id: 'import', does: 'import', drawing: 'import' }] },
+      { id: 'credits', opens: 'credits', drawing: 'credits' },
     ],
   },
 ];
@@ -58,8 +58,8 @@ export type SettingId = keyof typeof settingTexts;
 export type ScreenName = 'training' | 'test' | 'levels' | 'records' | 'credits';
 /** What it does without leaving the menu. */
 export type Task = 'export' | 'import';
-/** `tide` and `training` are drawn with what the person has done. */
-export type Drawing = Blocks | 'tide' | 'training';
+/** The others are drawn with what the person has done or chosen. */
+export type Drawing = BarsName | 'tide' | 'training' | 'records' | 'languages';
 
 type TextId<Key> = Key extends `menu.${infer Id}.about` ? Id : never;
 type Named = { id: TextId<MessageKey>; drawing?: Drawing };

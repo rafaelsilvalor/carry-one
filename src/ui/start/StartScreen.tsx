@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type { ClimbScenario, Scenario, SprintScenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
@@ -16,7 +16,7 @@ import { enter, goUp, markOn, menuOf, spotAt, type MenuItem, type Place, type Se
 import './menu.css';
 import { MenuList, type Press } from './MenuList';
 import { MenuScene } from './MenuScene';
-import { useStandings, type KnownTraining, type Standing } from './standings';
+import { useStandings, type Standing } from './standings';
 import { advance, step, useSettings } from './useSettings';
 
 /** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
@@ -197,7 +197,7 @@ export function StartScreen({ runs, training, last, played, place, onPlace, isRe
       onKeyDown={onKeyDown}
       onClick={onClick}
     >
-      {hasWater ? <Menu {...{ spot, training }} standing={standing === 'waiting' ? undefined : standing} known={read?.known} /> : null}
+      {hasWater ? <Menu {...{ spot, training, runs }} standings={read?.standings} language={settings.locale} standing={standing === 'waiting' ? undefined : standing} known={read?.known} /> : null}
       <div className="start-main" inert={isLeaving}>
         <div className="menu-path">
           {levels.length > 1 ? (
@@ -228,15 +228,10 @@ export function StartScreen({ runs, training, last, played, place, onPlace, isRe
   );
 }
 
-interface MenuProps {
-  spot: Spot;
-  standing: Standing | undefined;
-  known: KnownTraining | undefined;
-  training: TrainingScenario | undefined;
-}
+type MenuProps = { spot: Spot } & Omit<ComponentProps<typeof MenuScene>, 'item'>;
 
 /** The water of the menu, its edge and the drawing of the marked line. */
-function Menu({ spot: { item, place }, standing, known, training }: MenuProps) {
+function Menu({ spot: { item, place }, ...scene }: MenuProps) {
   const choice = place.join('/');
   // Another choice sends another ring.
   const splash = useMemo(() => ({ power: 0.5, choice }), [choice]);
@@ -244,7 +239,7 @@ function Menu({ spot: { item, place }, standing, known, training }: MenuProps) {
     <>
       <Water hasCredits isOpen streak={2} splash={splash} />
       <WaterEdge />
-      <MenuScene key={choice} {...{ item, standing, known, training }} />
+      <MenuScene key={choice} item={item} {...scene} />
     </>
   );
 }

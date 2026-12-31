@@ -82,6 +82,7 @@ O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como 
 - Tudo funciona no teclado físico e no numérico da tela, no computador e no celular, e respeita `prefers-reduced-motion`.
 - Toda tela anda por setas, WASD e controle, e volta com Esc e B: ponha `data-back` no botão que volta (`docs/adr/0037`).
 - O menu inteiro é uma lista em `src/ui/start/menu.ts`: para acrescentar, tirar ou mudar de lugar, edite só ela (`docs/adr/0038`).
+- Antes de desenhar ou mudar uma tela com água, leia `docs/visual-language.md`. Mudar uma regra de lá pede o sim de Rafael.
 
 ## Testes
 

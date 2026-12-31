@@ -15,7 +15,7 @@
 | --- | --- |
 | mudar de lugar, tirar ou criar um grupo | a lista `menu`, e os textos `menu.<id>` e `menu.<id>.about` nos idiomas |
 | acrescentar um ajuste | a lista, `settingTexts` e o que ele pode ser, em `useSettings.ts` |
-| acrescentar um desenho | `blocks.ts`, onde cada bloco é uma letra |
+| acrescentar um desenho | `bars.ts`, com as regras de `docs/visual-language.md` |
 | acrescentar uma Escalada ou um Sprint | nada: o arquivo em `scenarios/` já vira uma linha |
 | mudar o tamanho das letras e das linhas | as variáveis no começo de `menu.css` |
 

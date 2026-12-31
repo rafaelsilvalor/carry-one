@@ -80,7 +80,7 @@ test.describe('the menu of Blue', () => {
     };
     await expect(drawn).toHaveCount(addSub.rungs.length);
     await press('ArrowDown', 'play');
-    await expect(page.locator('.menu-scene[data-run="blocks"]')).toHaveCount(1);
+    await expect(page.locator('.menu-scene[data-run="bars"]')).toHaveCount(1);
     await press('Enter', 'arcade');
     await press('ArrowRight', 'climb');
     await press('Enter', addSub.id);

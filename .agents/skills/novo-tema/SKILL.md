@@ -74,7 +74,7 @@ Opcional. `shape` põe uma faixa atrás da conta e outra atrás da resposta, em 
 
 - `water` é opcional e põe água em movimento atrás de tudo: `top`, `middle` e `bottom` são o fundo, de cima para baixo, `tide` é o que enche a listra e `crest`, a espuma e as constantes. Nenhum texto fica sobre ela, então essas cores não têm contraste mínimo. Os textos ganham uma placa de `bg`. O exemplo completo é `themes/blue.json`, e `docs/adr/0026-the-water-never-touches-a-text.md` diz por quê.
 
-Outra inclinação ou outro desenho muda o código, e `docs/adr/0025-a-theme-can-have-a-shape.md` diz por quê.
+Um tema com água segue `docs/visual-language.md`. Outra inclinação ou outro desenho muda o código, e `docs/adr/0025-a-theme-can-have-a-shape.md` diz por quê.
 
 Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou mantido da Mistura de propósito.
 

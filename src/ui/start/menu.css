@@ -530,6 +530,8 @@
   max-width: 30vw;
   padding: 0.35em 1em 0.45em 0.7em;
   background: var(--color-bg);
+  transform: var(--upright);
+  transform-origin: 0 50%;
 }
 
 [data-run='training'] .menu-plate {
@@ -556,11 +558,6 @@
 
 .menu-plates .menu-plate {
   position: static;
-}
-
-.menu-plates .menu-plate:has(strong) {
-  /* The large numbers lean inside it. */
-  padding-inline: 1.3em 1.4em;
 }
 
 [data-run='sprint'] .menu-plate strong {
@@ -607,15 +604,31 @@
   left: 19vw;
 }
 
-/* A drawing made of blocks: blocks.ts */
-[data-run='blocks'] .menu-steps {
-  --block: min(6vh, 4vw);
-  display: grid;
-  top: 22vh;
-  left: 9vw;
-  grid-auto-columns: var(--block);
-  grid-auto-rows: var(--block);
-  gap: 0.8vh;
+/* The other drawings: bars.ts */
+[data-run='bars'] .menu-steps {
+  inset: 14vh 14vw 14vh 5vw;
+}
+
+[data-run='bars'] .menu-steps i {
+  --lane: calc(100% / var(--steps));
+  position: absolute;
+}
+
+[data-way='up'] .menu-steps i {
+  left: calc(var(--i) * var(--lane));
+  bottom: calc(var(--from) * 1%);
+  width: calc(var(--lane) - 0.5vw);
+  height: calc((var(--to) - var(--from)) * 1%);
+  transform-origin: 50% 100%;
+}
+
+[data-way='across'] .menu-steps i {
+  top: calc(var(--i) * var(--lane));
+  left: calc(var(--from) * 1%);
+  width: calc((var(--to) - var(--from)) * 1%);
+  /* Few lanes leave more water between them, and never a heavy bar. */
+  height: min(calc(var(--lane) - 0.9vh), 6.5vh);
+  transform-origin: 0 50%;
 }
 
 /* The water rises over the menu, and the next screen is already on it. */
@@ -652,7 +665,7 @@
   animation: menu-rise 0.42s calc(var(--i) * 0.4s / var(--steps)) cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
 }
 
-[data-water] .start:not([data-still]) [data-run='training'] .menu-steps i {
+[data-water] .start:not([data-still]) :is([data-run='training'], [data-way='across']) .menu-steps i {
   animation-name: menu-reach;
 }
 

@@ -345,6 +345,7 @@
   "start.noLevel": "No level yet",
   "start.noRecord": "No record yet",
   "start.record": "Record",
+  "start.recordsOf": "of {runs} games with a record",
   "start.recordFailed": "The records could not be read.",
   "start.scenarioFailed": "The rules of the game could not be loaded. Reload the page.",
   "storage.blocked": "The browser does not let the game keep data. Leave the private window or allow data for this site.",

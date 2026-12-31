@@ -1,13 +1,14 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import { standingsOf } from '../../core/telemetry/evolution';
 import { columnsOf, stateOf } from '../evolution/evolutionView';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
 import { clockText, secondsLeft } from '../run/sprintView';
-import { blocksOf, type Blocks } from './blocks';
+import { bars, languageBars, recordBars, type Bars } from './bars';
 import type { MenuItem } from './menu';
-import type { KnownTraining, Standing } from './standings';
+import type { KnownTraining, Standing, Standings } from './standings';
+import type { Setting } from './useSettings';
 
 interface Props {
   item: MenuItem;
@@ -15,27 +16,65 @@ interface Props {
   standing: Standing | undefined;
   known: KnownTraining | undefined;
   training: TrainingScenario | undefined;
+  /** What can set a record, and each one. */
+  runs: readonly Scenario[];
+  standings: Standings | undefined;
+  language: Setting | undefined;
 }
 
-/** What the marked line is, drawn on the water in blocks. The line says the same in words. */
-export function MenuScene({ item: { drawing }, standing, known, training }: Props) {
+/** What the marked line is, drawn on the water in large bars. The line says the same in words. */
+export function MenuScene({ item: { drawing }, standing, known, training, runs, standings, language }: Props) {
   if (drawing === undefined) return null;
   if (drawing === 'tide') return known === undefined ? null : <EvolutionScene {...known} />;
   if (drawing === 'training') return training === undefined ? null : <RunScene chosen={training} standing={standing} />;
-  if (typeof drawing === 'string') return <BlockScene name={drawing} />;
+  if (drawing === 'records') return <RecordsScene {...{ runs, standings }} />;
+  if (drawing === 'languages') return <LanguagesScene setting={language} />;
+  if (typeof drawing === 'string') return <BarsScene {...bars[drawing]} />;
   return <RunScene chosen={drawing} standing={standing} />;
 }
 
-function BlockScene({ name }: { name: Blocks }) {
-  const drawn = blocksOf(name);
+function BarsScene({ way, lanes, children }: Bars & { children?: ReactNode }) {
   return (
-    <div className="menu-scene" data-run="blocks" aria-hidden="true">
-      <div className="menu-steps" style={{ '--steps': drawn.length } as CSSProperties}>
-        {drawn.map(({ column, row, state }, i) => (
-          <i key={i} data-step={state === 'open' ? undefined : state} style={{ '--i': i, gridArea: `${row} / ${column}` } as CSSProperties} />
-        ))}
+    <div className="menu-scene" data-run="bars" data-way={way} aria-hidden="true">
+      <div className="menu-steps" style={{ '--steps': lanes.length } as CSSProperties}>
+        {lanes.flatMap((pieces, lane) =>
+          pieces.map(([from, to, state = 'done'], i) => (
+            <i key={`${lane}-${i}`} data-step={state === 'open' ? undefined : state} style={{ '--i': lane, '--from': from, '--to': to } as CSSProperties} />
+          )),
+        )}
       </div>
+      {children}
     </div>
+  );
+}
+
+/** A bar for each run. Their points are not compared: each run has its own rules. */
+function RecordsScene({ runs, standings }: Pick<Props, 'runs' | 'standings'>) {
+  const { text, number } = useI18n();
+  if (standings === undefined) return null;
+  const hasRecord = runs.map(({ id }) => typeof standings.get(id)?.value === 'number');
+  return (
+    <BarsScene {...recordBars(hasRecord)}>
+      <p className="menu-plate">
+        <strong style={{ '--length': 3 } as CSSProperties}>
+          <Digits>{number(hasRecord.filter(Boolean).length)}</Digits>
+        </strong>
+        {text('start.recordsOf', { runs: runs.length })}
+      </p>
+    </BarsScene>
+  );
+}
+
+function LanguagesScene({ setting }: { setting: Setting | undefined }) {
+  if (setting?.kind !== 'options') return null;
+  const { options, value } = setting;
+  return (
+    <BarsScene {...languageBars(options.map(({ id }) => id), value)}>
+      <p className="menu-plate">
+        <strong style={{ '--length': 3 } as CSSProperties}>{value.slice(0, 2).toUpperCase()}</strong>
+        {options.find(({ id }) => id === value)?.name}
+      </p>
+    </BarsScene>
   );
 }
 

@@ -157,7 +157,7 @@ A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana
 _Evite_: estatísticas, painel, progresso
 
 **Cena** (`scene`):
-O desenho da linha marcada do **menu**: até onde a pessoa chegou, como a escada da Escalada, ou um símbolo em blocos.
+O desenho da linha marcada do **menu**: até onde a pessoa chegou, como a escada da Escalada, ou uma ideia em barras. As regras estão em `docs/visual-language.md`.
 _Evite_: ilustração
 
 **Música** (`music`):

@@ -345,6 +345,7 @@
   "start.noLevel": "Ainda sem nível",
   "start.noRecord": "Ainda sem recorde",
   "start.record": "Recorde",
+  "start.recordsOf": "de {runs} jogos com recorde",
   "start.recordFailed": "Os recordes não puderam ser lidos.",
   "start.scenarioFailed": "As regras do jogo não puderam ser carregadas. Recarregue a página.",
   "storage.blocked": "O navegador não deixa o jogo guardar dados. Saia da janela anônima ou libere os dados deste site.",
