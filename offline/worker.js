@@ -15,7 +15,12 @@ const musicName = `${prefix}music`;
 const historyName = `${prefix}history`;
 const at = (name) => new URL(name, self.registration.scope).href;
 
-self.addEventListener('install', (event) => event.waitUntil(install()));
+self.addEventListener('install', (event) => {
+  const installed = install();
+  event.waitUntil(installed);
+  // Not part of the install, which has to end before this one can take over.
+  installed.then(takeOver, () => {});
+});
 self.addEventListener('activate', (event) => event.waitUntil(activate()));
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -50,6 +55,18 @@ async function install() {
   }
   // The open page already has its code, so it goes on as it is, and the next one that opens is the new one.
   await self.skipWaiting();
+}
+
+/**
+ * The browser can forget the first `skipWaiting` when the version before is answering the page at that
+ * moment. The new one would then wait until every page closes, and a reload would open the old one.
+ */
+async function takeOver() {
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (self.registration.waiting === null && self.registration.installing === null) return;
+    await self.skipWaiting();
+  }
 }
 
 /** All or nothing: a file that is missing or of another version leaves the game that was here. */

@@ -12,6 +12,7 @@
 - Depois da primeira tela, o navegador guarda cerca de 0,7 MB: página, código, letras, temas, idiomas e ícones. Os sons são calculados na hora.
 - As músicas somam 8,6 MB. Cada uma só fica guardada depois de tocar uma vez. Sem internet, uma tela cuja música nunca tocou fica em silêncio.
 - O jogo abre sempre da cópia, sem esperar a rede. Enquanto isso, o navegador procura uma versão nova e a baixa por trás.
+- A versão nova pede para assumir mais de uma vez. O navegador às vezes esquece o primeiro pedido, quando a versão antiga está respondendo à página naquele instante, e a nova ficaria parada até todas as abas fecharem.
 - Cada arquivo tem uma impressão digital. Se um faltar ou for de outra versão, nada é trocado, e a próxima abertura tenta de novo.
 - A página aberta segue com o código que já carregou. Por isso a troca nunca entra em uma run.
 - Sem espaço para a versão nova, saem primeiro as músicas. Se ainda não couber, a cópia velha também sai, e o jogo volta a abrir pela internet em vez de ficar parado nela.

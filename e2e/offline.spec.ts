@@ -127,6 +127,31 @@ test('looks for a new version when an open game comes back to the screen', async
   await isOn(page, 'one');
 });
 
+test('brings the new version also when the old one is busy as it arrives', async ({ page, site }) => {
+  await new Game(page).open();
+  await isKept(page, 'one');
+  site.publish('two');
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    let isOver = false;
+    const ask = async () => {
+      while (!isOver) await (await fetch('./')).text();
+    };
+    const asking = Array.from({ length: 6 }, ask);
+    await registration.update();
+    const worker = registration.installing;
+    if (worker === null) return 'nothing came';
+    await new Promise<void>((resolve) => {
+      worker.addEventListener('statechange', () => resolve(), { once: true });
+    });
+    isOver = true;
+    await Promise.all(asking);
+    for (let i = 0; i < 60 && worker.state !== 'activated'; i++) await new Promise((resolve) => setTimeout(resolve, 100));
+    return worker.state;
+  });
+  expect(state).toBe('activated');
+});
+
 test('gets out of a version that shows nothing', async ({ page, site }) => {
   await new Game(page).open();
   await isKept(page, 'one');
