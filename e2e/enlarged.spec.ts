@@ -3,7 +3,6 @@ import { expect, test } from './fixtures';
 import { Game } from './game';
 import { brokenTexts } from './inspect';
 import { visitEvolution, visitScreens } from './screens';
-import { english } from './texts';
 import { threeMonths } from './threeMonths';
 import { runAt, TrainingGame } from './trainingGame';
 
@@ -31,16 +30,9 @@ async function wordsOutOfTheBar(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const bar = document.querySelector('.start .menu-bar')?.getBoundingClientRect();
     if (bar === undefined || bar.height === 0) return [];
-    return [...document.querySelectorAll('.choice:has(:checked) :is(.choice-name, .choice-description)')].flatMap((words) => {
+    return [...document.querySelectorAll('.menu-row[data-marked] :is(.menu-name, .menu-about, .menu-value)')].flatMap((words) => {
       const { top, bottom } = words.getBoundingClientRect();
-      // What is over the page at the end of each line: the options have a panel of their own.
-      const range = document.createRange();
-      range.selectNodeContents(words);
-      const isCovered = [...range.getClientRects()].some(({ right, top: start, height }) => {
-        const over = document.elementFromPoint(right - 2, start + height / 2);
-        return over?.closest('.start-options') != null;
-      });
-      return isCovered || top < bar.top - 1 || bottom > bar.bottom + 1 ? [`"${words.textContent}" leaves its bar`] : [];
+      return top < bar.top - 1 || bottom > bar.bottom + 1 ? [`"${words.textContent}" leaves its bar`] : [];
     });
   });
 }
@@ -71,18 +63,17 @@ for (const chosenTheme of ['mix', 'blue']) {
           await game.openWithHeldClock();
           await game.import(threeMonths().file);
           await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+          await game.openSettings('image');
           expect.soft([...(await brokenTexts(page)), ...(await wordsOutOfTheBar(page))], 'settings').toEqual([]);
-          const motion = page.getByLabel(english.text('motion.label'));
-          if ((await motion.count()) > 0) {
-            // It brings two options more.
-            await motion.selectOption('full');
+          if ((await game.setting('motion.label').count()) > 0) {
+            // It brings two settings more.
+            await game.set('motion.label', 'Full');
             await game.wait(1000);
-            const top = await page.locator('.start-options').evaluate((options) => options.getBoundingClientRect().top);
-            expect(top).toBeGreaterThanOrEqual(0);
-            expect.soft(await brokenTexts(page), 'settings with motion').toEqual([]);
-            await motion.selectOption('still');
+            for (const line of await game.choices.all()) await expect(line).toBeInViewport({ ratio: 1 });
+            expect.soft([...(await brokenTexts(page)), ...(await wordsOutOfTheBar(page))], 'settings with motion').toEqual([]);
+            await game.set('motion.label', 'Still');
           }
-          await game.button('credits.title').click();
+          await game.openLine('system', 'credits');
           await expect(page.locator('.credits')).toBeVisible();
           expect.soft(await brokenTexts(page), 'credits').toEqual([]);
           await page.keyboard.press('Enter');

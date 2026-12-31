@@ -46,7 +46,7 @@ const presser = (page: Page, way: Way) => async (...presses: Press[]) => {
   }
 };
 
-const row = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+const line = (page: Page, id: string) => page.locator(`.menu-row[data-id="${id}"] > .menu-mark`);
 /** After this, a press on a new screen is no longer taken for one meant for the last. */
 const settle = (page: Page) => page.waitForTimeout(700);
 
@@ -54,7 +54,7 @@ const settle = (page: Page) => page.waitForTimeout(700);
 async function expectMark(page: Page): Promise<void> {
   const seen = await page.evaluate(() => {
     const element = document.activeElement;
-    const box = element?.closest('label')?.getBoundingClientRect() ?? element?.getBoundingClientRect();
+    const box = element?.closest('label, .menu-row')?.getBoundingClientRect() ?? element?.getBoundingClientRect();
     const over = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const isCovered = over?.closest('.pad-hints, .screen-actions') != null && !over.contains(element) && element?.closest('.screen-actions') == null;
     return { isCovered, isSomewhere: element !== null && element !== document.body, isVisible: element?.matches(':focus-visible') };
@@ -73,38 +73,53 @@ for (const way of ways) {
           const press = presser(page, way);
           const game = new Game(page);
           await game.open();
-          // Its label changes with it.
-          const language = page.locator('.start-options select').first();
           const until = async (name: string, by: Press) => {
-            for (let i = 0; i < 20 && !(await page.getByRole('button', { name, exact: true }).evaluate((it) => it === document.activeElement)); i++) await press(by);
-            await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
+            const button = page.getByRole('button', { name, exact: true });
+            for (let i = 0; i < 20 && !(await button.evaluate((it) => it === document.activeElement)); i++) await press(by);
+            await expect(button).toBeFocused();
+          };
+          /** Up or down to a line of the level on the screen. */
+          const to = async (id: string, by: Press = 'down') => {
+            for (let i = 0; i < 8 && (await page.locator('.menu-row[data-marked]').getAttribute('data-id')) !== id; i++) await press(by);
+            await expect(line(page, id)).toBeFocused();
+            await expectMark(page);
           };
 
-          // The settings and the credits
-          if (theme === 'blue') {
-            while (!(await row(page, 'Settings').isChecked())) await press('down');
-            await press('choose');
-            await expect(language).toBeFocused();
-          } else {
-            while (!(await language.evaluate((it) => it === document.activeElement))) await press('down');
-          }
+          // The settings, whose names change with the language
+          await to('system', 'up');
+          await press('choose', 'choose');
+          await to('language');
+          await press('right');
+          const language = line(page, 'locale');
+          await expect(language).toBeFocused();
           await expectMark(page);
-          await press('left', 'right');
-          await expect(language).toHaveValue('pt-BR');
           await press('left');
-          await expect(language).toHaveValue('en');
-          await until('Credits', 'down');
+          await expect(language).toHaveAttribute('aria-valuetext', 'Português (Brasil)');
+          await press('right');
+          await expect(language).toHaveAttribute('aria-valuetext', 'English');
+          await press('back');
+          await to('audio', 'up');
+          await press('choose');
+          await press('right');
+          await expect(line(page, 'sound')).not.toBeChecked();
+          await press('choose');
+          await expect(line(page, 'sound')).toBeChecked();
+          await press('back', 'back');
+          await expect(line(page, 'settings')).toBeFocused();
+
+          // The credits
+          await to('credits');
           await press('choose');
           await expect(page.locator('.credits')).toBeVisible();
           await settle(page);
           await press('back');
-          await expect(page.locator('.start')).toBeVisible();
+          await expect(line(page, 'credits')).toBeFocused();
           await settle(page);
 
-          // The progress
-          if (theme === 'blue') while (!(await row(page, 'Progress').isChecked())) await press('up');
-          else await until('Progress', 'right');
-          await press('choose');
+          // The progress. To the left is also a way back.
+          await press('left');
+          await to('evolution', 'up');
+          await press('choose', 'choose');
           await expect(page.locator('.evolution-map')).toBeVisible();
           await settle(page);
           await press('right', 'right');
@@ -120,8 +135,12 @@ for (const way of ways) {
           await settle(page);
 
           // The Training
-          await press('up');
-          while (!(await row(page, 'Training').isChecked())) await press('down');
+          await press('back');
+          await to('play', 'up');
+          await press('choose');
+          await to('training');
+          await press('choose');
+          await to('train');
           await press('choose');
           await expect(page.locator('.training-home .play')).toBeFocused();
           await settle(page);
@@ -132,7 +151,12 @@ for (const way of ways) {
           await settle(page);
 
           // A run, the dialog and the result
-          while (!(await row(page, 'Add and subtract').isChecked())) await press('up');
+          await press('back');
+          await to('arcade');
+          await press('choose');
+          await to('climb');
+          await press('choose');
+          await to('climb-add-sub');
           await press('choose');
           await game.question();
           await press('back');
@@ -171,11 +195,11 @@ for (const { theme, size } of [
       const check = async (screen: string, except: readonly string[] = []) => {
         const left = await page.evaluate(async () => {
           const all = () =>
-            [...document.querySelectorAll<HTMLElement>('main :is(button, input, select, a[href])')].filter(
-              (it) => it.checkVisibility({ visibilityProperty: true }) && !it.closest('.water-names') && it.getBoundingClientRect().width > 0,
+            [...document.querySelectorAll<HTMLElement>('main :is(button, input, select, a[href], [role=slider])')].filter(
+              (it) => it.checkVisibility({ visibilityProperty: true }) && !it.closest('.water-names, .menu-value') && it.getBoundingClientRect().width > 0,
             );
           const nameOf = (it: Element) => {
-            const row = it.closest('label')?.querySelector('span')?.textContent;
+            const row = it.closest('label')?.querySelector('span')?.textContent ?? it.closest<HTMLElement>('.menu-row')?.dataset.id;
             return `${it.tagName} ${row ?? it.getAttribute('aria-label') ?? it.textContent}`;
           };
           const seen = new Set<string>();
@@ -186,11 +210,6 @@ for (const { theme, size } of [
             if (name === undefined || seen.has(name)) continue;
             seen.add(name);
             for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
-              if (find(name) === undefined) {
-                // The difficulties are only there with the Sprint chosen.
-                document.querySelector<HTMLElement>('[aria-labelledby$="-sprint-name"]')?.click();
-                await new Promise(requestAnimationFrame);
-              }
               const from = find(name);
               if (from === undefined) break;
               from.focus();
@@ -198,8 +217,8 @@ for (const { theme, size } of [
                 from.click();
                 await new Promise(requestAnimationFrame);
               }
-              // They only change the value, and another theme or language is another screen.
-              if (from instanceof HTMLSelectElement && ['ArrowLeft', 'ArrowRight'].includes(code)) continue;
+              // In the menu, they change the value or go to another level.
+              if (from.matches('.start *') && ['ArrowLeft', 'ArrowRight'].includes(code)) continue;
               from.dispatchEvent(new KeyboardEvent('keydown', { key: code, code, bubbles: true, cancelable: true }));
               await new Promise(requestAnimationFrame);
               if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) queue.push(nameOf(document.activeElement));
@@ -209,19 +228,14 @@ for (const { theme, size } of [
         });
         expect(left.filter((name) => !except.includes(name)), screen).toEqual([]);
       };
+      // Esc, B and the arrow to the left are the button to go back.
+      const back = ['BUTTON  Back'];
       await check('start');
-      if (theme === 'blue' && size.width > 800) {
-        await row(page, 'Settings').check();
-        await page.keyboard.press('Enter');
-        // Enter on a row of the menu is this button.
-        await check('settings', ['BUTTON Play', 'BUTTON Open']);
-        await page.keyboard.press('Escape');
+      for (const way of [['play', 'arcade'], ['play', 'arcade', 'sprint', 'sprint-light'], ['system', 'credits'], ['system', 'settings', 'image', 'theme'], ['system', 'settings', 'audio', 'sound']]) {
+        await game.goTo(...way);
+        await check(way.join(' '), back);
       }
-      await page.evaluate(() => scrollTo(0, 0));
-      if (theme === 'blue' && size.width > 800) {
-        await row(page, 'Progress').check();
-        await game.playButton.click();
-      } else await page.getByRole('button', { name: 'Progress', exact: true }).click();
+      await game.openLine('evolution', 'levels');
       await expect(page.locator('.evolution-map')).toBeVisible();
       await check('levels');
       await page.getByRole('button', { name: 'Records', exact: true }).click();
@@ -248,15 +262,21 @@ test('shows the buttons of the pad only to who uses it', async ({ page }) => {
 test('a direction held on the pad goes on', async ({ page }) => {
   await plugPad(page);
   await new Game(page).open();
-  await page.evaluate(() => (window.pad.axes = [0, 1]));
-  await expect(page.getByRole('button', { name: 'Import history', exact: true })).toBeFocused();
-  await page.evaluate(() => (window.pad.axes = [0, 0]));
+  const marked = await page.evaluate(async () => {
+    const seen: (string | undefined)[] = [];
+    document.addEventListener('focusin', ({ target }) => target instanceof Element && seen.push(target.closest<HTMLElement>('.menu-row')?.dataset.id));
+    window.pad.axes = [0, 1];
+    while (seen.length < 5) await new Promise(requestAnimationFrame);
+    window.pad.axes = [0, 0];
+    return seen.slice(0, 5);
+  });
+  expect(marked).toEqual(['play', 'evolution', 'system', 'again', 'play']);
 });
 
 test('the mark shows with the pad also after the mouse', async ({ page }) => {
   await plugPad(page);
   await new Game(page).open();
-  await page.getByRole('button', { name: 'Sound', exact: true }).click();
+  await line(page, 'system').click();
   await pressPad(page, buttons.down);
   await expectMark(page);
 });
@@ -264,14 +284,17 @@ test('the mark shows with the pad also after the mouse', async ({ page }) => {
 test.describe('in a low window', () => {
   test.use({ chosenTheme: 'mix', viewport: { width: 1280, height: 500 } });
 
-  test('down from the action goes on, and does not choose what is behind it', async ({ page }) => {
-    await new Game(page).open();
-    const before = await page.locator('.choice :checked').getAttribute('value');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.start-options select').first()).toBeFocused();
-    await expect(page.locator('.choice :checked')).toHaveValue(before ?? '');
-    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  test('the mark is always on the screen', async ({ page }) => {
+    await plugPad(page);
+    const game = new Game(page);
+    await game.open();
+    await game.goTo('system', 'settings', 'audio', 'sound');
+    for (const press of ['down', 'down', 'down', 'up'] as const) {
+      await pressPad(page, buttons[press]);
+      await expectMark(page);
+      await expect(page.locator('.menu-row[data-marked]')).toBeInViewport({ ratio: 1 });
+    }
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
 
@@ -282,12 +305,14 @@ test.describe('with the pad on a phone', () => {
     await plugPad(page);
     const game = new Game(page);
     await game.open();
-    await page.getByRole('button', { name: 'Progress', exact: true }).click();
+    await game.openLine('evolution', 'levels');
     await settle(page);
     for (let i = 0; i < 14 && !(await page.getByRole('button', { name: 'Levels', exact: true }).evaluate((it) => it === document.activeElement)); i++) await pressPad(page, buttons.up);
     await expectMark(page);
     await pressPad(page, buttons.back);
     await settle(page);
+    await pressPad(page, buttons.back);
+    await game.goTo('again');
     await pressPad(page, buttons.choose);
     await game.question();
     await pressPad(page, buttons.back);
@@ -299,8 +324,9 @@ test('says how to choose the file when the pad cannot open the window', async ({
   await plugPad(page);
   // The test runner counts as a person who clicks, and a pad does not.
   await page.addInitScript(() => Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } }));
-  await new Game(page).open();
-  await page.getByRole('button', { name: 'Import history', exact: true }).evaluate((it) => it.focus());
+  const game = new Game(page);
+  await game.open();
+  await game.goTo('system', 'history', 'import');
   await pressPad(page, buttons.choose);
   await expect(page.locator('.start-report')).toContainText('press Enter or click');
 });

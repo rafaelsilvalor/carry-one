@@ -484,8 +484,7 @@ test('says when the level cannot be read, and reads it again', async ({ page }) 
     };
     Object.assign(window, { mend: () => (IDBDatabase.prototype.transaction = transaction) });
   });
-  await game.entry.check();
-  await page.keyboard.press('Enter');
+  await game.openLine('play', 'training', 'train');
   await expect(game.home.getByRole('alert')).toContainText(text('training.readFailed'));
   await expect(game.playButton).toHaveCount(0);
   await page.evaluate(() => void (window as unknown as { mend(): void }).mend());
@@ -591,39 +590,30 @@ test.describe('on a phone', () => {
   });
 });
 
-for (const { width, height, hasOptions = true } of [
+for (const { width, height } of [
   { width: 375, height: 667 },
-  // On its side, a phone only has room for the choices, and so do the lowest windows.
-  { width: 568, height: 320, hasOptions: false },
+  // A phone on its side, and the lowest windows.
+  { width: 568, height: 320 },
   { width: 820, height: 1180 },
-  { width: 1024, height: 600, hasOptions: false },
-  { width: 1280, height: 650, hasOptions: false },
-  { width: 1366, height: 641, hasOptions: false },
+  { width: 1024, height: 600 },
+  { width: 1280, height: 650 },
+  { width: 1366, height: 641 },
   { width: 1280, height: 800 },
 ]) {
   for (const texts of [english, portuguese]) {
-    test.describe(`the start at ${width}x${height} in ${texts.text('language.name')}`, () => {
+    test.describe(`the menus at ${width}x${height} in ${texts.text('language.name')}`, () => {
       test.use({ viewport: { width, height }, locale: texts.locale });
 
-      test('has every choice whole above the action, the Training last', async ({ page }) => {
+      test('have every line whole on the screen', async ({ page }) => {
         const game = new TrainingGame(page, texts);
         await game.openWithHeldClock();
         await page.evaluate(() => document.fonts.ready);
-        await expect(game.choices).toHaveCount(4);
-        await expect(game.choices.last()).toContainText(pickText(scenario.description, texts.locale));
-        await expect(game.choices.last()).toContainText(texts.text('start.noLevel'));
-        const isWhole = async (letters: string) => {
-          const action = (await game.playButton.boundingBox())?.y ?? 0;
-          for (const row of await game.choices.all()) {
-            const box = await row.boundingBox();
-            expect((box?.y ?? 0) + (box?.height ?? Infinity), letters).toBeLessThanOrEqual(action);
+        for (const way of [['again'], ['play', 'arcade'], ['play', 'arcade', 'climb', addSub.id], ['play', 'arcade', 'sprint', 'sprint-light'], ['play', 'training', 'train'], ['system', 'settings', 'image'], ['system', 'history', 'import']]) {
+          await game.goTo(...way);
+          for (const letters of ['of this device', 'narrow', 'wide'] as const) {
+            if (letters !== 'of this device') await useLetters(page, letters);
+            for (const line of await game.choices.all()) await expect(line, `${way.join(' ')}, ${letters}`).toBeInViewport({ ratio: 1 });
           }
-          if (hasOptions) await expect(game.button('history.import'), letters).toBeInViewport({ ratio: 1 });
-        };
-        await isWhole('of this device');
-        for (const letters of ['narrow', 'wide'] as const) {
-          await useLetters(page, letters);
-          await isWhole(letters);
         }
       });
     });
@@ -646,21 +636,21 @@ test('shows on the start the record of a run that only now could be saved', asyn
 test('shows the level on the start, and remembers the Training as the last choice', async ({ page }) => {
   const game = new TrainingGame(page);
   await game.openWithHeldClock();
-  const description = pickText(scenario.description, 'en');
-  await expect(game.entry).toHaveAccessibleDescription(`${description} ${text('start.noLevel')}`);
+  const about = text('menu.train.about');
+  await game.goTo('play', 'training', 'train');
+  await expect(game.entry).toHaveAccessibleDescription(`${about} ${text('start.noLevel')}`);
   await game.goToTraining();
   await game.train('training.withoutTest');
   await game.giveUntilLevel(2, 'right');
   await game.leave();
   await game.press('result.toStart');
   await game.isReady();
-  for (const visit of ['back', 'reload']) {
-    if (visit === 'reload') await game.reload();
-    await expect(game.entry).toBeChecked();
-    await expect(game.entry).toHaveAccessibleDescription(`${description} ${text('start.level')} 2`);
-  }
+  await game.isMarked('train');
+  await expect(game.entry).toHaveAccessibleDescription(`${about} ${text('start.level')} 2`);
+  await game.reload();
+  await expect(game.line('again')).toHaveAccessibleDescription(`${pickText(scenario.name, 'en')}. ${pickText(scenario.description, 'en')} ${text('start.level')} 2`);
   // A Climb after it is a Climb, also when played again.
-  await game.climb(addSub).check();
+  await game.goTo('play', 'arcade', 'climb', addSub.id);
   await game.climbRun();
   await game.play();
   await expect(game.run.locator('.run-level')).toHaveCount(0);

@@ -8,8 +8,6 @@ import { readChoiceId, readSprintId, saveChoiceId, saveSprintId } from '../stora
 import { CreditsScreen } from './credits/CreditsScreen';
 import { EvolutionScreen } from './evolution/EvolutionScreen';
 import { useI18n } from './i18n/useI18n';
-import { LanguagePicker } from './LanguagePicker';
-import { MusicPicker } from './music/MusicPicker';
 import type { TrackName } from './music/tracks';
 import { useMusic } from './music/useMusic';
 import { randomId } from './randomId';
@@ -18,22 +16,19 @@ import { ResultScreen } from './result/ResultScreen';
 import { ClimbScreen } from './run/ClimbScreen';
 import { SprintScreen } from './run/SprintScreen';
 import { scenarioFiles } from './scenarioFiles';
-import { SoundToggle } from './sound/SoundToggle';
 import { chooseScenario, loadRuns } from './start/runs';
-import { StartScreen } from './start/StartScreen';
-import { ThemePicker } from './theme/ThemePicker';
-import { TiltPicker } from './theme/TiltPicker';
+import type { Place } from './start/menu';
+import { StartScreen, type Opening } from './start/StartScreen';
 import { useTheme } from './theme/useTheme';
 import { TrainingFlow } from './training/TrainingFlow';
 import { loadTraining } from './training/trainingView';
-import { MotionPicker } from './water/MotionPicker';
 
 type Screen =
-  | { name: 'start'; isReturning: boolean; isOnEvolution?: boolean }
+  | { name: 'start'; isReturning: boolean }
   | { name: 'run'; scenario: ClimbScenario | SprintScenario; seed: string; day: number; look: Look | undefined }
   | { name: 'result'; run: EndedClimb | EndedSprint; keeping: Keeping | null }
-  | { name: 'training'; training: TrainingScenario }
-  | { name: 'evolution'; training: TrainingScenario }
+  | { name: 'training'; training: TrainingScenario; goesToTest?: boolean }
+  | { name: 'evolution'; training: TrainingScenario; tab: 'levels' | 'records' }
   | { name: 'credits' };
 
 const trackOf: Record<Exclude<Screen['name'], 'run'>, TrackName> = { start: 'menu', credits: 'menu', result: 'result', training: 'training', evolution: 'result' };
@@ -55,7 +50,7 @@ export function App() {
   const track = screen.name === 'run' ? screen.scenario.run : trackOf[screen.name];
   useEffect(() => playTrack(track), [playTrack, track]);
   const chosen = chooseScenario(choices, choiceId);
-  /** The difficulty that the line of the Sprint opens, also after another choice. */
+  /** Of the Sprint alone, also after another run. */
   const [sprintId, setSprintId] = useState(readSprintId);
   const choose = ({ id, run }: Scenario) => {
     if (run === 'sprint') {
@@ -65,13 +60,24 @@ export function App() {
     saveChoiceId(id);
     setChoiceId(id);
   };
+  const [place, setPlace] = useState<Place>([]);
   const toStart = () => setScreen({ name: 'start', isReturning: true });
-  const play = (scenario: Scenario) =>
+  const play = (scenario: Scenario) => {
+    choose(scenario);
     setScreen(
       scenario.run === 'training'
         ? { name: 'training', training: scenario }
         : { name: 'run', scenario, seed: randomId(2), day: calendarDay(new Date()), look },
     );
+  };
+  const open = (opening: Opening) => {
+    if (opening.kind === 'run') return play(opening.scenario);
+    if (opening.screen === 'credits') return setScreen({ name: 'credits' });
+    if (training === undefined) return;
+    if (opening.screen === 'training') play(training);
+    else if (opening.screen === 'test') setScreen({ name: 'training', training, goesToTest: true });
+    else setScreen({ name: 'evolution', training, tab: opening.screen });
+  };
 
   if (chosen === undefined) {
     return (
@@ -85,25 +91,15 @@ export function App() {
     case 'start':
       return (
         <StartScreen
-          choices={choices}
-          chosen={chosen}
-          lastSprint={sprintId}
-          onChoose={choose}
+          runs={recordRuns}
+          training={training}
+          last={chosen}
+          played={[choiceId, sprintId]}
+          place={place}
+          onPlace={setPlace}
           isReturning={screen.isReturning}
-          onPlay={() => play(chosen)}
-          onEvolution={training === undefined ? undefined : () => setScreen({ name: 'evolution', training })}
-          isOnEvolution={screen.isOnEvolution}
-        >
-          <LanguagePicker />
-          <ThemePicker />
-          <TiltPicker />
-          <MotionPicker />
-          <SoundToggle />
-          <MusicPicker />
-          <button type="button" onClick={() => setScreen({ name: 'credits' })}>
-            {text('credits.title')}
-          </button>
-        </StartScreen>
+          onOpen={open}
+        />
       );
     case 'run':
       return screen.scenario.run === 'sprint' ? (
@@ -137,13 +133,14 @@ export function App() {
         <EvolutionScreen
           training={screen.training}
           runs={recordRuns}
-          onTrain={() => setScreen({ name: 'training', training: screen.training })}
-          onStart={() => setScreen({ name: 'start', isReturning: true, isOnEvolution: true })}
+          opensOn={screen.tab}
+          onTrain={() => play(screen.training)}
+          onStart={toStart}
         />
       );
     case 'credits':
       return <CreditsScreen onStart={toStart} />;
     case 'training':
-      return <TrainingFlow scenario={screen.training} onStart={toStart} />;
+      return <TrainingFlow scenario={screen.training} goesToTest={screen.goesToTest} onStart={toStart} />;
   }
 }

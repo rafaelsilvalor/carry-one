@@ -51,7 +51,7 @@ class PlacementTest extends TrainingGame {
 
 /** What the Training would start with, read with the module that the page itself uses. */
 async function progressOn(page: Page): Promise<KnownProgress> {
-  await expect(page.locator('.training-home .play, .start .play')).toBeVisible();
+  await expect(page.locator('.training-home .play, .start .menu-row[data-marked]')).toBeVisible();
   return page.evaluate(async () => {
     const load = (path: string) => import(path) as Promise<unknown>;
     const { scenarioFiles } = (await load('/src/ui/scenarioFiles.ts')) as typeof import('../src/ui/scenarioFiles');

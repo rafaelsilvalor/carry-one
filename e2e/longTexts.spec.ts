@@ -23,7 +23,7 @@ for (const chosenTheme of ['mix', 'blue']) {
         test('shows texts 40% longer in every screen, whole and without scrolling sideways', async ({ page }) => {
           const game = new Game(page, longTexts);
           await game.openWithHeldClock('?pseudo');
-          await expect(page.getByLabel(longTexts.text('language.label'))).toHaveValue(longTexts.locale);
+          await expect(page.locator('html')).toHaveAttribute('lang', longTexts.locale);
           await visitScreens(game, async (screen) => {
             expect.soft(await brokenTexts(page), screen).toEqual([]);
           });
@@ -40,8 +40,7 @@ for (const chosenTheme of ['mix', 'blue']) {
         test('shows the credits whole with texts 40% longer, also with letters twice as large', async ({ page }) => {
           const game = new Game(page, longTexts);
           await game.openWithHeldClock('?pseudo');
-          await game.openSettings();
-          await game.button('credits.title').click();
+          await game.openLine('system', 'credits');
           await expect(page.locator('.credits')).toBeVisible();
           expect(await brokenTexts(page)).toEqual([]);
           await page.addStyleTag({ content: ':root { font-size: 200%; }' });

@@ -60,7 +60,7 @@ A tela que mostra o que a pessoa domina, os tempos dela e os recordes. Só lê o
 
 ## Tema
 
-- A pessoa escolhe o tema no Início, e a escolha fica salva naquele navegador. No Azul, em uma tela grande, ela fica em Ajustes.
+- A pessoa escolhe o tema em Sistema → Configurações → Imagem, e a escolha fica salva naquele navegador.
 - **Enquanto a pessoa não escolhe:** Azul se a janela tem 800 × 600 ou mais ao abrir o jogo, e Mistura nas menores.
 - Um tema muda cores, letras, sons, efeitos e a forma da tela, e nunca regras, pontos ou recordes. A mesma run vale o mesmo em qualquer tema.
 - As faixas, a água e o ângulo do Azul só aparecem em uma janela de 800 × 600 ou mais. Nas menores, ficam as cores e as letras (docs/adr/0025).

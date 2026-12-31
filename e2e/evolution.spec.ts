@@ -31,7 +31,7 @@ test('says the same level as the Training', async ({ page }) => {
   await expect(page.locator('.evolution-gain')).toHaveCount(0);
   await page.getByRole('radio', { name: /^20\. / }).check();
   await expect(page.locator('.evolution-detail')).toContainText('No questions of this level yet');
-  await game.playButton.click();
+  await page.locator('.play').click();
   await expect(page.locator('.training-home h1')).toContainText('level 2');
 });
 
@@ -80,7 +80,7 @@ test('says that it could not be read, and tries again', async ({ page }) => {
       throw new DOMException('', 'UnknownError');
     };
   });
-  await game.button('evolution.title').click();
+  await game.openLine('evolution', 'levels');
   await expect(page.getByRole('alert')).toContainText('Your progress could not be read.');
   await page.evaluate(() => (window as unknown as { heal(): void }).heal());
   await game.wait(1000);
@@ -94,8 +94,10 @@ test.describe('in Blue', () => {
   test('opens, chooses and closes only with the keyboard, and the menu is where it was', async ({ page }) => {
     const game = await start(page);
     await page.keyboard.press('Escape');
-    const row = page.getByRole('radio', { name: 'Progress', exact: true });
-    while (!(await row.isChecked())) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Escape');
+    while (!(await game.line('evolution').evaluate((line) => line === document.activeElement))) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await game.isMarked('levels');
     await expect(page.locator('.menu-tide i')).toHaveCount(scenario.track.length);
     await page.keyboard.press('Enter');
     await expect(map(page)).toBeVisible();
@@ -119,7 +121,7 @@ test.describe('in Blue', () => {
     // A click on the water does not take the keyboard away.
     await page.mouse.click(1270, 10);
     await page.keyboard.press('Escape');
-    await expect(row).toBeChecked();
+    await game.isMarked('levels');
     await expect(game.playButton).toBeFocused();
   });
 

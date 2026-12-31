@@ -46,6 +46,6 @@ dialog .pad-hints {
 }
 
 body:has(.run) > #root > .pad-hints,
-body:not(:has([data-back], .start[data-settings] .start-options :focus)) :not(dialog) > .pad-hints .pad-back {
+body:not(:has([data-back])) :not(dialog) > .pad-hints .pad-back {
   display: none;
 }

@@ -6,8 +6,7 @@ import { Game } from './game';
 import { brokenTexts, freeAxeFromHeldClock, seriousProblems } from './inspect';
 import { lightThemeAddress } from './lightTheme';
 import { visitScreens } from './screens';
-
-const picker = (page: Page) => page.getByLabel('Theme');
+import { portuguese } from './texts';
 
 /** What the browser paints behind the game, and the colors of what it draws itself. */
 const look = (page: Page) =>
@@ -36,23 +35,23 @@ test('changes colors, fonts and sounds at once, and keeps the choice', async ({ 
   const notes = await hearNotes(page);
   const game = new Game(page);
   await game.openWithHeldClock(lightThemeAddress);
-  await expect(picker(page)).toHaveValue('mix');
+  await game.openSettings('image');
+  await expect(game.setting('theme.label')).toHaveAttribute('aria-valuetext', 'Mix');
   expect(await look(page)).toEqual(mixLook);
 
-  await picker(page).selectOption({ label: 'Paper' });
+  await game.set('theme.label', 'Paper');
   expect(await look(page)).toEqual(paperLook);
-  await game.playButton.focus();
   await game.play();
   await game.answer('right');
   await expect.poll(notes).toEqual(paper.sounds.hit.map(({ frequency }) => frequency));
 
   await game.reload();
-  await expect(picker(page)).toHaveValue('paper');
   expect(await look(page)).toEqual(paperLook);
 
-  await picker(page).selectOption({ label: 'Mix' });
+  await game.openSettings('image');
+  await expect(game.setting('theme.label')).toHaveAttribute('aria-valuetext', 'Paper');
+  await game.set('theme.label', 'Mix');
   expect(await look(page)).toEqual(mixLook);
-  await game.playButton.focus();
   await game.play();
   await game.answer('right');
   await expect.poll(notes).toEqual(mix.sounds.hit.map(({ frequency }) => frequency));
@@ -61,14 +60,18 @@ test('changes colors, fonts and sounds at once, and keeps the choice', async ({ 
 test('has the names in the language of the game', async ({ page }) => {
   const game = new Game(page);
   await game.open(lightThemeAddress);
-  await page.getByLabel('Language').selectOption('pt-BR');
-  await expect(page.getByLabel('Tema').locator('option')).toHaveText(['Azul', 'Mistura', 'Papel', 'Faixas']);
+  await game.openSettings('language');
+  await game.setting('language.label').press('ArrowRight');
+  const inPortuguese = game.in(portuguese);
+  await inPortuguese.openSettings('image');
+  expect(await inPortuguese.offers('theme.label')).toEqual(['Mistura', 'Papel', 'Faixas', 'Azul']);
 });
 
 test('opens with Mix when the saved theme is no longer in the game', async ({ page }) => {
   const game = new Game(page);
   await game.open(lightThemeAddress);
-  await picker(page).selectOption({ label: 'Paper' });
+  await game.openSettings('image');
+  await game.set('theme.label', 'Paper');
   await game.open();
   expect(await look(page)).toEqual(mixLook);
 });
@@ -84,8 +87,9 @@ for (const viewport of [
     test('every screen can be read, whole and without serious problems', async ({ page }) => {
       const game = new Game(page);
       await game.openWithHeldClock(lightThemeAddress);
-      await picker(page).selectOption({ label: 'Paper' });
-      await game.playButton.focus();
+      await game.openSettings('image');
+      await game.set('theme.label', 'Paper');
+      await game.goTo('again');
       await freeAxeFromHeldClock(page);
       await visitScreens(game, async (screen) => {
         const { problems, checked } = await seriousProblems(page);

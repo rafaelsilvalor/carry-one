@@ -13,11 +13,8 @@ for (const chosenTheme of ['mix', 'blue']) {
     test('keeps a record for each difficulty, and brings the last choice back', async ({ page }) => {
       const game = new SprintGame(page);
       await game.openWithHeldClock();
-      await expect(page.getByRole('radiogroup')).toHaveCount(0);
       await game.choose(medium);
-      for (const sprint of sprints) await expect(game.difficulty(sprint)).toHaveAccessibleDescription(game.texts.text('start.noRecord'));
-      await game.playButton.focus();
-      if (chosenTheme === 'blue') await game.wait(1000);
+      for (const sprint of sprints) await expect(game.difficulty(sprint)).toHaveAccessibleDescription(new RegExp(`${game.texts.text('start.noRecord')}$`));
       await page.keyboard.press('Enter');
       await game.wait(1000);
       for (let i = 0; i < 3; i++) await game.answer('right');
@@ -36,11 +33,14 @@ for (const chosenTheme of ['mix', 'blue']) {
       expect(bonus).toBe(0);
 
       await game.goToStart();
-      await expect(game.difficulty(medium)).toHaveAccessibleDescription(`${game.texts.text('start.record')} ${game.texts.number(total)}`);
-      await expect(game.difficulty(light)).toHaveAccessibleDescription(game.texts.text('start.noRecord'));
+      await expect(game.difficulty(medium)).toHaveAccessibleDescription(new RegExp(`${game.texts.text('start.record')} ${game.texts.number(total)}$`));
+      await expect(game.difficulty(light)).toHaveAccessibleDescription(new RegExp(`${game.texts.text('start.noRecord')}$`));
       await game.reload();
-      await expect(game.line).toBeChecked();
-      await expect(game.difficulty(medium)).toBeChecked();
+      await expect(game.playButton).toHaveAccessibleDescription(new RegExp(`^Sprint: ${medium.name.en}\\. .* ${game.texts.number(total)}$`));
+      // The mark goes to what was played last.
+      await game.goTo('play', 'arcade', 'sprint');
+      await page.keyboard.press('Enter');
+      await game.isMarked(medium.id);
     });
   });
 }
@@ -73,37 +73,33 @@ test('plays the two minutes to the end, and finds the record after a reload', as
   await expect(game.standing).toHaveText(game.texts.text('result.firstRecord'));
 
   await game.reload();
-  await expect(game.difficulty(light)).toBeChecked();
-  await expect(game.difficulty(light)).toHaveAccessibleDescription(`${game.texts.text('start.record')} ${game.texts.number(sum.total)}`);
+  await game.choose(light);
+  await expect(game.difficulty(light)).toHaveAccessibleDescription(new RegExp(`${game.texts.text('start.record')} ${game.texts.number(sum.total)}$`));
 });
 
 test('is chosen and played with the keys only', async ({ page }) => {
   const game = new SprintGame(page);
   await game.openWithHeldClock();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await expect(game.line).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(game.difficulty(light)).toBeFocused();
-  await page.keyboard.press('ArrowRight');
+  for (const key of ['ArrowDown', 'ArrowRight', 'Enter', 'ArrowDown', 'Enter', 'ArrowDown']) await page.keyboard.press(key);
   await expect(game.difficulty(medium)).toBeFocused();
-  await expect(game.difficulty(medium)).toBeChecked();
   await game.play();
   await expect(game.clock).toHaveText('2:00');
   await game.answer('right');
 });
 
-test('remembers the difficulty while another run is chosen', async ({ page }) => {
+test('remembers the difficulty after another run', async ({ page }) => {
   const game = new SprintGame(page);
-  await game.open();
+  await game.openWithHeldClock();
   await game.choose(hard);
-  await game.choices.first().click();
-  await expect(page.getByRole('radiogroup')).toHaveCount(0);
+  await game.play();
+  await game.leave();
+  await game.goToStart();
+  await game.goTo('play', 'arcade', 'climb', 'climb-add-sub');
+  await game.play();
   await game.reload();
-  await expect(game.choices.first().getByRole('radio')).toBeChecked();
-  await game.line.click({ force: true });
-  await expect(game.difficulty(hard)).toBeChecked();
+  await expect(game.playButton).toHaveAccessibleDescription(/^Add and subtract\./);
+  await game.openLine('play', 'arcade', 'sprint');
+  await game.isMarked(hard.id);
 });
 
 test('takes the open question away at the end, and a late Enter neither counts nor leaves the result', async ({ page }) => {
@@ -204,14 +200,14 @@ test.describe('by touch, on the narrowest phone', () => {
   test('chooses, plays and reads the result, with nothing cut', async ({ page }) => {
     const game = new SprintGame(page, portuguese, 'touch');
     await game.openWithHeldClock();
-    await game.choices.filter({ has: game.line }).tap();
-    const second = page.locator('.level').nth(1);
+    await game.choose(light);
+    const second = game.choices.nth(1);
     await expect(second).toBeInViewport({ ratio: 1 });
-    // Not behind the action.
     expect((await second.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await second.tap();
     expect(await brokenTexts(page)).toEqual([]);
-    await game.play();
+    await second.tap();
+    await game.question();
+    await game.wait(1000);
     await game.answer('right');
     await game.question();
     expect(await brokenTexts(page)).toEqual([]);
@@ -234,7 +230,7 @@ test('saves the whole run when the time ends under the last feedback, even if th
   await expect(game.run).toHaveAttribute('data-moment', 'miss');
   await expect(game.clock).toHaveText('0:00');
   await game.reload();
-  await expect(game.difficulty(light)).toHaveAccessibleDescription(new RegExp(`^${game.texts.text('start.record')} \\d`));
+  await expect(game.playButton).toHaveAccessibleDescription(new RegExp(`^Sprint: ${light.name.en}.*${game.texts.text('start.record')} \\d`));
 });
 
 test('celebrates a new record in the same difficulty', async ({ page }) => {
@@ -254,14 +250,14 @@ test('celebrates a new record in the same difficulty', async ({ page }) => {
 test.describe('with forced colors', () => {
   test.use({ chosenTheme: 'blue', contextOptions: { forcedColors: 'active' } });
 
-  test('tells the chosen difficulty apart, also with the focus on it', async ({ page }) => {
+  test('tells the marked line apart', async ({ page }) => {
     const game = new SprintGame(page);
     await game.open();
     await game.choose(light);
-    const outlines = () => page.locator('.level').evaluateAll((all) => all.map((level) => getComputedStyle(level).outlineStyle));
-    expect((await outlines()).slice(1)).toEqual(['none', 'none']);
-    await page.keyboard.press('ArrowRight');
+    const outlines = () => game.choices.evaluateAll((all) => all.map((line) => getComputedStyle(line).outlineStyle));
+    expect(await outlines()).toEqual(['solid', 'none', 'none']);
+    await page.keyboard.press('ArrowDown');
     await expect(game.difficulty(medium)).toBeFocused();
-    expect(await outlines()).toEqual(['none', 'double', 'none']);
+    expect(await outlines()).toEqual(['none', 'solid', 'none']);
   });
 });

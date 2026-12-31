@@ -8,13 +8,13 @@
 2. Uma biblioteca de navegação espacial. Pronta, mas é mais uma dependência, e quer ser dona do foco que os leitores de tela usam.
 3. Uma peça só, `src/ui/navigation/`, que acha o vizinho pela posição na tela.
 
-**Escolha:** a opção 3. WASD e o controle viram seta, Enter e Esc, e seguem o mesmo caminho da tecla de verdade. A tela com regra própria, como o menu do Azul e o mapa, usa a seta primeiro. O que ela não usa vai para a peça.
+**Escolha:** a opção 3. WASD e o controle viram seta, Enter e Esc, e seguem o mesmo caminho da tecla de verdade. A tela com regra própria, como os menus e o mapa, usa a seta primeiro. O que ela não usa vai para a peça.
 
 **Como anda:**
 
 - Vence o item mais perto, e estar fora da linha pesa o dobro. Para os lados, só vale o que está mais ao lado do que acima.
 - Em um grupo de opções, a marca é a escolha, como já era. Quem chega de fora entra pela opção escolhida.
-- As opções dos Ajustes andam uma a uma para cima e para baixo, porque os lados mudam o valor.
+- Nos menus, cima e baixo andam pelas linhas, e os lados mudam o valor ou o nível (docs/adr/0038).
 - Esc e B apertam o botão com `data-back`. Uma tela nova que volta precisa dele.
 - WASD vale pelo lugar da tecla, e não pela letra, para funcionar em qualquer teclado.
 

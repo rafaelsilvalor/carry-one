@@ -117,7 +117,7 @@ Um código curto calculado das regras de um **cenário**, já com a herança res
 _Evite_: hash, assinatura
 
 **Tema** (`theme`):
-Um arquivo só de dados com a aparência e os sons. A pessoa escolhe um no **Início**, e ele nunca muda regras.
+Um arquivo só de dados com a aparência e os sons. A pessoa escolhe um nas Configurações, e ele nunca muda regras.
 _Evite_: skin
 
 **Forma** (`shape`):
@@ -133,7 +133,7 @@ A cor larga do lado direito da tela, atrás de tudo. As **faixas** terminam na b
 _Evite_: faixa
 
 **Início** (`start`):
-A primeira tela, em que a pessoa escolhe a **run**, o **tema** e as outras preferências, e exporta ou importa o **histórico**.
+A primeira tela, de onde a pessoa chega a tudo pelo **menu**: as **runs**, a **Evolução**, as preferências e o **histórico**.
 _Evite_: tela inicial, home
 
 **Histórico** (`history`):
@@ -141,15 +141,23 @@ As **runs** e os testes iniciais guardados no navegador, que a pessoa leva a out
 _Evite_: backup, dados
 
 **Menu** (`menu`):
-O **Início** de um tema com **água**: as escolhas de um lado e a **cena** do outro. Nos outros temas o Início é uma lista.
+As linhas do **Início**, um **nível do menu** por vez. Em um tema com **água**, a linha marcada tem uma **cena** ao lado.
 _Evite_: tela inicial
+
+**Nível do menu** (`level`):
+Um grupo de linhas que aparecem juntas, como Arcade ou Configurações. A pessoa entra nele e volta.
+_Evite_: página, aba; nível sozinho, que é o do Treino
+
+**Marca** (`mark`):
+A linha do **menu** em que a pessoa está. É também onde fica o foco do teclado.
+_Evite_: cursor, seleção
 
 **Evolução** (`evolution`):
 A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana, e os **recordes**. Ela só lê o **histórico**: nada é guardado para ela.
 _Evite_: estatísticas, painel, progresso
 
 **Cena** (`scene`):
-O desenho do **menu** que mostra até onde a pessoa chegou na escolha marcada: a escada da Escalada, os níveis do Treino ou o mapa da Evolução.
+O desenho da linha marcada do **menu**: até onde a pessoa chegou, como a escada da Escalada, ou um símbolo em blocos.
 _Evite_: ilustração
 
 **Música** (`music`):

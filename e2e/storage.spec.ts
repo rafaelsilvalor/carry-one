@@ -5,22 +5,26 @@ import { portuguese } from './texts';
 test('keeps the language, the record and the sound choice after a reload', async ({ page }) => {
   const game = new Game(page);
   await game.openWithHeldClock();
-  await expect(game.button('sound.label')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel(game.texts.text('language.label')).selectOption('pt-BR');
+  await game.openSettings('audio');
+  await expect(game.setting('sound.label')).toBeChecked();
+  await game.openSettings('language');
+  await game.setting('language.label').press('ArrowRight');
   const inPortuguese = game.in(portuguese);
-  await inPortuguese.button('sound.label').click();
+  await expect(inPortuguese.setting('language.label')).toHaveAttribute('aria-valuetext', portuguese.text('language.name'));
+  await inPortuguese.openSettings('audio');
+  await inPortuguese.set('sound.label', false);
+  await inPortuguese.goTo('again');
   await expect(game.record).toHaveText(portuguese.text('start.noRecord'));
 
-  await inPortuguese.playButton.focus();
   await inPortuguese.play();
   await inPortuguese.playUntilThirdMistake(2);
   const { total } = await inPortuguese.sum();
 
   await inPortuguese.reload();
-  await expect(game.playButton).toHaveText(portuguese.text('start.play'));
-  await expect(page.getByLabel(portuguese.text('language.label'))).toHaveValue('pt-BR');
-  await expect(inPortuguese.button('sound.label')).toHaveAttribute('aria-pressed', 'false');
+  await expect(game.playButton).toHaveAccessibleName(portuguese.text('menu.again'));
   expect(await game.recordTotal()).toBe(total);
+  await inPortuguese.openSettings('audio');
+  await expect(inPortuguese.setting('sound.label')).not.toBeChecked();
 });
 
 test('opens with the page of the last theme, before the game loads', async ({ page }) => {
@@ -34,9 +38,10 @@ test('opens with the page of the last theme, before the game loads', async ({ pa
 });
 
 test('opens with Mix, and lets the person choose the other theme of the game', async ({ page }) => {
-  await new Game(page).open();
-  await expect(page.getByLabel('Theme')).toHaveValue('mix');
-  await expect(page.getByLabel('Theme').locator('option')).toHaveText(['Blue', 'Mix']);
+  const game = new Game(page);
+  await game.open();
+  await game.openSettings('image');
+  expect(await game.offers('theme.label')).toEqual(['Mix', 'Blue']);
 });
 
 test('keeps a run whose page closes under the last feedback', async ({ page }) => {
@@ -155,11 +160,13 @@ test('takes the record to another device in a file, and refuses a broken one in 
   await other.open();
   await other.import({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"schema": 1, "runs": [') });
   await expect(other.report).toHaveText(`${text('history.importFailed')} ${text('history.notJson')}`);
+  await other.goTo('again');
   await expect(other.record).toHaveText(text('start.noRecord'));
 
   await other.import(file);
   // Chromium without a window never promises to keep the data.
   await expect(other.report).toHaveText(`${text('history.added', { count: 1 })} ${text('storage.mayLose')}`);
+  await other.goTo('again');
   await expect(other.record).toContainText(text('start.record'));
   expect(await other.recordTotal()).toBe(total);
 });

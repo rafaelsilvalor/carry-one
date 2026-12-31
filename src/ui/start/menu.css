@@ -1,8 +1,299 @@
 /*
- * The start of a theme with water: the choices on a panel to the left, and to the right a scene of what
- * is chosen. Both sides are drawn on the same axis: each one is turned and leaned around the same point
- * of the edge between them, so in their own measures everything is straight, and on the screen every
- * bar ends on that edge. The angles are the ones of run/bands.css.
+ * The menus: one level at a time, and one band that goes to the marked line. A theme with water has them on a panel to
+ * the left, with the drawing of the line on the water to the right. All the sizes of the letters are here.
+ */
+.start {
+  --name: 1.25rem;
+  --marked-name: 2rem;
+  --about: 1rem;
+  --row: 48px;
+  /* Room for a name, what it says and a record, so the lines below stay where they are. */
+  --marked-row: 7rem;
+  /* The lines of another level come from the side. */
+  overflow-x: clip;
+}
+
+.start-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 max(16px, env(safe-area-inset-bottom));
+}
+
+.menu-path {
+  min-height: 44px;
+  padding: 0 var(--side);
+  font-size: 1rem;
+}
+
+.menu-path button {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--quiet);
+  border: 0;
+}
+
+.menu-path button:hover {
+  color: var(--front);
+}
+
+.start h1 {
+  margin: auto 0 0;
+  padding: 0 var(--side) 0.35em;
+  font-size: min(150vw / var(--length), 22vh, 9rem);
+  line-height: 0.95;
+}
+
+.start[data-deep] h1 {
+  /* Near the lines of the first level, and in the reach of a thumb. */
+  margin-top: 16vh;
+  font-size: min(2.25rem, 150vw / var(--length));
+}
+
+.start :is(.problem, .start-report) {
+  padding: 0 var(--side);
+}
+
+/* It is always there: a screen reader only announces what changes in a status that it knows. */
+.start .start-report {
+  min-height: 1.4em;
+  padding-top: 0.75rem;
+}
+
+.menu-level {
+  margin-bottom: auto;
+}
+
+.menu-list {
+  position: relative;
+  isolation: isolate;
+}
+
+.menu-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  min-height: var(--row);
+  padding: 6px var(--side);
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+.menu-row[data-marked] {
+  min-height: var(--marked-row);
+  padding-block: 14px;
+  background: var(--color-text, CanvasText);
+  color: var(--color-ink, Canvas);
+}
+
+/* It covers the line, and the words let the click through. */
+.start .menu-mark {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.menu-row > :not(.menu-mark, .menu-value) {
+  pointer-events: none;
+}
+
+.menu-name {
+  font-size: var(--name);
+  line-height: 1.1;
+}
+
+.menu-row[data-marked] .menu-name {
+  font-size: min(var(--marked-name), 150vw / var(--length));
+}
+
+.start .menu-about {
+  margin-top: 0.25rem;
+  font-size: var(--about);
+  line-height: 1.3;
+}
+
+/* Only the marked line says what it is. The others keep it for who listens. */
+.menu-row:not([data-marked]) :is(.menu-about, .menu-standing) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.menu-standing {
+  min-height: 1.15em;
+  margin-top: 0.25rem;
+  font-size: 1.125rem;
+}
+
+/* The band is the mark. */
+.start .menu-mark:focus-visible {
+  outline: none;
+}
+
+.menu-bar,
+.menu-keys {
+  display: none;
+}
+
+/* The settings: the name on one side and the value on the other. Only the marked one has a box. */
+.start[data-values] {
+  --row: 60px;
+  --marked-row: 60px;
+}
+
+.start[data-values] .menu-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 0 1rem;
+}
+
+.start[data-values] .menu-row[data-marked] .menu-name {
+  font-size: calc(var(--name) * 1.15);
+}
+
+.start[data-values] .menu-about {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+.menu-value {
+  position: relative;
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  width: min(15rem, 46vw);
+  min-height: 44px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.menu-value[data-on] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.menu-row[data-marked] .menu-value {
+  background: var(--color-ink, Canvas);
+  color: var(--color-text, CanvasText);
+}
+
+.start .menu-value button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-hit, currentColor);
+  border: 0;
+}
+
+.menu-row:not([data-marked]) .menu-value button {
+  visibility: hidden;
+}
+
+.start .menu-value [aria-disabled] {
+  opacity: 0.35;
+}
+
+.menu-value [data-side] {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+}
+
+[data-on='true'] [data-side='on'],
+[data-on='false'] [data-side='off'] {
+  color: var(--front);
+}
+
+[data-marked] [data-on='true'] [data-side='on'],
+[data-marked] [data-on='false'] [data-side='off'] {
+  background: var(--color-hit);
+  color: var(--color-ink);
+}
+
+/* Only the marked line shows what else it can be. */
+.menu-row:not([data-marked]) [data-on='true'] [data-side='off'],
+.menu-row:not([data-marked]) [data-on='false'] [data-side='on'] {
+  visibility: hidden;
+}
+
+@media (min-width: 800px) and (min-height: 600px) {
+  .start {
+    --name: 1.5rem;
+    --marked-name: 2.5rem;
+    --about: 1.125rem;
+    --row: 56px;
+    --marked-row: 7.75rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 800px) and (min-height: 600px) {
+  .menu-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem var(--side) 0;
+    color: var(--quiet);
+    font-size: 1rem;
+  }
+
+  .menu-keys kbd {
+    display: inline-block;
+    margin-right: 0.25em;
+    padding: 0.1em 0.5em;
+    border: 1px solid;
+    font: inherit;
+  }
+
+  /* The buttons of the pad take their place. */
+  body:has(.pad-hints) .menu-keys {
+    visibility: hidden;
+  }
+}
+
+/* With little height, every line has to be on the screen. */
+@media (max-height: 420px) {
+  .start {
+    --row: 44px;
+    --marked-row: 0px;
+    --marked-name: 1.5rem;
+  }
+
+  .start-main {
+    padding-block: 0;
+  }
+
+  .start h1,
+  .start[data-deep] h1 {
+    margin-top: 0;
+    font-size: 1.5rem;
+  }
+
+  .menu-row[data-marked] {
+    padding-block: 6px;
+  }
+
+  .start:not([data-deep]) .menu-path {
+    display: none;
+  }
+}
+
+/*
+ * In a theme with water, both sides are drawn on the same axis: each one is turned and leaned around the same point
+ * of the edge between them, so in their own measures everything is straight, and on the screen the band ends on that
+ * edge. The angles are the ones of run/bands.css.
  */
 [data-water] .start {
   --panel-end: 48vw;
@@ -11,23 +302,19 @@
   --axis: skewX(-12deg);
   /* Straight letters on a leaning edge. */
   --upright: skewX(12deg);
-  /* On a tablet held up, the width is what limits them: with taller rows, the last ones lean out of the screen. */
-  --row: max(40px, min(8.6vh, 7vw));
-  --chosen-row: max(112px, min(22vh, 18vw));
-  --text-start: max(7vw, calc(var(--slope) * 36vh));
-  /* Only for straight letters: how much the top of the bar rises, as in the band of the question. */
+  --row: max(44px, 8vh);
+  --chosen-row: max(100px, 20vh);
+  --name: max(1.0625rem, min(2.9vh, 2.2vw));
+  --marked-name: max(1.5rem, min(5.4vh, 3.6vw));
+  --about: max(min(0.875rem, 3vh), min(1.3vw, 2.1vh));
+  --text-start: max(6vw, calc(var(--slope) * 36vh));
+  /* Only for straight letters: how much the top of the band rises, as in the band of the question. */
   --climb: min(4vw, 7vh);
   position: relative;
   height: 100dvh;
   min-height: 0;
   overflow: clip;
   isolation: isolate;
-}
-
-/* Room for what went wrong, or for how an import ended. */
-[data-water] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
-  --row: max(34px, min(6.8vh, 7vw));
-  --chosen-row: max(92px, min(16vh, 18vw));
 }
 
 [data-water][data-tilt='deg4'] .start {
@@ -41,14 +328,6 @@
   --axis: rotate(-10deg) skewX(-22deg);
   --upright: none;
   --climb: 0px;
-  /* The turn takes the left end of the panel further down. */
-  --row: max(36px, min(6.2vh, 7vw));
-  --chosen-row: max(92px, min(17vh, 18vw));
-}
-
-[data-water][data-tilt='deg10'] .start:has(.start-main :is(.problem, .start-report:not(:empty))) {
-  --row: max(28px, min(4.8vh, 7vw));
-  --chosen-row: max(84px, min(13.5vh, 18vw));
 }
 
 [data-water][data-tilt='straight'] .start {
@@ -58,63 +337,87 @@
   --climb: 0px;
 }
 
-.start-main {
-  display: contents;
+/* The settings are read and touched straight. Only the edge of the panel leans. */
+[data-water] .start[data-values] {
+  --panel-end: 80vw;
+  --constants-from: 90vw;
+  --axis: none;
+  --upright: none;
+  --text-start: 5vw;
 }
 
 [data-water] .start-main {
   position: absolute;
   inset: 0 auto 0 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1rem;
+  /* From the same height in every level, so only what is inside changes. */
   width: var(--panel-end);
+  padding: 13vh 0 0;
   transform: var(--axis);
   transform-origin: 100% 50%;
 }
 
-[data-water] .start .screen-body {
-  flex: none;
-  gap: 0.5rem;
-  padding: 0;
-  overflow-wrap: normal;
-  container-type: normal;
-}
-
-[data-water] .start :is(h1, .problem, .start-report, .choice, .menu-plate, .play) {
+[data-water] .start :is(h1, .menu-path, .problem, .start-report, .menu-keys) {
+  margin: 0;
+  padding: 0 0 0 var(--text-start);
   transform: var(--upright);
   transform-origin: 0 50%;
 }
 
-[data-water] .start :is(h1, .problem, .start-report) {
-  margin-left: var(--text-start);
+[data-water] .start .start-main h1 {
+  padding-bottom: 4.5vh;
+  font-size: max(1.25rem, min(3.6vh, 2.8vw));
 }
 
-[data-water] .start:has(.start-main :is(.problem, .start-report:not(:empty))) .choice-description {
-  font-size: max(min(0.875rem, 2.34vh), min(1.25vw, 2.2vh));
+/* The lines rise to the right, and the way back stays out of their reach. */
+[data-water][data-tilt='deg10'] .start .start-main h1 {
+  padding-bottom: max(4.5vh, 48px);
 }
 
-/* Three lines of it leave the action whole in a low window. */
-[data-water] .start .start-report {
-  font-size: max(min(1rem, 3vh), min(1.125rem, 2.6vh));
-  line-height: 1.25;
+[data-water] .start :is(.problem, .start-report) {
+  max-width: 40vw;
+  font-size: var(--about);
 }
 
-[data-water] .start h1 {
-  padding: 0;
-  font-size: max(min(1.75rem, 7vh), 5.6vh);
+[data-water] .start .menu-keys {
+  gap: 1.5em;
+  padding-top: 0.75em;
+  font-size: var(--about);
 }
 
-[data-water] .choices {
-  position: relative;
-  isolation: isolate;
+[data-water] .menu-level {
   margin: 0;
 }
 
-/* Heard, and not needed by who sees the list. */
-[data-water] .choices legend,
-[data-water] .choice-standing {
+[data-water] .menu-row {
+  height: var(--row);
+  min-height: 0;
+  padding: 0 5vw 0 var(--text-start);
+}
+
+[data-water] .menu-row[data-marked] {
+  height: calc(var(--chosen-row) + var(--climb));
+  min-height: 0;
+  padding-block: var(--climb) 0;
+  background: none;
+  color: var(--band-question-text);
+}
+
+[data-water] .menu-row:not([data-marked]):hover {
+  color: var(--front);
+}
+
+[data-water] .menu-row > :is(.menu-name, .menu-about) {
+  transform: var(--upright);
+  transform-origin: 0 50%;
+}
+
+[data-water] .menu-row[data-marked] .menu-name {
+  font-size: min(var(--marked-name), 80vw / var(--length));
+  white-space: nowrap;
+}
+
+/* The drawing says it to who sees. */
+[data-water] .menu-standing {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -122,77 +425,7 @@
   clip-path: inset(50%);
 }
 
-[data-water] .choice {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: start;
-  gap: 0;
-  height: var(--row);
-  padding: 0 4vw 0 var(--text-start);
-  color: var(--front);
-}
-
-[data-water] .choice:has(:checked) {
-  height: calc(var(--chosen-row) + var(--climb));
-  padding-top: var(--climb);
-  background: none;
-  color: var(--band-question-text);
-}
-
-[data-water] .choice .choice-name {
-  --whole-name: calc((44vw - var(--text-start)) / (var(--length) * 0.44));
-  color: inherit;
-  font-size: min(3.2vw, 6vh, var(--row));
-  white-space: nowrap;
-}
-
-[data-water] .choice:hover:not(:has(:checked)) .choice-name {
-  color: var(--color-hit);
-}
-
-[data-water] .choice:has(:checked) .choice-name {
-  /* A longer name is smaller, or it would go over the scene. */
-  font-size: min(5.2vw, 11.5vh, var(--whole-name));
-}
-
-/* Two lines go under it, and a taller bar would take the action out of the screen. */
-[data-water][data-tilt='deg10'] .choice:has(:checked) .choice-name {
-  font-size: min(5.2vw, 8vh, var(--whole-name));
-}
-
-[data-water] .choice-description {
-  max-width: 26em;
-  /* Larger letters in the browser grow it only as far as the bar has room. */
-  font-size: max(min(0.875rem, 3vh), min(1.25vw, 2.2vh));
-  line-height: 1.25;
-}
-
-[data-water] .choice:not(:has(:checked)) .choice-description {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
-/* The bar says which one is chosen. Forced colors take it away, and the mark comes back. */
-[data-water] .choice input {
-  position: absolute;
-  opacity: 0;
-}
-
-[data-water] .choice:has(:focus-visible) {
-  outline: none;
-}
-
-[data-water] .choice:has(:focus-visible) .choice-name {
-  text-decoration: underline 0.045em;
-  text-underline-offset: 0.14em;
-}
-
-/* One bar for the whole list, that travels to the choice. It starts out of the screen in every tilt. */
-.menu-bar {
-  display: none;
-}
-
+/* One band for the whole list, that travels to the line. It starts out of the screen in every tilt. */
 [data-water] .menu-bar {
   position: absolute;
   top: 0;
@@ -204,40 +437,28 @@
   height: calc(var(--chosen-row) + var(--climb));
   /* It rises from the side of the screen, and not from out of it. */
   clip-path: polygon(0 var(--climb), calc(50vw - 11vh) var(--climb), 100% 0, 100% 100%, 0 100%);
-  background: linear-gradient(to left, var(--band-question-end) calc(2.6vw + 0.5px), var(--band-question) calc(2.6vw + 1.5px));
+  background: linear-gradient(to left, var(--band-question-end) calc(2vw + 0.5px), var(--band-question) calc(2vw + 1.5px));
   transform: translateY(calc(var(--at) * var(--row)));
 }
 
-[data-water] .start .screen-actions {
-  position: static;
-  margin-left: var(--text-start);
-  background: none;
+[data-water] .start[data-values] {
+  --row: max(48px, 9vh);
+  --chosen-row: max(84px, 14vh);
+  --climb: 0px;
 }
 
-[data-water] .start .play {
-  flex: none;
-  min-height: 0;
-  --tall: max(48px, min(8vh, 7vw));
-  height: var(--tall);
-  --lean: calc(var(--slope) * var(--tall));
-  padding: 0 calc(1.1em + var(--lean)) 0 1.1em;
-  background: var(--color-hit);
-  color: var(--color-ink);
-  font-size: min(3.2vw, 4.6vh);
+[data-water] .start[data-values] .menu-bar {
+  right: calc(var(--slope) * 50vh);
+  clip-path: none;
 }
 
-[data-water]:is([data-tilt='frame']) .start .play {
-  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+[data-water] .start[data-values] .menu-row {
+  padding-right: calc(var(--slope) * 50vh + 4vw);
 }
 
-[data-water] .start .play:hover {
-  background: var(--color-text);
-}
-
-[data-water] .start .play:focus-visible {
-  outline: none;
-  text-decoration: underline 0.09em;
-  text-underline-offset: 0.16em;
+[data-water] .menu-value {
+  width: min(24vw, 20rem);
+  font-size: max(1rem, 2vh);
 }
 
 /* The scene, from the edge to the right */
@@ -322,13 +543,24 @@
   line-height: 0.95;
 }
 
-/* How long a Sprint is, over its difficulties */
-[data-run='sprint'] .menu-plate {
-  top: 11vh;
+/* How long a Sprint is, and its record under it */
+.menu-plates {
+  position: absolute;
+  top: 22vh;
+  left: 4vw;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 3vh;
 }
 
-[data-tilt='deg10'] [data-run='sprint'] .menu-plate {
-  top: 15vh;
+.menu-plates .menu-plate {
+  position: static;
+}
+
+.menu-plates .menu-plate:has(strong) {
+  /* The large numbers lean inside it. */
+  padding-inline: 1.3em 1.4em;
 }
 
 [data-run='sprint'] .menu-plate strong {
@@ -375,123 +607,15 @@
   left: 19vw;
 }
 
-/*
- * The difficulties are the scene of the Sprint: a lane for each one, that starts on the edge. They come
- * with the list, which is on the same axis, so only their place changes.
- */
-[data-water] .levels {
-  position: fixed;
-  top: 43vh;
-  left: calc(var(--panel-end) + 4vw);
-  z-index: 1;
-  /* Nothing covers them here, so nothing has to scroll. */
-  scroll-margin: 0;
-  grid-template-columns: 1fr;
-  gap: 1.4vh;
-  width: 34vw;
-  padding: 0;
-  background: none;
-}
-
-[data-water] .level {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  height: max(48px, 12vh);
-  padding: 0 1.4vw;
-  background: var(--color-bg);
-  color: var(--color-text);
-  border: 0;
-  box-shadow: none;
-}
-
-/* The chosen one comes out of the line of the others on purpose. */
-[data-water] .level:has(:checked) {
-  width: 112%;
-  background: var(--band-question-end);
-  color: var(--color-ink);
-}
-
-[data-water] .level :is(.level-name, .level-standing strong) {
-  color: inherit;
-}
-
-[data-water] :is(.level-name, .level-standing) {
-  transform: var(--upright);
-}
-
-[data-water] .level-name {
-  font-size: min(3.4vw, 6.4vh);
-}
-
-[data-water] .level-standing {
-  min-height: 0;
-  font-size: max(1rem, min(1.7vw, 2.8vh));
-}
-
-[data-water] .level:has(:focus-visible) {
-  outline: none;
-}
-
-[data-water] .level:has(:focus-visible) .level-name {
-  text-decoration: underline 0.06em;
-  text-underline-offset: 0.12em;
-}
-
-/* The options are the scene of their own row. */
-[data-water] .start-options {
-  position: absolute;
-  top: 50%;
-  left: calc(var(--panel-end) + 9vw);
-  z-index: 0;
-  flex-direction: column;
-  align-items: start;
-  gap: 0;
-  min-width: min(20rem, 40vw);
-  max-width: 34vw;
-  padding: 1rem 0;
-  color: var(--front);
-  /* All the rows have to fit in the height, however large the letters of the browser are. */
-  font-size: max(min(1rem, 3vh), min(1.7vw, 2.5vh));
-  transform: translateY(-50%);
-}
-
-/* What it is on one side, and what is chosen on the other */
-[data-water] .start-options > label:not(.start-check) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  color: var(--quiet);
-}
-
-[data-water] .start-options :is(button, select, .start-check) {
-  min-height: max(44px, 5vh);
-}
-
-[data-water] .start-options select {
-  min-width: 0;
-  max-width: 100%;
-  color: var(--front);
-  font-family: var(--font-display);
-  font-size: 1.1em;
-  font-weight: var(--font-display-weight);
-}
-
-[data-water] .start:not([data-settings]) .start-options {
-  display: none;
-}
-
-[data-water] .start-options::before {
-  content: '';
-  position: absolute;
-  /* What it leans from its middle to its ends */
-  inset: 0 calc(-1 * max(min(3.5rem, 7vw), 7vh));
-  z-index: -1;
-  background: var(--color-bg);
-  transform: skewX(calc(-1 * atan(var(--slope))));
+/* A drawing made of blocks: blocks.ts */
+[data-run='blocks'] .menu-steps {
+  --block: min(6vh, 4vw);
+  display: grid;
+  top: 22vh;
+  left: 9vw;
+  grid-auto-columns: var(--block);
+  grid-auto-rows: var(--block);
+  gap: 0.8vh;
 }
 
 /* The water rises over the menu, and the next screen is already on it. */
@@ -510,11 +634,15 @@
 }
 
 /* The choice of motion of the person, which starts as still where the device asks for less. */
+.start:not([data-still]) .menu-level {
+  animation: menu-level 0.22s cubic-bezier(0.2, 1, 0.4, 1);
+}
+
 [data-water] .start:not([data-still]) .menu-bar {
   transition: transform 0.22s cubic-bezier(0.2, 1.2, 0.4, 1);
 }
 
-[data-water] .start:not([data-still]) :is(.choice, .choice-name) {
+[data-water] .start:not([data-still]) :is(.menu-row, .menu-name) {
   transition:
     height 0.22s cubic-bezier(0.2, 1, 0.4, 1),
     font-size 0.22s cubic-bezier(0.2, 1, 0.4, 1);
@@ -528,13 +656,15 @@
   animation-name: menu-reach;
 }
 
-[data-water] .start:not([data-still]) .level {
-  transition: width 0.22s cubic-bezier(0.2, 1, 0.4, 1);
-  animation: menu-plate 0.3s 0.08s cubic-bezier(0.2, 1, 0.4, 1) backwards;
-}
-
 [data-water] .start:not([data-still]) .menu-plate {
   animation: menu-plate 0.3s 0.12s cubic-bezier(0.2, 1, 0.4, 1) backwards;
+}
+
+@keyframes menu-level {
+  from {
+    opacity: 0;
+    translate: calc(var(--from) * 2.5rem) 0;
+  }
 }
 
 @keyframes menu-rise {
@@ -557,18 +687,11 @@
 }
 
 @media (forced-colors: active) {
-  [data-water] .choice:has(:checked) {
+  .menu-row[data-marked],
+  [data-on='true'] [data-side='on'],
+  [data-on='false'] [data-side='off'] {
     outline: 4px solid;
     outline-offset: -4px;
-  }
-
-  :is(.levels, [data-water] .levels) .level:has(:checked) {
-    outline: 4px solid;
-    outline-offset: -4px;
-  }
-
-  :is(.levels, [data-water] .levels) .level:has(:checked:focus-visible) {
-    outline: 9px double;
   }
 
   .menu-steps [data-step],

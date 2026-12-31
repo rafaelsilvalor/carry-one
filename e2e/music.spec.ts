@@ -32,13 +32,14 @@ test.describe('with music', () => {
     const music = musicOf(page);
     const game = new Game(page);
     await game.open();
-    await page.getByLabel('Volume of the music').fill('30');
-    await game.button('music.label').click();
-    await expect(game.button('music.label')).toHaveAttribute('aria-pressed', 'false');
-    await expect(game.button('sound.label')).toHaveAttribute('aria-pressed', 'true');
+    await game.openSettings('audio');
+    for (let i = 0; i < 6; i++) await game.setting('music.volume').press('ArrowLeft');
+    await expect(game.setting('music.volume')).toHaveAttribute('aria-valuetext', '30%');
+    await game.set('music.label', false);
+    await expect(game.setting('music.volume')).toHaveCount(0);
+    await expect(game.setting('sound.label')).toBeChecked();
     const before = music.length;
     await game.reload();
-    await expect(game.button('music.label')).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Shift');
     await game.play();
     await expect(game.button('music.label')).toHaveAttribute('aria-pressed', 'false');
@@ -88,8 +89,7 @@ for (const { theme, viewport } of [
     test('name every work with its license, and come back', async ({ page }) => {
       const game = new Game(page);
       await game.open();
-      await game.openSettings();
-      await game.button('credits.title').click();
+      await game.openLine('system', 'credits');
       const list = page.getByRole('listitem');
       await expect(list).toHaveCount(credits.length);
       for (const [i, { work, author, guests = '', address, license }] of credits.entries()) {
@@ -103,6 +103,7 @@ for (const { theme, viewport } of [
       expect.soft((await seriousProblems(page)).problems).toEqual([]);
       await game.button('credits.back').click();
       await expect(game.playButton).toBeFocused();
+      await game.isMarked('credits');
     });
   });
 }

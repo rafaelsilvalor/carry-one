@@ -1,106 +1,101 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import type { TrainingProgress } from '../../core/engine/trainingProgress';
-import type { Scenario, TrainingScenario } from '../../core/scenario/loadScenario';
-import type { StorageFailure } from '../../storage/database';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import type { ClimbScenario, Scenario, SprintScenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
-import { PlayButton } from '../PlayButton';
-import { readRecordReached } from '../recordTotal';
-import { saveEarlier } from '../result/unsaved';
 import '../screens.css';
-import { failureOf, type ScreenText } from '../screenText';
+import type { ScreenText } from '../screenText';
 import { StorageProblem } from '../StorageProblem';
 import { Texts } from '../Texts';
-import { loadProgress } from '../training/keepTraining';
-import { levelNumber } from '../training/trainingView';
 import { useTheme } from '../theme/useTheme';
 import { useEarlyPressGuard } from '../useEarlyPressGuard';
 import { useMotion } from '../water/motion';
 import { Water, WaterEdge } from '../water/Water';
 import { downloadFile } from './downloadFile';
 import { exportHistory, importHistory } from './history';
+import { enter, goUp, markOn, menuOf, spotAt, type MenuItem, type Place, type SettingId, type Spot } from './menu';
 import './menu.css';
-import { EvolutionScene, MenuScene } from './MenuScene';
-import { rowsOf } from './runs';
-import { RunPicker, type OtherRow, type Standing, type Standings } from './RunPicker';
-
-interface StandingsRead {
-  standings: Standings;
-  /** Of the records. The Training says its own when the person goes there. */
-  failure: StorageFailure | null;
-  /** Of the Training, for the scene of the progress. It comes after the records. */
-  progress?: { training: TrainingScenario; progress: TrainingProgress; hasStarted: boolean } | undefined;
-}
+import { MenuList, type Press } from './MenuList';
+import { MenuScene } from './MenuScene';
+import { useStandings, type KnownTraining, type Standing } from './standings';
+import { advance, step, useSettings } from './useSettings';
 
 /** The words of the wait are painted before a large file holds the page, and heard between two equal reports. */
 const waitingMs = 200;
 /** How long the water takes to cover the menu: `menu-cover` in menu.css. */
 const coverMs = 320;
 
+/** A double click opens one thing. The browser waits longer, and would lose the tap of who knows the way. */
+const doubleMs = 300;
+
+/** What the menu leads to. */
+export type Opening = Extract<MenuItem, { kind: 'run' | 'screen' }>;
+
 interface Props {
-  choices: readonly Scenario[];
-  chosen: Scenario;
-  /** The id of the difficulty that the Sprint opens, when another run is chosen. */
-  lastSprint: string | null;
-  onChoose(choice: Scenario): void;
+  /** What can set a record. */
+  runs: readonly (ClimbScenario | SprintScenario)[];
+  /** Undefined when the game has none. */
+  training: TrainingScenario | undefined;
+  /** What was played last, or what the first visit plays. */
+  last: Scenario;
+  /** The ids of what was played last of each kind. The mark starts on them. */
+  played: readonly (string | null)[];
+  /** It stays with the game, so coming back from another screen is coming back to the same line. */
+  place: Place;
+  onPlace(place: Place): void;
   /** From another screen, whose last press may still be coming. */
   isReturning: boolean;
-  onPlay(): void;
-  /** Undefined when the game has no Training, which is what it measures. */
-  onEvolution: (() => void) | undefined;
-  /** Coming back from there, so the menu is where the person left it. */
-  isOnEvolution?: boolean | undefined;
-  /** The preferences: language, theme, sound. */
-  children: ReactNode;
+  onOpen(opening: Opening): void;
 }
 
-export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning, onPlay, onEvolution, isOnEvolution = false, children }: Props) {
-  const { text } = useI18n();
-  const [read, setRead] = useState<StandingsRead | null>(null);
-  /** Another number reads them again. */
-  const [reading, setReading] = useState(0);
+/** The menus of the game, one level at a time. What they have is the list in menu.ts. */
+export function StartScreen({ runs, training, last, played, place, onPlace, isReturning, onOpen }: Props) {
+  const { text, pick } = useI18n();
+  const titleId = useId();
+  const settings = useSettings();
+  const { read, readAgain, retry } = useStandings(runs, training);
   const [report, setReport] = useState<ScreenText[]>([]);
   const ignoreEarlyPress = useEarlyPressGuard(isReturning);
-  const playButton = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const options = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
-  /**
-   * A row of the menu that is not a run. Also the settings while one of the options has the focus, so choosing a
-   * theme with a menu does not hide them.
-   */
-  const [other, setOther] = useState<OtherRow['id'] | null>(isOnEvolution ? 'evolution' : null);
-  const isInSettings = other === 'settings';
-  const setInSettings = () => setOther('settings');
-  const [isLeaving, setLeaving] = useState(false);
-  const isMenu = useTheme().water !== undefined;
-  const open = isMenu && other === 'evolution' && onEvolution !== undefined ? onEvolution : onPlay;
-  const leave = useEffectEvent(open);
+  const [leavingTo, setLeavingTo] = useState<Opening | null>(null);
+  const isLeaving = leavingTo !== null;
+  const hasWater = useTheme().water !== undefined;
   const isStill = useMotion()[0].pace === 'still';
 
-  useEffect(() => {
-    let isCurrent = true;
-    const readAll = async () => {
-      // First, or a run that could not be saved would be missing from the record.
-      await saveEarlier();
-      const { standings, failure } = await readRecords(choices);
-      if (!isCurrent) return;
-      setRead((before) => ({ ...before, standings: new Map([...(before?.standings ?? []), ...standings]), failure }));
-      // After the records are on the screen: it goes through every run, and takes longer with the years.
-      const { levels, progress } = await readLevels(choices);
-      if (isCurrent) setRead((now) => now && { ...now, standings: new Map([...now.standings, ...levels]), progress });
-    };
-    void readAll();
-    return () => {
-      isCurrent = false;
-    };
-  }, [choices, reading]);
+  const available = new Set((Object.keys(settings) as SettingId[]).filter((id) => settings[id] !== undefined));
+  const root = menuOf({ runs, hasTraining: training !== undefined, last, hasPlayed: played.some((id) => id !== null), settings: available });
+  const spot = spotAt(root, place);
+  const { level, item, levels } = spot;
+  const where = levels.map(({ id }) => id).join('/');
+  const isSettings = level.items.every(({ kind }) => kind === 'setting');
+  /** Which way the lines come in. */
+  const [cameFrom, setCameFrom] = useState(0);
 
+  const markOf = () => page.current?.querySelector<HTMLElement>('[data-marked] .menu-mark');
+  // Not when only the mark moves: the focus is what moved it. A theme can also take the marked line away.
+  const markedId = spot.place.join('/');
+  useLayoutEffect(() => {
+    const mark = markOf();
+    if (mark?.contains(document.activeElement)) return;
+    mark?.focus({ preventScroll: true });
+  }, [where, markedId]);
+  // The levels are pages for a phone, and another one starts at its top.
+  useLayoutEffect(() => {
+    scrollTo(0, 0);
+  }, [where]);
+
+  const leave = useEffectEvent(onOpen);
   useEffect(() => {
-    if (!isLeaving) return;
-    const timer = setTimeout(leave, coverMs);
+    if (leavingTo === null) return;
+    const timer = setTimeout(() => leave(leavingTo), coverMs);
     return () => clearTimeout(timer);
-  }, [isLeaving]);
+  }, [leavingTo]);
+
+  const goTo = (next: Place, from: 1 | -1) => {
+    setCameFrom(from);
+    setReport([]);
+    onPlace(next);
+  };
 
   const showWaiting = (key: MessageKey) => {
     setReport([{ key }]);
@@ -115,145 +110,118 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
     setReport(outcome);
     // The same file, once corrected, can be chosen again.
     input.value = '';
-    setReading((count) => count + 1);
+    readAgain();
     if (await mayLose) {
       setReport((current) => (current === outcome ? [...outcome, { key: 'storage.mayLose' }] : current));
     }
   };
 
-  /** The browser only opens its window for a key, a click or a touch, and never for a pad. */
-  const onImport = () => {
-    if (navigator.userActivation?.isActive === false) setReport([{ key: 'history.importByHand' }]);
-    else file.current?.click();
+  const tasks = {
+    /** The browser only opens its window for a key, a click or a touch, and never for a pad. */
+    import() {
+      if (navigator.userActivation?.isActive === false) setReport([{ key: 'history.importByHand' }]);
+      else file.current?.click();
+    },
+    async export() {
+      await showWaiting('history.exporting');
+      setReport(await exportHistory(downloadFile));
+    },
   };
 
-  const onExport = async () => {
-    await showWaiting('history.exporting');
-    setReport(await exportHistory(downloadFile));
+  const openedAt = useRef(-Infinity);
+  const open = (chosen: MenuItem, { detail, timeStamp }: Press) => {
+    if (detail > 1 && timeStamp - openedAt.current < doubleMs) return;
+    openedAt.current = timeStamp;
+    if (chosen.kind === 'level') goTo(enter(spotAt(root, markOn(spot.place, chosen.id)), played), 1);
+    else if (chosen.kind === 'task') void tasks[chosen.task]();
+    else if (chosen.kind !== 'setting') {
+      onPlace(markOn(spot.place, chosen.id));
+      if (hasWater && !isStill) setLeavingTo(chosen);
+      else onOpen(chosen);
+    }
   };
 
-  const retry = () => {
-    setRead(null);
-    setReading((count) => count + 1);
-    // The button that was pressed goes away, and would leave the keyboard nowhere.
-    playButton.current?.focus({ preventScroll: true });
-  };
-
-  const choose = (choice: Scenario) => {
-    setOther(null);
-    onChoose(choice);
-  };
-
-  const onAction = () => {
-    if (isMenu && isInSettings) options.current?.querySelector<HTMLElement>('select, button, input')?.focus();
-    else if (isMenu && !isStill) setLeaving(true);
-    else open();
-  };
-
-  /** The arrows also work from the action, which has the focus, and Escape comes back from the options. */
-  const onMenuKey = (event: KeyboardEvent) => {
+  /** Up and down go around the lines, and the sides change a value or go through the levels. */
+  const onKeyDown = (event: KeyboardEvent) => {
     const { target, key } = event;
+    if (!(target instanceof HTMLElement)) return;
     // Until the next frame, what became inert still has the focus.
-    if (isLeaving || !(target instanceof HTMLElement)) return;
-    const isInOptions = options.current?.contains(target) ?? false;
-    if (key === 'Escape' && isInOptions) {
-      event.preventDefault();
-      return playButton.current?.focus({ preventScroll: true });
-    }
+    if (isLeaving) return event.preventDefault();
+    const isOnMark = target.matches('.menu-mark');
+    const setting = isOnMark && item.kind === 'setting' ? settings[item.setting] : undefined;
+    const along = { ArrowDown: 1, ArrowUp: -1 }[key];
     const across = { ArrowRight: 1, ArrowLeft: -1 }[key];
-    const step = across ?? { ArrowDown: 1, ArrowUp: -1 }[key];
-    if (step === undefined || isInOptions) return;
-    if (key === 'ArrowRight' && isInSettings) {
+    if (along !== undefined) {
       event.preventDefault();
-      return onAction();
+      const lines = [...(page.current?.querySelectorAll<HTMLElement>('.problem button, .menu-mark') ?? [])];
+      const at = lines.indexOf(target);
+      const next = at === -1 ? markOf() : lines[(at + along + lines.length) % lines.length];
+      next?.focus({ preventScroll: true });
+      (next?.closest('.menu-row') ?? next)?.scrollIntoView({ block: 'nearest' });
+    } else if (across !== undefined) {
+      event.preventDefault();
+      if (setting !== undefined) step(setting, across === 1 ? 1 : -1);
+      else if (event.repeat) return;
+      else if (across === -1 && levels.length > 1) goTo(goUp(spot.place), -1);
+      else if (across === 1 && isOnMark && item.kind === 'level') open(item, event);
+    } else if (key === 'Enter' || key === ' ') {
+      // Held from the last answer, it would open another run.
+      if (event.repeat) event.preventDefault();
+      else if (setting?.kind === 'options') {
+        event.preventDefault();
+        if (setting.isScale !== true) advance(setting);
+      }
     }
-    // Up and down go through the list, and the sides through the difficulties of the Sprint.
-    const rows = [...(page.current?.querySelectorAll<HTMLInputElement>(across === undefined ? '.choice input' : '.levels input') ?? [])];
-    if (rows.length === 0) return;
-    event.preventDefault();
-    const next = rows[(rows.findIndex(({ checked }) => checked) + step + rows.length) % rows.length];
-    // With the focus, a screen reader says the new choice aloud.
-    next?.focus({ preventScroll: true });
-    next?.click();
   };
 
-  /** A click on what is already chosen opens it. */
-  const wasChosen = useRef(false);
-  const onMenuClick = (event: MouseEvent) => {
-    const { target, detail } = event;
-    if (detail === 1 && wasChosen.current && target instanceof HTMLElement && target.closest('.choice')) {
-      // Or the label would take the focus back from the options.
-      event.preventDefault();
-      playButton.current?.click();
-    }
-    wasChosen.current = false;
-    // A click on the water leaves the keyboard nowhere.
-    if (document.activeElement === document.body) playButton.current?.focus({ preventScroll: true });
+  /** A click on the water leaves the keyboard nowhere. */
+  const onClick = () => {
+    if (document.activeElement === document.body) markOf()?.focus({ preventScroll: true });
   };
 
-  const otherRows = (['evolution', 'settings'] as const)
-    .filter((id) => id === 'settings' || onEvolution !== undefined)
-    .map((id): OtherRow => ({ id, isChosen: other === id, onChoose: () => setOther(id) }));
+  const standingOf = (line: MenuItem): Standing | 'waiting' | undefined => {
+    const id = line.kind === 'run' ? line.scenario.id : line.kind === 'screen' && line.screen === 'training' ? training?.id : undefined;
+    return id === undefined ? undefined : (read?.standings.get(id) ?? 'waiting');
+  };
+  const standing = standingOf(item);
+  const title = typeof level.name === 'string' ? text(level.name) : pick(level.name);
 
   return (
     <main
       ref={page}
       className="screen start"
       data-still={isStill ? '' : undefined}
-      data-settings={isMenu && isInSettings ? '' : undefined}
-      onClickCapture={(event) => isChoiceByKey(event) || ignoreEarlyPress(event)}
-      onPointerDown={({ target }) => {
-        wasChosen.current = target instanceof Element && target.closest('.choice:has(:checked)') !== null;
-      }}
-      onKeyDown={isMenu ? onMenuKey : undefined}
-      onClick={isMenu ? onMenuClick : undefined}
+      data-values={isSettings ? '' : undefined}
+      data-deep={levels.length > 1 ? '' : undefined}
+      onClickCapture={(event: MouseEvent) => ignoreEarlyPress(event)}
+      onKeyDown={onKeyDown}
+      onClick={onClick}
     >
-      {isMenu ? <Menu chosen={chosen} standing={read?.standings.get(chosen.id)} other={other} progress={read?.progress} /> : null}
+      {hasWater ? <Menu {...{ spot, training }} standing={standing === 'waiting' ? undefined : standing} known={read?.known} /> : null}
       <div className="start-main" inert={isLeaving}>
-        <div className="screen-body">
-          <h1 translate="no" style={{ '--length': text('app.name').length } as CSSProperties}>
-            {text('app.name')}
-          </h1>
-          {/* Before the list, or the action would cover it on a small phone. */}
-          {read?.failure ? <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={retry} /> : null}
-          <RunPicker
-            rows={rowsOf(choices, chosen, lastSprint)}
-            chosen={chosen}
-            standings={read?.standings ?? new Map()}
-            onChoose={choose}
-            others={isMenu ? otherRows : []}
-            // A real click, so an early press is ignored here too.
-            onEnter={() => playButton.current?.click()}
-          />
-          <p className="prose start-report" role="status">
-            <Texts texts={report} />
-          </p>
-        </div>
-        <div className="screen-actions">
-          <PlayButton ref={playButton} onPlay={onAction}>{text(isMenu && other !== null ? 'start.open' : 'start.play')}</PlayButton>
-          {isMenu || onEvolution === undefined ? null : (
-            <button type="button" className="to-start" onClick={onEvolution}>
-              {text('evolution.title')}
+        <div className="menu-path">
+          {levels.length > 1 ? (
+            <button type="button" data-back onClick={() => goTo(goUp(spot.place), -1)}>
+              <svg viewBox="0 0 10 12" width="0.7em" height="0.85em" fill="currentColor" aria-hidden="true">
+                <path d="M10 0L0 6l10 6z" />
+              </svg>{' '}
+              {text('menu.back')}
             </button>
-          )}
+          ) : null}
         </div>
-      </div>
-      <div ref={options} className="start-options" data-one-by-one inert={isLeaving} onFocusCapture={setInSettings}>
-        {children}
-        <button type="button" onClick={() => void onExport()}>
-          {text('history.export')}
-        </button>
-        <button type="button" onClick={onImport}>
-          {text('history.import')}
-        </button>
-        <input
-          ref={file}
-          type="file"
-          hidden
-          accept=".json,application/json"
-          aria-label={text('history.import')}
-          onChange={(event) => void onFile(event.currentTarget)}
-        />
+        <h1 id={titleId} translate={levels.length > 1 ? undefined : 'no'} style={{ '--length': title.length } as CSSProperties}>
+          {title}
+        </h1>
+        {/* Before the list, or it would be under the end of the screen on a small phone. */}
+        {read?.failure ? <StorageProblem what="start.recordFailed" failure={read.failure} onRetry={() => { retry(); markOf()?.focus({ preventScroll: true }); }} /> : null}
+        <div key={where} className="menu-level" style={{ '--from': cameFrom } as CSSProperties}>
+          <MenuList {...{ spot, settings, standingOf, titleId }} onMark={(id) => id !== item.id && onPlace(markOn(spot.place, id))} onOpen={open} />
+        </div>
+        <p className="prose start-report" role="status">
+          <Texts texts={report} />
+        </p>
+        <Keys isSettings={isSettings} isDeep={levels.length > 1} />
+        <input ref={file} type="file" hidden accept=".json,application/json" aria-label={text('menu.import')} onChange={(event) => void onFile(event.currentTarget)} />
       </div>
       {isLeaving ? <div className="menu-cover" aria-hidden="true" /> : null}
     </main>
@@ -261,63 +229,53 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
 }
 
 interface MenuProps {
-  chosen: Scenario;
+  spot: Spot;
   standing: Standing | undefined;
-  other: OtherRow['id'] | null;
-  progress: StandingsRead['progress'];
+  known: KnownTraining | undefined;
+  training: TrainingScenario | undefined;
 }
 
-/** The water of the menu, its edge and the scene of the choice. */
-function Menu({ chosen, standing, other, progress }: MenuProps) {
-  const choice = other ?? chosen.id;
+/** The water of the menu, its edge and the drawing of the marked line. */
+function Menu({ spot: { item, place }, standing, known, training }: MenuProps) {
+  const choice = place.join('/');
   // Another choice sends another ring.
   const splash = useMemo(() => ({ power: 0.5, choice }), [choice]);
   return (
     <>
       <Water hasCredits isOpen streak={2} splash={splash} />
       <WaterEdge />
-      {other === null ? <MenuScene chosen={chosen} standing={standing} /> : null}
-      {other === 'evolution' && progress !== undefined ? <EvolutionScene {...progress} /> : null}
+      <MenuScene key={choice} {...{ item, standing, known, training }} />
     </>
   );
 }
 
-/** An arrow has already moved the focus when its click comes. Stopping it would leave the mark on another choice. */
-function isChoiceByKey({ target, detail }: MouseEvent): boolean {
-  return detail === 0 && target instanceof HTMLInputElement && target.type === 'radio';
-}
-
-/** It never rejects: what can be read shows, also when the rest cannot. */
-async function readRecords(choices: readonly Scenario[]): Promise<StandingsRead> {
-  const standings = new Map<string, Standing>();
-  let failure: StorageFailure | null = null;
-  await Promise.all(
-    choices.filter((choice) => !isTraining(choice)).map(async (scenario) => {
-      try {
-        const record = await readRecordReached(scenario);
-        standings.set(scenario.id, { kind: 'record', value: record?.total ?? null, rung: record?.rung });
-      } catch (error) {
-        failure = failureOf(error);
-      }
-    }),
+/** Drawn, because each font of a theme has arrows of another size, or none. */
+function Arrows({ isUp = false }: { isUp?: boolean }) {
+  return (
+    <svg viewBox="0 0 22 12" width="1.65em" height="0.9em" fill="currentColor">
+      <path d={isUp ? 'M0 10l5-8 5 8zM12 2l5 8 5-8z' : 'M9 1L1 6l8 5zM13 1l8 5-8 5z'} />
+    </svg>
   );
-  return { standings, failure };
 }
 
-/** Never rejects: without it, the row goes without a level, and the Training says why. */
-async function readLevels(choices: readonly Scenario[]): Promise<{ levels: Standings; progress: StandingsRead['progress'] }> {
-  const levels = new Map<string, Standing>();
-  let known: StandingsRead['progress'];
-  for (const training of choices.filter(isTraining)) {
-    try {
-      const { hasStarted, progress } = await loadProgress(training);
-      known = { training, progress, hasStarted };
-      levels.set(training.id, { kind: 'level', value: hasStarted ? levelNumber(training, progress.level) : null });
-    } catch {
-      // Left out.
-    }
-  }
-  return { levels, progress: known };
+/** Which keys do what, for who has a keyboard. The pad has its own. */
+function Keys({ isSettings, isDeep }: { isSettings: boolean; isDeep: boolean }) {
+  const { text } = useI18n();
+  return (
+    <p className="menu-keys" aria-hidden="true">
+      <span>
+        <kbd>
+          <Arrows isUp />
+        </kbd> {text('menu.move')}
+      </span>
+      <span>
+        <kbd>{isSettings ? <Arrows /> : 'Enter'}</kbd> {text(isSettings ? 'menu.change' : 'menu.enter')}
+      </span>
+      {isDeep ? (
+        <span>
+          <kbd>Esc</kbd> {text('menu.back')}
+        </span>
+      ) : null}
+    </p>
+  );
 }
-
-const isTraining = (scenario: Scenario): scenario is TrainingScenario => scenario.run === 'training';

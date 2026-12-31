@@ -16,19 +16,21 @@ import { TrainingRun } from './TrainingRun';
 
 interface Props {
   scenario: TrainingScenario;
+  /** Straight to the placement test, once the progress is read. */
+  goesToTest?: boolean | undefined;
   /** Back to the start of the game. */
   onStart(): void;
 }
 
 type Screen =
-  | { name: 'home'; hasDecided: boolean }
+  | { name: 'home'; hasDecided: boolean; goesToTest?: boolean }
   | { name: 'test'; hasProgress: boolean }
   | { name: 'run'; start: TrainingStart; look: Look | undefined }
   | { name: 'end'; run: EndedTraining; keeping: Promise<TrainingKept> };
 
 /** Everything of the Training. Each run starts from what `loadProgress` says, and never from the run before. */
-export function TrainingFlow({ scenario, onStart }: Props) {
-  const [screen, setScreen] = useState<Screen>({ name: 'home', hasDecided: false });
+export function TrainingFlow({ scenario, goesToTest = false, onStart }: Props) {
+  const [screen, setScreen] = useState<Screen>({ name: 'home', hasDecided: false, goesToTest });
   const { look } = useTheme();
   const [tools, setTools] = useState(readTools);
   const chooseTools = (chosen: readonly Tool[]) => {
@@ -44,6 +46,7 @@ export function TrainingFlow({ scenario, onStart }: Props) {
         <TrainingHome
           scenario={scenario}
           hasDecided={screen.hasDecided}
+          goesToTest={screen.goesToTest}
           tools={tools}
           onTools={chooseTools}
           onTrain={train}

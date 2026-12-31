@@ -71,7 +71,8 @@ describe('the saved climb', () => {
     });
   }
 
-  function checkedOnOpening(): string[] {
+  /** What the first line says that it plays. */
+  function offeredOnOpening(): string {
     const page = renderToStaticMarkup(
       <I18nProvider>
         <ThemeProvider themes={[]}>
@@ -81,21 +82,20 @@ describe('the saved climb', () => {
         </ThemeProvider>
       </I18nProvider>,
     );
-    const radios = page.match(/<input type="radio"[^>]*>/g) ?? [];
-    return radios.filter((radio) => radio.includes('checked=""')).map((radio) => /value="([^"]*)"/.exec(radio)?.[1] ?? '');
+    return /<span class="prose menu-about"[^>]*>([^.]*)\./.exec(page)?.[1] ?? '';
   }
 
-  it('is marked in the first paint of the next visit', () => {
+  it('is offered in the first paint of the next visit', () => {
     stubStorage();
-    expect(checkedOnOpening()).toEqual([addSub.id]);
+    expect(offeredOnOpening()).toBe(addSub.name.en);
     saveChoiceId(allAreas.id);
     expect(readChoiceId()).toBe(allAreas.id);
-    expect(checkedOnOpening()).toEqual([allAreas.id]);
+    expect(offeredOnOpening()).toBe(allAreas.name.en);
   });
 
   it('gives way to the easiest when it no longer exists', () => {
     stubStorage([['carry-one.climb', 'gone']]);
-    expect(checkedOnOpening()).toEqual([addSub.id]);
+    expect(offeredOnOpening()).toBe(addSub.name.en);
   });
 
   it('is ignored when the storage is blocked', () => {
@@ -104,6 +104,6 @@ describe('the saved climb', () => {
     };
     vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse });
     expect(() => saveChoiceId(allAreas.id)).not.toThrow();
-    expect(checkedOnOpening()).toEqual([addSub.id]);
+    expect(offeredOnOpening()).toBe(addSub.name.en);
   });
 });

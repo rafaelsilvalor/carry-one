@@ -282,7 +282,7 @@ test('does not exist in the Climb, the Sprint and the placement test', async ({ 
   await new Game(page).isEnded().catch(() => undefined);
   await game.goToStart();
 
-  await page.getByRole('radio', { name: 'Sprint' }).check();
+  await game.goTo('play', 'arcade', 'sprint', 'sprint-light');
   await game.play();
   await isWithout();
   await page.reload();

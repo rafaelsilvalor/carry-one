@@ -8,7 +8,7 @@ import { trainingEntry } from '../src/storage/training';
 import { loadTraining } from '../src/ui/training/trainingView';
 import { expect } from './fixtures';
 import { Game } from './game';
-import { pickText, type Translator } from '../src/ui/i18n/translator';
+import type { Translator } from '../src/ui/i18n/translator';
 
 const loaded = loadTraining([trainingFile]);
 if (loaded === undefined) throw new Error('The Training did not load');
@@ -24,9 +24,9 @@ export class TrainingGame extends Game {
   readonly end: Locator = this.page.locator('.training-end');
   readonly heading: Locator = this.page.getByRole('heading', { level: 1 });
 
-  /** Its row on the start. */
+  /** Its line, on the level of the Training. */
   get entry(): Locator {
-    return this.page.getByRole('radio', { name: pickText(scenario.name, this.texts.locale), exact: true });
+    return this.line('train');
   }
 
   /** The same game in another tab, on the same device and under the same clock. */
@@ -38,16 +38,7 @@ export class TrainingGame extends Game {
   }
 
   async goToTraining(): Promise<void> {
-    if (this.isClockHeld) await this.wait(1000);
-    if (this.input === 'touch') {
-      await this.entry.tap();
-      await this.playButton.tap();
-    } else {
-      await this.entry.check();
-      // Checking the one already chosen would leave the focus where it was.
-      await this.entry.focus();
-      await this.page.keyboard.press('Enter');
-    }
+    await this.openLine('play', 'training', 'train');
     await expect(this.home).toBeVisible();
     await expect(this.playButton).toBeFocused();
   }

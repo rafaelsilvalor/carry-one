@@ -7,17 +7,14 @@ import { Game } from './game';
 export const sprints = [light, medium, hard];
 
 export class SprintGame extends Game {
-  readonly line = this.page.getByRole('radio', { name: this.texts.text('sprint.title'), exact: true });
   readonly clock = this.run.locator('.run-clock .sr-only');
 
-  difficulty({ name }: (typeof sprints)[number]) {
-    return this.page.getByRole('radiogroup', { name: this.texts.text('sprint.difficulty') }).getByRole('radio', { name: name.en, exact: true });
+  difficulty({ id }: (typeof sprints)[number]) {
+    return this.line(id);
   }
 
   async choose(sprint: (typeof sprints)[number]): Promise<void> {
-    await this.line.click({ force: true });
-    await this.difficulty(sprint).click({ force: true });
-    await expect(this.difficulty(sprint)).toBeChecked();
+    await this.goTo('play', 'arcade', 'sprint', sprint.id);
   }
 
   /** The seconds that the clock shows. */

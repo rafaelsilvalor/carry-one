@@ -68,7 +68,7 @@ A olho: `hit` e `miss` têm matiz e claridade diferentes, porque verde e vermelh
 
 Opcional. `shape` põe uma faixa atrás da conta e outra atrás da resposta, em telas a partir de 800 × 600. Sem o campo, a tela não tem faixas. O exemplo completo é `banded`, em `tests/themes.ts`.
 
-- `tilts` lista as inclinações que a pessoa pode escolher, e a primeira vale antes da escolha: `deg4`, `deg10`, `frame` (números retos, bordas inclinadas) e `straight`. Com duas ou mais, o Início mostra "Ângulo". Ponha `deg4` primeiro e ofereça as quatro, a não ser que o card peça outra coisa. `straight` nunca sai, para quem se incomoda com a tela inclinada (a olho).
+- `tilts` lista as inclinações que a pessoa pode escolher, e a primeira vale antes da escolha: `deg4`, `deg10`, `frame` (números retos, bordas inclinadas) e `straight`. Com duas ou mais, as Configurações mostram "Ângulo". Ponha `deg4` primeiro e ofereça as quatro, a não ser que o card peça outra coisa. `straight` nunca sai, para quem se incomoda com a tela inclinada (a olho).
 - `bands.question` e `bands.answer` têm `fill`, a cor da faixa, `text`, com 4,5 sobre `fill`, e `end`, a ponta, que não leva texto. Com `water`, a ponta da conta é também a placa do acerto muito rápido, e `ink` precisa de 4,5 sobre ela. Também com `water`, `muted`, `miss` e `rung` precisam de 4,5 sobre `surface`, porque os painéis ganham placas dessa cor (`docs/adr/0036-three-values-on-every-panel.md`).
 - `stripe` é a listra do fundo, à direita. `text`, `muted`, `hit`, `miss` e `rung` passam sobre ela, com 4,5.
 
@@ -83,7 +83,7 @@ Pronto quando cada valor do arquivo foi escolhido para a frase do começo ou man
 1. Rode `npx vitest run tests/theme.test.ts`. A falha aparece em "are all found and all valid", com uma entrada por problema:
    - `low_contrast`: `path` é a cor da frente, `background` o papel que está atrás, `ratio` o que deu e `limit` o que precisa. Afaste as duas cores em claridade, mudando a que não estraga outros pares.
    - Outro `reason`: o campo em `path` está fora do formato. O contraste só é medido depois que o formato inteiro está certo, então rode de novo.
-2. Veja na tela. Rode `npm run dev` e escolha o tema em "Tema", no Início; a escolha fica guardada, e a troca vale na hora. Se o tema tem forma, repita em cada opção de "Ângulo". Olhe Início, run, Treino e resultado, no tamanho de computador e de celular. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
+2. Veja na tela. Rode `npm run dev` e escolha o tema em Sistema → Configurações → Imagem; a escolha fica guardada, e a troca vale na hora. Se o tema tem forma, repita em cada opção de "Ângulo". Olhe Início, run, Treino e resultado, no tamanho de computador e de celular. Uma fonte que falta no aparelho aparece trocada pela seguinte da lista, e cor sem uso na tela não aparece: anote as duas como não vistas.
 3. Repasse cada item marcado "a olho".
 
 O limite de contraste está certo e a cor é que muda: `src/ui/theme/format.ts` e o teste ficam como estão.

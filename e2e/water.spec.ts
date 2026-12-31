@@ -42,15 +42,15 @@ test.describe('in Mix', () => {
   test('has no motion to choose, until the person chooses Blue, which starts with straight numbers', async ({ page }) => {
     const game = new Game(page);
     await game.open();
-    await expect(page.getByLabel('Motion')).toHaveCount(0);
+    await game.openSettings('image');
+    await expect(game.setting('motion.label')).toHaveCount(0);
     await expect(page.locator('canvas.water')).toHaveCount(0);
-    await page.getByLabel('Theme').focus();
-    await page.getByLabel('Theme').selectOption({ label: 'Blue' });
-    // The options stay on the screen, with the focus where it was.
-    await expect(page.getByLabel('Theme')).toBeFocused();
-    await expect(page.getByLabel('Angle')).toHaveValue(blue.shape.tilts[0] as string);
-    await expect(page.getByLabel('Angle')).toHaveValue('frame');
-    await expect(page.getByLabel('Motion')).toHaveValue('full');
+    await game.set('theme.label', 'Blue');
+    // The settings stay on the screen, with the mark where it was.
+    await expect(game.setting('theme.label')).toBeFocused();
+    expect(blue.shape.tilts[0]).toBe('frame');
+    await expect(game.setting('tilt.label')).toHaveAttribute('aria-valuetext', game.texts.text('tilt.frame'));
+    await expect(game.setting('motion.label')).toHaveAttribute('aria-valuetext', 'Full');
     await expect(page.locator('canvas.water')).toHaveCount(1);
   });
 });
@@ -116,14 +116,14 @@ test('keeps the choice of motion for the next visit', async ({ page }) => {
   await choose(page);
   const game = new Game(page);
   await game.open();
-  await game.openSettings();
-  await page.getByLabel('Motion').selectOption({ label: 'Soft' });
-  await page.getByLabel('Constants move in questions').uncheck();
+  await game.openSettings('image');
+  await game.set('motion.label', 'Soft');
+  await game.set('motion.constants', false);
   await game.reload();
-  await game.openSettings();
-  await expect(page.getByLabel('Motion')).toHaveValue('soft');
-  await expect(page.getByLabel('Water moves in questions')).toBeChecked();
-  await expect(page.getByLabel('Constants move in questions')).not.toBeChecked();
+  await game.openSettings('image');
+  await expect(game.setting('motion.label')).toHaveAttribute('aria-valuetext', 'Soft');
+  await expect(game.setting('motion.water')).toBeChecked();
+  await expect(game.setting('motion.constants')).not.toBeChecked();
 });
 
 test('marks a very fast hit, and says nothing about why', async ({ page }) => {
@@ -244,11 +244,11 @@ test.describe('with less motion on the device', () => {
     await choose(page);
     const game = new Game(page);
     await game.open();
-    await game.openSettings();
-    await expect(page.getByLabel('Motion')).toHaveValue('still');
-    await expect(page.getByLabel('Water moves in questions')).toHaveCount(0);
-    await page.getByLabel('Motion').selectOption({ label: 'Soft' });
-    await expect(page.getByLabel('Water moves in questions')).toBeChecked();
+    await game.openSettings('image');
+    await expect(game.setting('motion.label')).toHaveAttribute('aria-valuetext', 'Still');
+    await expect(game.setting('motion.water')).toHaveCount(0);
+    await game.set('motion.label', 'Soft');
+    await expect(game.setting('motion.water')).toBeChecked();
   });
 
   test('sets the total, the record and the weak point apart from the panel by their value', async ({ page }) => {
@@ -425,7 +425,10 @@ test.describe('on a phone', () => {
     await choose(page);
     const game = new Game(page);
     await game.openWithHeldClock();
-    await expect(page.getByLabel('Motion')).toHaveCount(0);
+    await game.openSettings('image');
+    await expect(game.setting('theme.label')).toBeVisible();
+    await expect(game.setting('motion.label')).toHaveCount(0);
+    await game.goTo('again');
     await visitScreens(game, async (screen) => {
       await expect(page.locator('canvas.water'), screen).toHaveCount(0);
       expect.soft(await brokenTexts(page), screen).toEqual([]);

@@ -27,9 +27,9 @@ As runs, os recordes e o nível ficam só no navegador em que você joga. Nada v
 
 Para levar o histórico a outro aparelho:
 
-1. No Início, aperte **Exportar histórico**. No tema Azul, em uma tela grande, ele fica em **Ajustes**.
+1. No menu, abra **Sistema → Histórico** e aperte **Exportar histórico**.
 2. Mande o arquivo, que termina em `.carryone.json`, para o outro aparelho.
-3. Lá, abra o jogo e aperte **Importar histórico**.
+3. Lá, abra o jogo e, no mesmo lugar, aperte **Importar histórico**.
 
 A importação só acrescenta: nada do que já estava no outro aparelho se perde. As suas escolhas de tema, som e idioma não vão no arquivo.
 
@@ -84,9 +84,9 @@ Runs, records and your level stay only in the browser you play in. Nothing goes 
 
 To take your history to another device:
 
-1. On the start screen, press **Export history**. In the Blue theme, on a large screen, it is under **Settings**.
+1. In the menu, open **System → History** and press **Export history**.
 2. Send the file, which ends in `.carryone.json`, to the other device.
-3. There, open the game and press **Import history**.
+3. There, open the game and, in the same place, press **Import history**.
 
 Importing only adds: nothing that was already on the other device is lost. Your choices of theme, sound and language are not in the file.
 

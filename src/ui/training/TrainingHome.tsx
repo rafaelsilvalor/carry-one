@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Tool } from '../../core/engine/tools';
 import type { TrainingProgress } from '../../core/engine/trainingProgress';
 import type { TrainingScenario } from '../../core/scenario/loadScenario';
@@ -25,6 +25,8 @@ interface Props {
   scenario: TrainingScenario;
   /** Whether the person has just said no to the placement test, or done it. */
   hasDecided: boolean;
+  /** Straight on to the test, unless the progress cannot be read. */
+  goesToTest?: boolean | undefined;
   /** The ones to take, in the order they were chosen. */
   tools: readonly Tool[];
   onTools(chosen: readonly Tool[]): void;
@@ -36,7 +38,7 @@ interface Props {
 type Read = { known: KnownProgress } | { failure: StorageFailure };
 
 /** Before a run: the level where the person is, and the placement test, first for who never trained. */
-export function TrainingHome({ scenario, hasDecided, tools, onTools, onTrain, onTest, onStart }: Props) {
+export function TrainingHome({ scenario, hasDecided, goesToTest = false, tools, onTools, onTrain, onTest, onStart }: Props) {
   const { text, pick } = useI18n();
   const hasTools = useMedia(roomForTools);
   const [read, setRead] = useState<Read | null>(null);
@@ -60,6 +62,11 @@ export function TrainingHome({ scenario, hasDecided, tools, onTools, onTrain, on
       isCurrent = false;
     };
   }, [scenario, reading]);
+
+  const test = useEffectEvent(onTest);
+  useEffect(() => {
+    if (goesToTest && known !== null) test(known);
+  }, [goesToTest, known]);
 
   const retry = () => {
     setRead(null);

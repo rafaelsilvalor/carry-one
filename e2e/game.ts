@@ -9,9 +9,9 @@ type Input = 'keyboard' | 'touch';
 export class Game {
   readonly run: Locator;
   readonly result: Locator;
-  /** The one action of the start and of the result. */
+  /** The one action of a screen. In the menu, the marked line. */
   readonly playButton: Locator;
-  /** The rows to choose from on the start. */
+  /** The lines of the menu on the screen. */
   readonly choices: Locator;
   /** The record, or the level, of the choice. */
   readonly record: Locator;
@@ -27,9 +27,9 @@ export class Game {
   ) {
     this.run = page.locator('.run');
     this.result = page.locator('.result');
-    this.playButton = page.locator('.play');
-    this.choices = page.locator('.choice');
-    this.record = this.choices.filter({ has: page.locator(':checked') }).locator('.choice-standing');
+    this.playButton = page.locator('.play, .menu-row[data-marked] > .menu-mark');
+    this.choices = page.locator('.menu-row');
+    this.record = page.locator('.menu-row[data-marked] .menu-standing');
     this.report = page.locator('.start-report');
     this.standing = page.locator('.result-record');
   }
@@ -66,10 +66,10 @@ export class Game {
     await this.isReady();
   }
 
-  /** The start, with the record already read. */
+  /** The menu, with the record of the marked line already read. */
   async isReady(): Promise<void> {
     await expect(this.playButton).toBeFocused();
-    await expect(this.record).not.toBeEmpty();
+    if ((await this.record.count()) > 0) await expect(this.record).not.toBeEmpty();
   }
 
   async wait(ms: number): Promise<void> {
@@ -90,21 +90,56 @@ export class Game {
     await expect(place).toHaveCount(1);
   }
 
-  /** The radio button of a climb, by the name in its file. */
-  climb({ name }: { name: { en: string; 'pt-BR': string } }): Locator {
-    const inLanguage = this.texts.locale === 'pt-BR' ? name['pt-BR'] : name.en;
-    return this.page.getByRole('radio', { name: inLanguage, exact: true });
+  /** A line of the level on the screen, by its id in the menu. */
+  line(id: string): Locator {
+    return this.page.locator(`.menu-row[data-id="${id}"] > .menu-mark`);
   }
 
-  /** Chooses the next climb from the action, as the person can: one tap, or two keys and back. */
-  async chooseNextClimb(): Promise<void> {
-    if (this.input === 'touch') {
-      await this.choices.filter({ has: this.page.locator(':checked') }).locator('+ .choice').tap();
-      return;
+  /** The line that plays a climb, a sprint or anything else with a file. */
+  climb({ id }: { id: string }): Locator {
+    return this.line(id);
+  }
+
+  async isMarked(id: string): Promise<void> {
+    await expect(this.page.locator('.menu-row[data-marked]')).toHaveAttribute('data-id', id);
+  }
+
+  /** From anywhere in the menu, puts the mark on a line, by the ids on the way to it. */
+  async goTo(...way: string[]): Promise<void> {
+    // What comes after a result ignores an early press.
+    if (this.isClockHeld) await this.wait(1000);
+    const back = this.page.locator('.start [data-back]');
+    while ((await back.count()) > 0) await this.pressOn(back);
+    for (const [i, id] of way.entries()) {
+      if (i < way.length - 1) await this.pressOn(this.line(id));
+      else await this.line(id).focus();
     }
-    await this.playButton.focus();
-    await this.page.keyboard.press('Shift+Tab');
-    await this.page.keyboard.press('ArrowDown');
+    await this.isMarked(way.at(-1) ?? '');
+    // The lines come from the side.
+    await this.page.evaluate(() => Promise.all(document.querySelector('.menu-level')?.getAnimations().map(({ finished }) => finished) ?? []));
+    await this.settleTouch();
+  }
+
+  /** The same, and opens it. */
+  async openLine(...way: string[]): Promise<void> {
+    await this.goTo(...way);
+    await this.pressOn(this.playButton);
+  }
+
+  private async pressOn(element: Locator): Promise<void> {
+    await this.settleTouch();
+    if (this.input === 'touch') await element.tap();
+    else await element.press('Enter');
+  }
+
+  /** The browser takes two taps faster than this for a double one, and with the clock held the menu does too. */
+  private async settleTouch(): Promise<void> {
+    if (this.input === 'touch') await this.page.waitForTimeout(550);
+  }
+
+  /** Puts the mark on the climb of every area. */
+  async chooseNextClimb(): Promise<void> {
+    await this.goTo('play', 'arcade', 'climb', 'climb-all-areas');
   }
 
   button(key: Parameters<Translator['text']>[0]): Locator {
@@ -115,6 +150,8 @@ export class Game {
   async play(): Promise<void> {
     // The result ignores a press that comes too early.
     if (this.isClockHeld) await this.wait(1000);
+    // Only a line that plays has a record.
+    if ((await this.page.locator('.start').count()) > 0 && (await this.record.count()) === 0) await this.goTo('again');
     if (this.input === 'touch') await this.playButton.tap();
     else await this.page.keyboard.press('Enter');
     await this.question();
@@ -169,6 +206,7 @@ export class Game {
 
   /** The record on the start. */
   async recordTotal(): Promise<number> {
+    if ((await this.record.count()) === 0) await this.goTo('again');
     return numberIn(this.record.locator('.sr-only').first());
   }
 
@@ -197,12 +235,8 @@ export class Game {
     if (this.isClockHeld) await this.wait(1000);
   }
 
-  /** A row of the menu in a theme with water, and in the others a button beside the action. */
   async openEvolution(): Promise<void> {
-    if (await this.page.locator('.start .menu-bar').isVisible()) {
-      await this.page.getByRole('radio', { name: this.texts.text('evolution.title'), exact: true }).check();
-      await this.playButton.click();
-    } else await this.button('evolution.title').click();
+    await this.openLine('evolution', 'levels');
     const map = this.page.locator('.evolution-map');
     await this.until(map);
     await expect(map).toBeVisible();
@@ -210,22 +244,54 @@ export class Game {
     if (this.isClockHeld) await this.wait(1000);
   }
 
-  /** In the menu of a theme with water, the options are the scene of the last row. */
-  async openSettings(): Promise<void> {
-    if ((await this.page.locator('.start .menu-scene').count()) > 0) await this.choices.last().click();
+  /** `image`, `audio` or `language`. */
+  async openSettings(group: string): Promise<void> {
+    if ((await this.page.locator('.start').count()) === 0) return;
+    await this.openLine('system', 'settings', group);
+    await expect(this.page.locator('.start[data-values]')).toBeVisible();
+  }
+
+  /** A setting on the screen: a slider with its value in words, or a switch. */
+  setting(key: Parameters<Translator['text']>[0]): Locator {
+    const name = this.texts.text(key);
+    return this.page.getByRole('slider', { name, exact: true }).or(this.page.getByRole('switch', { name, exact: true }));
+  }
+
+  /** Goes to the side until the value is the wanted one. */
+  async set(key: Parameters<Translator['text']>[0], value: string | boolean): Promise<void> {
+    const setting = this.setting(key);
+    if (typeof value === 'boolean') {
+      await setting.press(value ? 'ArrowLeft' : 'ArrowRight');
+      return expect(setting).toBeChecked({ checked: value });
+    }
+    for (let i = 0; i < 20 && (await setting.getAttribute('aria-valuetext')) !== value; i++) await setting.press('ArrowRight');
+    await expect(setting).toHaveAttribute('aria-valuetext', value);
+  }
+
+  /** What a setting offers, from the value in use and once around. */
+  async offers(key: Parameters<Translator['text']>[0]): Promise<string[]> {
+    const setting = this.setting(key);
+    const count = Number(await setting.getAttribute('aria-valuemax')) + 1;
+    const seen: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const value = (await setting.getAttribute('aria-valuetext')) ?? '';
+      seen.push(value);
+      await setting.press('ArrowRight');
+      await expect(setting).not.toHaveAttribute('aria-valuetext', value);
+    }
+    return seen;
   }
 
   async import(file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
-    await this.openSettings();
+    await this.goTo('system', 'history', 'import');
     const chooser = this.page.waitForEvent('filechooser');
-    await this.button('history.import').click();
+    await this.playButton.click();
     await (await chooser).setFiles(file);
     await this.waitForReport();
   }
 
   async export(): Promise<void> {
-    await this.openSettings();
-    await this.button('history.export').click();
+    await this.openLine('system', 'history', 'export');
     await this.waitForReport();
   }
 

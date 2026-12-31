@@ -64,10 +64,7 @@ for (const input of ['keyboard', 'touch'] as const) {
       await game.isReady();
       // The start ignores a press that comes too early.
       await game.wait(1000);
-      if (input === 'touch') await game.climb(allAreas).tap();
-      else await game.climb(allAreas).check();
-      await expect(game.climb(allAreas)).toBeChecked();
-      await game.playButton.focus();
+      await game.chooseNextClimb();
       await game.climbRun();
       const { total } = await game.sum();
       expect(total).toBeGreaterThan(0);
@@ -75,7 +72,7 @@ for (const input of ['keyboard', 'touch'] as const) {
       // The next day, in a page that was loaded again.
       await page.clock.pauseAt((await page.evaluate(() => Date.now())) + aDay);
       await game.reload();
-      await expect(game.climb(allAreas)).toBeChecked();
+      await expect(game.playButton).toHaveAccessibleDescription(new RegExp(`^${allAreas.name.en}\\.`));
       expect(await game.recordTotal()).toBe(total);
       await expect(game.record).toContainText(number(total));
       expect(await storedTraining(page)).toEqual(kept);

@@ -2,6 +2,19 @@ import { expect } from './fixtures';
 import type { Game } from './game';
 import { scenario } from './trainingGame';
 
+/** One line of each level of the menu that no other step opens. */
+const menuLevels = [
+  ['play', 'play'],
+  ['arcade', 'play', 'arcade'],
+  ['training', 'play', 'training', 'test'],
+  ['progress', 'evolution', 'records'],
+  ['system', 'system', 'credits'],
+  ['settings', 'system', 'settings', 'audio'],
+  ['picture', 'system', 'settings', 'image', 'theme'],
+  ['sound', 'system', 'settings', 'audio', 'sound'],
+  ['language', 'system', 'settings', 'language', 'locale'],
+] as const;
+
 /** Goes through every screen and calls `inspect` with each one standing still. Needs the clock held. */
 export async function visitScreens(game: Game, inspect: (screen: string) => Promise<void>): Promise<void> {
   const { page } = game;
@@ -16,8 +29,11 @@ export async function visitScreens(game: Game, inspect: (screen: string) => Prom
   await inspect('start without a record');
   await game.chooseNextClimb();
   await inspect('start with another climb chosen');
-  await page.keyboard.press('ArrowUp');
-  await game.playButton.focus();
+  for (const [name, ...way] of menuLevels) {
+    await game.goTo(...way);
+    await inspect(`menu: ${name}`);
+  }
+  await game.goTo('again');
   await game.play();
   await inspect('question');
   expect(await game.answer('right')).toBe('hit');
@@ -76,8 +92,7 @@ export async function visitScreens(game: Game, inspect: (screen: string) => Prom
   await expect(game.report).toHaveText(game.texts.text('history.emptyFile'));
   await inspect('accepted import');
 
-  await page.locator('.choice', { has: page.getByRole('radio', { name: game.texts.text('sprint.title'), exact: true }) }).click();
-  await page.locator('.level').last().click();
+  await game.goTo('play', 'arcade', 'sprint', 'sprint-hard');
   await inspect('start with a Sprint chosen');
   await game.play();
   await inspect('question of a Sprint');

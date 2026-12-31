@@ -9,7 +9,6 @@ import { runAt, TrainingGame } from './trainingGame';
 
 /** The whole game with the themes of the tests. */
 const address = 'e2e/themes/';
-const picker = (page: Page) => page.getByLabel('Angle');
 const root = (page: Page) => page.locator('html');
 
 /** Opens with the theme of the bands already chosen, and with a tilt if there is one. */
@@ -51,22 +50,25 @@ test('leans 4° at first, changes at once and never shows the old one on the nex
   const seen = () => page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)]);
   const game = new Game(page);
   await game.open(address);
-  await expect(picker(page)).toHaveCount(0);
+  await game.openSettings('image');
+  const angle = game.setting('tilt.label');
+  await expect(angle).toHaveCount(0);
   await expect(root(page)).not.toHaveAttribute('data-tilt');
 
-  await page.getByLabel('Theme').selectOption({ label: 'Banded' });
-  await expect(picker(page).locator('option')).toHaveText(['4°', '10°', 'Straight numbers', 'All straight']);
-  await expect(picker(page)).toHaveValue('deg4');
+  await game.set('theme.label', 'Banded');
+  expect(await game.offers('tilt.label')).toEqual(['4°', '10°', 'Straight numbers', 'All straight']);
   await expect(root(page)).toHaveAttribute('data-tilt', 'deg4');
 
-  await picker(page).selectOption({ label: '10°' });
+  await game.set('tilt.label', '10°');
   await expect(root(page)).toHaveAttribute('data-tilt', 'deg10');
-  await page.reload();
-  await expect(picker(page)).toHaveValue('deg10');
+  await game.reload();
+  await expect(root(page)).toHaveAttribute('data-tilt', 'deg10');
   expect(await seen()).toEqual(['deg10']);
 
-  await page.getByLabel('Theme').selectOption({ label: 'Mix' });
-  await expect(picker(page)).toHaveCount(0);
+  await game.openSettings('image');
+  await expect(angle).toHaveAttribute('aria-valuetext', '10°');
+  await game.set('theme.label', 'Mix');
+  await expect(angle).toHaveCount(0);
   await expect(root(page)).not.toHaveAttribute('data-tilt');
 });
 
@@ -235,8 +237,10 @@ test.describe('on a phone', () => {
     await choose(page, 'deg10');
     const game = new TrainingGame(page);
     await game.openWithHeldClock(address);
-    await expect(page.getByLabel('Theme')).toHaveValue('banded');
-    await expect(picker(page)).toHaveCount(0);
+    await game.openSettings('image');
+    await expect(game.setting('theme.label')).toHaveAttribute('aria-valuetext', 'Banded');
+    await expect(game.setting('tilt.label')).toHaveCount(0);
+    await game.goTo('again');
     await expect(root(page)).not.toHaveAttribute('data-tilt');
     await game.climbRun();
     await expect.poll(() => storedLooks(page)).toEqual([{ theme: 'banded' }]);

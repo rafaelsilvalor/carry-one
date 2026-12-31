@@ -25,6 +25,7 @@ interface Props {
   training: TrainingScenario;
   /** What can set a record. */
   runs: readonly (ClimbScenario | SprintScenario)[];
+  opensOn: (typeof tabs)[number];
   onTrain(): void;
   onStart(): void;
 }
@@ -35,12 +36,12 @@ const tabs = ['levels', 'records'] as const;
 const fullTide = 10;
 
 /** What the person masters, how each level goes and the records. It only reads: nothing is stored here. */
-export function EvolutionScreen({ training, runs, onTrain, onStart }: Props) {
+export function EvolutionScreen({ training, runs, opensOn, onTrain, onStart }: Props) {
   const { text } = useI18n();
   const [read, setRead] = useState<Read | null>(null);
   /** Another number reads it again. */
   const [reading, setReading] = useState(0);
-  const [tab, setTab] = useState<(typeof tabs)[number]>('levels');
+  const [tab, setTab] = useState(opensOn);
   /** `null` is the level where the person is. */
   const [chosen, setChosen] = useState<SkillTag | null>(null);
   const mainButton = useRef<HTMLButtonElement>(null);

@@ -38,7 +38,6 @@ async function playEveryRun(page: Page): Promise<Played> {
 
   await game.goToStart();
   await game.choose(light);
-  await game.playButton.focus();
   await game.play();
   for (const kind of ['right', 'wrong', 'right'] as const) await answer(game, kind);
   await game.question();
@@ -115,9 +114,10 @@ test('takes the three runs to another device in one file, with the same Progress
   await other.openWithHeldClock();
   await other.import(file);
   await expect(other.report).toContainText(text('history.added', { count: 3 }));
+  await other.goTo('play', 'arcade', 'climb', addSub.id);
   await expect(other.climb(addSub)).toHaveAccessibleDescription(`${addSub.description.en} ${text('start.record')} ${number(climb)}`);
   await other.choose(light);
-  await expect(other.difficulty(light)).toHaveAccessibleDescription(`${text('start.record')} ${number(sprint)}`);
+  await expect(other.difficulty(light)).toHaveAccessibleDescription(`${light.description.en} ${text('start.record')} ${number(sprint)}`);
 
   await game.openEvolution();
   await other.openEvolution();

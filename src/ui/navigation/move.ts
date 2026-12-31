@@ -1,6 +1,6 @@
 import { nearest, type Direction } from './nearest';
 
-const pressable = 'button, input, select, a[href]';
+const pressable = 'button, input, select, a[href], [role="slider"]';
 
 /** Where the marks can go: the open dialog, the help over a run, or the screen. None while a question is open. */
 function scopeOf(): Element | null {
@@ -15,7 +15,7 @@ export function move(direction: Direction): boolean {
   const all = [...scope.querySelectorAll<HTMLElement>(pressable)].filter(isReachable);
   const from = all.find((element) => element === document.activeElement);
   // After a click on nothing, the first press only shows where the mark is.
-  if (from === undefined) return mark(all.find((element) => element.matches('.play')) ?? all.find(isChecked) ?? all[0]);
+  if (from === undefined) return mark(all.find((element) => element.matches('.play, [data-marked] > .menu-mark')) ?? all.find(isChecked) ?? all[0]);
   if ((direction === 'left' || direction === 'right') && step(from, direction === 'right' ? 1 : -1)) return true;
 
   // A list that wraps in lines goes one by one, or a menu that uses the sides would hide the one beside it.
@@ -109,7 +109,7 @@ const isRadio = (element: HTMLElement): element is HTMLInputElement => element i
 const isChecked = (element: HTMLElement) => isRadio(element) && element.checked;
 
 function isReachable(element: HTMLElement): boolean {
-  if (element.matches(':disabled') || element.closest('[inert]') !== null || element.closest('.water-names') !== null) return false;
+  if (element.matches(':disabled') || element.closest('[inert]') !== null || element.closest('.water-names') !== null || element.tabIndex < 0) return false;
   const { left, right } = boxOf(element);
   return right > left && element.checkVisibility({ visibilityProperty: true });
 }

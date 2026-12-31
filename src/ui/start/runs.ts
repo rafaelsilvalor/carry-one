@@ -23,21 +23,6 @@ export function loadRuns(files: readonly unknown[]): { climbs: ClimbScenario[]; 
   return { climbs: climbs.sort(byDifficulty), sprints: sprints.sort(byDifficulty), errors };
 }
 
-/** One line of the start. All the sprints share one, and `choice` is the difficulty that it opens. */
-export interface Row {
-  choice: Scenario;
-  sprints?: readonly SprintScenario[];
-}
-
-/** `lastSprint` is the difficulty that the person chose before, if any. */
-export function rowsOf(choices: readonly Scenario[], chosen: Scenario, lastSprint: string | null): Row[] {
-  const sprints = choices.filter((choice) => choice.run === 'sprint');
-  const [first] = sprints;
-  if (first === undefined) return choices.map((choice) => ({ choice }));
-  const choice = chosen.run === 'sprint' ? chosen : (sprints.find(({ id }) => id === lastSprint) ?? first);
-  return choices.flatMap((other): Row[] => (other === first ? [{ choice, sprints }] : other.run === 'sprint' ? [] : [{ choice: other }]));
-}
-
 /** The wanted scenario, or the first one. Undefined only when there is none at all. */
 export function chooseScenario(choices: readonly Scenario[], wantedId: string | null): Scenario | undefined {
   return choices.find(({ id }) => id === wantedId) ?? choices[0];

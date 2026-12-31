@@ -39,23 +39,23 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the language on opening the game', () => {
   it('follows the browser on first use', () => {
     stubBrowser(['pt-PT', 'en']);
-    expect(screen()).toContain('Idioma');
+    expect(screen()).toContain('Evolução');
   });
 
   it('prefers the saved choice', () => {
     stubBrowser(['pt-BR'], 'en');
-    expect(screen()).toContain('Language');
+    expect(screen()).toContain('Progress');
   });
 
   it('goes back to the browser when the saved language no longer exists', () => {
     stubBrowser(['pt-BR'], 'xx');
-    expect(screen()).toContain('Idioma');
+    expect(screen()).toContain('Evolução');
   });
 
   it('works with the storage blocked', () => {
     stubBrowser(['pt-BR']);
     blockStorage();
-    expect(screen()).toContain('Idioma');
+    expect(screen()).toContain('Evolução');
   });
 });
 

@@ -208,7 +208,7 @@ function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false, 
     };
 
     const find = (event: PointerEvent | MouseEvent): Floating | undefined => {
-      if (!hasCredits || (event.target instanceof Element && event.target.closest('button, a, label, .screen-actions, .start-options'))) return undefined;
+      if (!hasCredits || (event.target instanceof Element && event.target.closest('button, a, label, .screen-actions, .menu-list'))) return undefined;
       const near = floating
         .filter(({ height }) => visible(height) > 0.35)
         .map((one) => ({ one, place: placeOf(one, edge, screen) }))
