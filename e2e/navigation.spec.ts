@@ -5,13 +5,14 @@ import { Game } from './game';
 /** Three ways to say the same. The pad is a made-up one, in the standard layout. */
 const ways = ['arrows', 'WASD', 'gamepad'] as const;
 type Way = (typeof ways)[number];
-type Press = 'up' | 'down' | 'left' | 'right' | 'choose' | 'back';
+/** To leave a question, a pad has a button of its own: there, B writes a number. */
+type Press = 'up' | 'down' | 'left' | 'right' | 'choose' | 'back' | 'leave';
 
 const keys: Record<Exclude<Way, 'gamepad'>, Record<Press, string>> = {
-  arrows: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', choose: 'Enter', back: 'Escape' },
-  WASD: { up: 'w', down: 's', left: 'a', right: 'd', choose: 'Enter', back: 'Escape' },
+  arrows: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', choose: 'Enter', back: 'Escape', leave: 'Escape' },
+  WASD: { up: 'w', down: 's', left: 'a', right: 'd', choose: 'Enter', back: 'Escape', leave: 'Escape' },
 };
-const buttons: Record<Press, number> = { choose: 0, back: 1, up: 12, down: 13, left: 14, right: 15 };
+const buttons: Record<Press, number> = { choose: 0, back: 1, up: 12, down: 13, left: 14, right: 15, leave: 9 };
 
 declare global {
   interface Window {
@@ -159,11 +160,11 @@ for (const way of ways) {
           await to('climb-add-sub');
           await press('choose');
           await game.question();
-          await press('back');
+          await press('leave');
           await expect(page.getByRole('dialog')).toBeVisible();
           await press('back');
           await expect(page.getByRole('dialog')).toBeHidden();
-          await press('back', 'right');
+          await press('leave', 'right');
           await expect(page.getByRole('dialog').getByRole('button').last()).toBeFocused();
           await expectMark(page);
           await press('choose');
@@ -315,7 +316,7 @@ test.describe('with the pad on a phone', () => {
     await game.goTo('again');
     await pressPad(page, buttons.choose);
     await game.question();
-    await pressPad(page, buttons.back);
+    await pressPad(page, buttons.leave);
     await expect(page.getByRole('dialog').locator('.pad-hints')).toBeVisible();
   });
 });
