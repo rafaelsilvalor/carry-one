@@ -99,6 +99,8 @@
   "motion.water": "Water moves in questions",
   "music.label": "Music",
   "music.volume": "Volume of the music",
+  "pad.back": "Back",
+  "pad.choose": "Choose",
   "placement.again": "The test is optional, and it can only move you forward. If it ends at a level lower than yours, your level stays the same.",
   "mistake.flippedSign": "It looks like a sign was flipped.",
   "mistake.halfway.add": "{typed} is {done}. Still to do: add {missing}.",

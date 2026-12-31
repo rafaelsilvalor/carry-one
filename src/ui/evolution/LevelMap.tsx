@@ -22,15 +22,16 @@ export function LevelMap({ evolution, chosen, onChoose }: Props) {
   /** The browser would go around in the order of the page, and not of what the person sees. */
   const onKey = (event: KeyboardEvent<HTMLElement>) => {
     if (!event.key.startsWith('Arrow') || event.ctrlKey || event.metaKey || event.altKey) return;
-    event.preventDefault();
     const next = besideOf(columns, chosen, event.key);
+    // Past its edges, the key leaves the map.
     if (next === undefined) return;
+    event.preventDefault();
     event.currentTarget.querySelector<HTMLInputElement>(`[value="${next}"]`)?.focus();
     onChoose(next);
   };
 
   return (
-    <div className="evolution-map" role="radiogroup" aria-label={text('evolution.levels')} onKeyDown={onKey}>
+    <div className="evolution-map" data-own-arrows role="radiogroup" aria-label={text('evolution.levels')} onKeyDown={onKey}>
       {columns.map(({ id: area, sign, levels }) => (
         <div key={area} className="evolution-column">
           <p aria-hidden="true">

@@ -99,6 +99,8 @@
   "motion.water": "Água se move na conta",
   "music.label": "Música",
   "music.volume": "Volume da música",
+  "pad.back": "Voltar",
+  "pad.choose": "Escolher",
   "placement.again": "O teste é opcional e só pode levar você para a frente. Se ele terminar em um nível mais baixo que o seu, o seu nível continua o mesmo.",
   "mistake.flippedSign": "Parece que um sinal foi trocado.",
   "mistake.halfway.add": "{typed} é {done}. Faltou somar {missing}.",

@@ -116,7 +116,7 @@ export function TrainingEnd({ run, keeping, onAgain, onStart }: Props) {
         <PlayButton ref={againButton} onPlay={() => void closeWith(onAgain)}>
           {text('training.again')}
         </PlayButton>
-        <button type="button" className="to-start" onClick={() => void closeWith(onStart)}>
+        <button type="button" className="to-start" data-back onClick={() => void closeWith(onStart)}>
           {text('result.toStart')}
         </button>
       </div>

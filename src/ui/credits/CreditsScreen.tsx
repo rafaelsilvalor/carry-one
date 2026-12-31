@@ -38,7 +38,7 @@ export function CreditsScreen({ onStart }: { onStart(): void }) {
         </ul>
       </div>
       <div className="screen-actions">
-        <PlayButton ref={back} onPlay={onStart}>
+        <PlayButton ref={back} isBack onPlay={onStart}>
           {text('credits.back')}
         </PlayButton>
       </div>

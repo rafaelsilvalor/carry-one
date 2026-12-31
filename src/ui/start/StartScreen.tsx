@@ -149,19 +149,24 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
     const { target, key } = event;
     // Until the next frame, what became inert still has the focus.
     if (isLeaving || !(target instanceof HTMLElement)) return;
-    const isDifficulty = target.closest('.levels') !== null;
     const isInOptions = options.current?.contains(target) ?? false;
-    if (key === 'Escape' && isInOptions) return playButton.current?.focus({ preventScroll: true });
+    if (key === 'Escape' && isInOptions) {
+      event.preventDefault();
+      return playButton.current?.focus({ preventScroll: true });
+    }
     const across = { ArrowRight: 1, ArrowLeft: -1 }[key];
     const step = across ?? { ArrowDown: 1, ArrowUp: -1 }[key];
     if (step === undefined || isInOptions) return;
+    if (key === 'ArrowRight' && isInSettings) {
+      event.preventDefault();
+      return onAction();
+    }
     // Up and down go through the list, and the sides through the difficulties of the Sprint.
     const rows = [...(page.current?.querySelectorAll<HTMLInputElement>(across === undefined ? '.choice input' : '.levels input') ?? [])];
-    const isOwn = target instanceof HTMLInputElement && isDifficulty === (across !== undefined);
-    if (rows.length === 0 || (isOwn && rows.includes(target))) return;
+    if (rows.length === 0) return;
     event.preventDefault();
     const next = rows[(rows.findIndex(({ checked }) => checked) + step + rows.length) % rows.length];
-    // From here on the arrows are the ones of the browser, which also says the new choice aloud.
+    // With the focus, a screen reader says the new choice aloud.
     next?.focus({ preventScroll: true });
     next?.click();
   };
@@ -227,7 +232,7 @@ export function StartScreen({ choices, chosen, lastSprint, onChoose, isReturning
           )}
         </div>
       </div>
-      <div ref={options} className="start-options" inert={isLeaving} onFocusCapture={setInSettings}>
+      <div ref={options} className="start-options" data-one-by-one inert={isLeaving} onFocusCapture={setInSettings}>
         {children}
         <button type="button" onClick={() => void onExport()}>
           {text('history.export')}

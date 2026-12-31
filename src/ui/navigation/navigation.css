@@ -1,0 +1,31 @@
+/* The buttons of the pad, in the corner that no screen uses. A run has its own there. */
+.pad-hints {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  background: var(--color-bg);
+  color: var(--color-text, CanvasText);
+  pointer-events: none;
+}
+
+.pad-hints kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border: 2px solid;
+  border-radius: 50%;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+}
+
+body:has(.run) .pad-hints,
+body:not(:has([data-back], .start[data-settings] .start-options :focus)) .pad-back {
+  display: none;
+}

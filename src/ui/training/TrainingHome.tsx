@@ -138,7 +138,7 @@ export function TrainingHome({ scenario, hasDecided, tools, onTools, onTrain, on
             </button>
           </>
         )}
-        <button type="button" className="to-start" onClick={() => goTo(onStart)}>
+        <button type="button" className="to-start" data-back onClick={() => goTo(onStart)}>
           {text('result.toStart')}
         </button>
       </div>

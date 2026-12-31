@@ -76,7 +76,7 @@ export function EvolutionScreen({ training, runs, onTrain, onStart }: Props) {
 
   const { mastered = 0, levels = [] } = known?.evolution ?? {};
   return (
-    <main className="screen evolution" onClickCapture={ignoreEarlyPress} onClick={onClick} onKeyDown={({ key }) => key === 'Escape' && onStart()}>
+    <main className="screen evolution" onClickCapture={ignoreEarlyPress} onClick={onClick}>
       <Water isOpen streak={(fullTide * mastered) / Math.max(1, levels.length)} />
       <WaterEdge />
       <div className="screen-body" data-tab={tab}>
@@ -106,7 +106,7 @@ export function EvolutionScreen({ training, runs, onTrain, onStart }: Props) {
         <PlayButton ref={mainButton} onPlay={onTrain}>
           {text('training.start')}
         </PlayButton>
-        <button type="button" className="to-start" onClick={onStart}>
+        <button type="button" className="to-start" data-back onClick={onStart}>
           {text('result.toStart')}
         </button>
       </div>

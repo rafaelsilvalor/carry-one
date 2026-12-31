@@ -92,7 +92,7 @@ export function ResultScreen({ run, keeping: firstKeeping, onPlay, onStart }: Pr
       </div>
       <div className="screen-actions">
         <PlayButton ref={playButton} onPlay={onPlay}>{text('result.again')}</PlayButton>
-        <button type="button" className="to-start" onClick={onStart}>
+        <button type="button" className="to-start" data-back onClick={onStart}>
           {text('result.toStart')}
         </button>
       </div>

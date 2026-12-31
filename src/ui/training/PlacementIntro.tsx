@@ -42,7 +42,7 @@ export function PlacementIntro({ scenario, hasProgress, onStart, onSkip }: Props
         <PlayButton ref={startButton} describedBy="placement-about" onPlay={onStart}>
           {text('placement.start')}
         </PlayButton>
-        <button type="button" className="to-start" onClick={onSkip}>
+        <button type="button" className="to-start" data-back onClick={onSkip}>
           {text(hasProgress ? 'placement.back' : 'placement.skip')}
         </button>
       </div>

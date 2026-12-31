@@ -6,6 +6,7 @@ import { catalogs } from './i18n/catalogs';
 import { I18nProvider } from './i18n/I18nProvider';
 import { PSEUDO_LOCALE, withPseudoLocale } from './i18n/pseudoLocale';
 import { MusicProvider } from './music/MusicProvider';
+import { Navigation } from './navigation/Navigation';
 import { SoundProvider } from './sound/SoundProvider';
 import { loadThemes } from './theme/loadThemes';
 import { themeFiles } from './theme/themeFiles';
@@ -31,6 +32,7 @@ export function mount(children: ReactNode, files = themeFiles): void {
           <ThemedSounds>
             <MusicProvider>{children}</MusicProvider>
           </ThemedSounds>
+          <Navigation />
         </ThemeProvider>
       </I18nProvider>
     </StrictMode>,

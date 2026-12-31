@@ -80,6 +80,7 @@ O núcleo nunca lê o relógio nem sorteia sozinho: tempo e semente entram como 
 - Use `tabular-nums` em contas, tempos e placares.
 - Durante a conta, nada pisca nem muda de lugar. Pontos e sequência só ganham destaque entre uma conta e outra. Relógio, só no Sprint.
 - Tudo funciona no teclado físico e no numérico da tela, no computador e no celular, e respeita `prefers-reduced-motion`.
+- Toda tela anda por setas, WASD e controle, e volta com Esc e B: ponha `data-back` no botão que volta (`docs/adr/0037`).
 
 ## Testes
 
