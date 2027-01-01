@@ -1,7 +1,7 @@
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import { usePadConnected } from '../navigation/padInUse';
-import { padWays, usePadWay, type PadWay } from '../navigation/padWay';
+import { padGuides, padWays, usePadGuide, usePadWay, type PadGuide, type PadWay } from '../navigation/padWay';
 import { useMusic } from '../music/useMusic';
 import { useSound } from '../sound/useSound';
 import type { Tilt } from '../theme/tilts';
@@ -24,6 +24,7 @@ export type Setting =
 const tiltNames: Record<Tilt, MessageKey> = { deg4: 'tilt.deg4', deg10: 'tilt.deg10', frame: 'tilt.frame', straight: 'tilt.straight' };
 const paceNames: Record<Pace, MessageKey> = { full: 'motion.full', soft: 'motion.soft', still: 'motion.still' };
 const wayNames: Record<PadWay, MessageKey> = { digits: 'pad.digits', soroban: 'pad.soroban' };
+const guideNames: Record<PadGuide, MessageKey> = { bar: 'pad.guideBar', drawing: 'pad.guideDrawing', both: 'pad.guideBoth', none: 'pad.guideNone' };
 /** From 5 to 100. */
 const volumes = Array.from({ length: 20 }, (_, i) => 5 * (i + 1));
 
@@ -35,6 +36,7 @@ export function useSettings(): Record<SettingId, Setting | undefined> {
   const { isOn, setOn } = useSound();
   const { choice: music, choose: setMusic } = useMusic();
   const [padWay, setPadWay] = usePadWay();
+  const [padGuide, setPadGuide] = usePadGuide();
   const hasPad = usePadConnected();
   const inQuestions = (part: 'waterInQuestions' | 'constantsInQuestions'): Setting | undefined =>
     water === undefined || motion.pace === 'still'
@@ -71,6 +73,13 @@ export function useSettings(): Record<SettingId, Setting | undefined> {
           padWays.map((id) => ({ id, name: text(wayNames[id]) })),
           padWay,
           (id) => setPadWay(padWays.find((way) => way === id) ?? padWay),
+        )
+      : undefined,
+    padGuide: hasPad
+      ? optionsOf(
+          padGuides.map((id) => ({ id, name: text(guideNames[id]) })),
+          padGuide,
+          (id) => setPadGuide(padGuides.find((guide) => guide === id) ?? padGuide),
         )
       : undefined,
   };

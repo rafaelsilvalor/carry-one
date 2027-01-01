@@ -31,7 +31,9 @@ A 3 ficou de fora porque resolveria a conta: em 47 + 38, lançar 40, 7, 30 e 8 d
 
 - Uma mão termina o algarismo quando solta todos os botões dela. Assim, dois dedos que não chegam juntos ainda fazem um número só.
 - Durante a conta, B é um número e não volta. Menu abre a pergunta de sair, e nela o controle volta a andar como nos menus.
-- Quem usa o controle vê os botões no lugar das teclas, do mesmo tamanho. Teclado, mouse ou toque trazem as teclas de volta.
+- Quem usa o controle escolhe a ajuda na tela: a **barra**, com os botões no lugar das teclas, o **desenho** das duas metades do controle, **os dois** ou **nenhuma**, para quem já decorou. Trocar de ajuda não move a conta. Teclado, mouse ou toque trazem as teclas de volta.
+- No desenho, cada número fica no lugar do botão, e X, Y, B e A têm as cores do Xbox em todos os temas. O botão apertado fica da cor do texto, porque o vermelho já é o B.
+- O desenho precisa de uma janela de 800 por 600. Em uma menor, e na ajuda passo a passo do Treino, a barra fica no lugar dele.
 - Cada resposta guarda a entrada: `gamepad_digits` ou `gamepad_soroban`.
 
 **Limite:** os recordes ainda não se separam por entrada. Como ela já fica guardada, dá para separar depois sem perder o que foi jogado. Guardar números e trocar de ferramenta continuam só no teclado e no toque.

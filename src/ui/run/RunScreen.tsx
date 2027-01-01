@@ -27,6 +27,7 @@ import { Digits } from './Digits';
 import { shownNumbers, type Keeping } from './keeping';
 import { Keypad, type Key } from './Keypad';
 import { PadKeys } from './PadKeys';
+import { usePadGuide } from '../navigation/padWay';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
 import { ToolSketch } from './ToolSketch';
 import './run.css';
@@ -113,6 +114,7 @@ export function RunScreen<Run extends AnyRun>({
   const { read: readElapsed, start: startClock } = useRunClock(durationMs !== undefined);
   const isEnterHeld = useHeldEnter();
   const isPadInUse = usePadInUse();
+  const [padGuide] = usePadGuide();
   const hasRoom = useMedia(roomForTools);
   const helpedUntil = useRef(-Infinity);
 
@@ -273,6 +275,7 @@ export function RunScreen<Run extends AnyRun>({
       data-moment={feedback?.moment}
       data-great={praised?.isGreat || undefined}
       data-tool={tool}
+      data-pad={isPadInUse ? padGuide : undefined}
       // Keeps the focus off a pressed key, or the next Enter would press it again.
       // In the help, a click gives the focus as anywhere else.
       onMouseDown={(event) => {
@@ -296,7 +299,7 @@ export function RunScreen<Run extends AnyRun>({
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
-        {isPadInUse ? (
+        {isPadInUse && padGuide !== 'none' ? (
           <svg className="pad-menu" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 6h18M3 12h18M3 18h18" />
           </svg>
@@ -312,7 +315,7 @@ export function RunScreen<Run extends AnyRun>({
       </div>
       {/* It keeps its place under the help, so the question stays where it is while the help is not taller. */}
       <Keypad onPress={onPress} />
-      {isHelping || isLeaving ? null : <PadKeys typed={view.phase === 'question' ? view.typed : ''} onPress={onPress} onWrite={onWrite} />}
+      {isHelping || isLeaving ? null : <PadKeys typed={view.phase === 'question' ? view.typed : ''} onPress={onPress} onWrite={onWrite} hasRoom />}
       {isHelping ? (
         <div className="run-help">
           <MistakeHelp feedback={feedback} isPaused={isLeaving} onContinue={goOn} />

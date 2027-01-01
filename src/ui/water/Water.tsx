@@ -135,8 +135,9 @@ function Sea({ streak = 0, isAsking = false, splash = null, hasCredits = false, 
         edge = { atTop: one.left - slope * one.top, slope };
       }
       // What is at the bottom of the screen covers it.
-      const floor = (page.querySelector('.run-help') ?? page.querySelector('.run-keys, :not(.start-main) > .screen-actions'))?.getBoundingClientRect();
-      bed = { top: screen.height * 0.22, bottom: floor?.top ?? screen.height };
+      const floor = page.querySelector('.run-help') ?? page.querySelector('.run-keys, :not(.start-main) > .screen-actions');
+      const isShown = floor !== null && getComputedStyle(floor).visibility !== 'hidden';
+      bed = { top: screen.height * 0.22, bottom: isShown ? floor.getBoundingClientRect().top : screen.height };
       wake.current();
     };
 

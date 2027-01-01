@@ -20,6 +20,8 @@ Pedido de Rafael em 31/12/2026: escrever as regras das telas do jogo, para nenhu
 5. **O desenho não encosta no menu.** Barra em pé pode sair por baixo ou por cima da tela. Barra deitada começa e termina dentro da água.
 6. **O desenho não inventa.** Se fala do que a pessoa fez, usa os dados dela. Se não há dado, fica o contorno. Um desenho que só ilustra uma ideia, como o do Histórico, não leva número nem placa. Pontos de jogos diferentes não se comparam.
 
+**Exceção:** o desenho do controle na conta tem contorno, curva e as quatro cores do Xbox. Rafael pediu em 01/01/2027, para ajudar a decorar os botões. Vale só para ele.
+
 ## Placa
 
 7. **Uma placa azul-escura, reta** quando o ângulo é o de números retos. Tem no máximo três linhas: o que é, o número grande e o detalhe, como em `Recorde`, `2.070`, `Degrau 7 de 8`. O relógio do Sprint é a exceção, com o recorde em uma segunda placa.

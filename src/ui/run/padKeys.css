@@ -122,6 +122,193 @@
   }
 }
 
+/* Nothing on the screen, for who already knows the buttons. The place of the keys stays, so the question does too. */
+.run[data-pad='none'] > .run-keys {
+  visibility: hidden;
+}
+
+.pad-drawing {
+  display: none;
+}
+
+/* The drawing needs room under the answer. In a smaller window, the bar takes its place. */
+@media (min-width: 800px) and (min-height: 600px) {
+  .run[data-pad='drawing'] > :is(.run-keys, .run-pad) {
+    visibility: hidden;
+  }
+
+  .run:is([data-pad='drawing'], [data-pad='both']) {
+    --pad-height: calc(22vh - 32px);
+    --pad-start: 8vw;
+    --pad-width: 84vw;
+  }
+
+  .run[data-pad='drawing'] {
+    --pad-height: min(26vh, 34vh - 62px);
+  }
+
+  .pad-drawing {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    grid-area: 2 / 1 / 3 / -1;
+    align-self: end;
+    justify-content: space-between;
+    width: var(--pad-width);
+    margin: 0 0 1vh var(--pad-start);
+    pointer-events: none;
+  }
+
+  .run[data-pad='drawing'] > .pad-drawing {
+    grid-row-end: 4;
+  }
+
+  /* They share the row with the drawing, which would take it. */
+  .run:has(> .pad-drawing) > .run-stage {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  .run > .pad-drawing svg {
+    width: auto;
+    height: var(--pad-height);
+    overflow: visible;
+    fill: none;
+    stroke: none;
+  }
+
+  /* With bands, everything starts on the left: what is said about the answer goes between the two hands. */
+  [data-tilt] .run:is([data-pad='drawing'], [data-pad='both']) {
+    --pad-width: 64vw;
+  }
+
+  [data-tilt] .run:is([data-pad='drawing'], [data-pad='both']) .run-note {
+    padding-left: calc(var(--pad-start) + var(--pad-height) + 1.5vw);
+  }
+
+  /* Smaller, and its line stays as tall, so nothing moves. */
+  [data-tilt] .run:is([data-pad='drawing'], [data-pad='both']) .run-said {
+    font-size: 0.78em;
+  }
+
+  /* The steepest answer comes down on the left, and the edge of the stripe comes in on the right. */
+  [data-tilt='deg10'] .run:is([data-pad='drawing'], [data-pad='both']) {
+    --pad-start: 11vw;
+    --pad-width: 56vw;
+  }
+
+  [data-tilt='deg10'] .run[data-pad='both'] {
+    --pad-height: calc(22vh - 58px);
+  }
+
+  [data-tilt='deg10'] .run:is([data-pad='drawing'], [data-pad='both']) .run-note {
+    padding-left: calc(var(--pad-start) + var(--pad-height) + 4vw);
+  }
+}
+
+.pad-body {
+  fill: var(--color-bg);
+  stroke: var(--color-hit);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.pad-button :is(rect, circle),
+.pad-cross {
+  fill: var(--color-surface);
+}
+
+.pad-edge {
+  fill: none;
+  stroke: var(--color-hit);
+  stroke-width: 28;
+}
+
+.pad-arc {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-width: 24;
+  /* A little shorter than its edge, which closes the two ends. */
+  stroke-dasharray: 96 100;
+  stroke-dashoffset: -2;
+}
+
+.pad-drawing text {
+  fill: var(--color-text);
+  font-size: 29px;
+  text-anchor: middle;
+}
+
+.pad-drawing .pad-edge ~ text {
+  font-size: 22px;
+}
+
+.pad-drawing .pad-edge ~ text[data-long] {
+  font-size: 18px;
+}
+
+.pad-drawing .pad-hand {
+  font-size: 20px;
+}
+
+.pad-erase {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+/* One that is held turns to the color of the text, because each color already says a button. */
+.pad-button[data-held] :is(rect, circle) {
+  fill: var(--color-text);
+}
+
+.pad-button[data-held] .pad-arc {
+  stroke: var(--color-text);
+}
+
+.pad-button[data-held] text {
+  fill: var(--color-bg);
+}
+
+.pad-button[data-held] .pad-erase {
+  stroke: var(--color-bg);
+}
+
+/* The colors of the buttons on an Xbox pad, the same in every theme: the person learns them from what is in the hand. */
+[data-button='x'] {
+  --button: #4cb0ff;
+}
+
+[data-button='y'] {
+  --button: #ffc933;
+}
+
+[data-button='b'] {
+  --button: #ff6b6b;
+}
+
+[data-button='a'] {
+  --button: #7ed957;
+}
+
+.pad-button:not([data-held]) circle {
+  fill: var(--button);
+}
+
+.pad-button:not([data-held]) circle + text {
+  fill: #0b1020;
+}
+
+.run-pad kbd:is([data-button='x'], [data-button='y'], [data-button='b'], [data-button='a']) {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  background: var(--button);
+  color: #0b1020;
+  line-height: 1;
+}
+
 /* The button that leaves, for who has a pad in the hands */
 .run-leave {
   position: relative;
@@ -167,5 +354,17 @@
   .run-pad [data-held] {
     background: Highlight;
     color: HighlightText;
+  }
+
+  .pad-button[data-held] :is(rect, circle) {
+    fill: Highlight;
+  }
+
+  .pad-button[data-held] .pad-arc {
+    stroke: Highlight;
+  }
+
+  .pad-button[data-held] text {
+    fill: HighlightText;
   }
 }

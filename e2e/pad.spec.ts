@@ -242,6 +242,113 @@ test('chooses the way in the menu, which only has it with a pad', async ({ page 
   await expect(other.locator('.menu-row[data-id="pad"]')).toHaveCount(0);
 });
 
+const guides = ['bar', 'drawing', 'both', 'none'] as const;
+
+test('shows the help that the person chose, and the question stays where it is', async ({ page }) => {
+  const game = new PadGame(page);
+  await game.openWithPad();
+  await game.walk('system', 'settings', 'pad');
+  await game.tapPad('down');
+  const setting = game.setting('pad.guide');
+  await expect(setting).toHaveAttribute('aria-valuetext', 'Bar');
+  for (const name of ['Drawing', 'Both', 'None', 'Bar']) {
+    await game.tapPad('right');
+    await expect(setting).toHaveAttribute('aria-valuetext', name);
+  }
+
+  let before: string[] | undefined;
+  for (const guide of guides) {
+    await page.evaluate((chosen) => localStorage.setItem('carry-one.pad-guide', chosen), guide);
+    await game.reload();
+    await game.wait(1000);
+    await game.walk('again');
+    await game.question();
+    await game.tapPad('left');
+    await expect(game.run.locator('.run-answer')).toHaveAttribute('aria-label', / 1$/);
+    const hasBar = guide === 'bar' || guide === 'both';
+    const hasDrawing = guide === 'drawing' || guide === 'both';
+    await expect(page.locator('.run-pad').filter({ visible: true })).toHaveCount(hasBar ? 1 : 0);
+    await expect(page.locator('.run-keys').filter({ visible: true })).toHaveCount(hasBar ? 1 : 0);
+    await expect(page.locator('.pad-drawing').filter({ visible: true })).toHaveCount(hasDrawing ? 1 : 0);
+    await expect(page.locator('.pad-menu')).toHaveCount(guide === 'none' ? 0 : 1);
+    const now = await page.locator('.run-question, .run-answer').evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())));
+    before ??= now;
+    expect(now, guide).toEqual(before);
+    // Who goes back to the keyboard or to the screen finds the keys again.
+    await page.keyboard.press('3');
+    await expect(page.locator('.run-keys')).toBeVisible();
+    await expect(page.locator('.pad-drawing')).toHaveCount(0);
+  }
+});
+
+test('lights on the drawing what is held', async ({ page }) => {
+  const game = new PadGame(page);
+  await game.openWithPad('soroban');
+  await page.evaluate(() => localStorage.setItem('carry-one.pad-guide', 'drawing'));
+  await game.reload();
+  await game.wait(1000);
+  await game.walk('again');
+  await game.question();
+  const lit = () => page.locator('.pad-button[data-held]').evaluateAll((all) => all.map((one) => one.getAttribute('data-button')).sort());
+  await game.hold('lt', 'up', 'a');
+  expect(await lit()).toEqual(['a', 'lt', 'up']);
+  await expect(page.locator('.pad-hand').first()).toHaveText('hundreds');
+  await game.letGo('lt', 'up', 'a');
+  expect(await lit()).toEqual([]);
+  await expect(page.locator('.pad-hand')).toHaveText(['tens', 'units']);
+});
+
+for (const chosenTheme of ['blue', 'mix'] as const) {
+  test.describe(`the drawing in ${chosenTheme}`, () => {
+    test.use({ chosenTheme });
+    for (const [width, height] of [[1280, 800], [1920, 1080], [1366, 650], [800, 600]] as const) {
+      test(`covers nothing at ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        const game = new PadGame(page);
+        await game.openWithPad();
+        for (const guide of ['drawing', 'both'] as const) {
+          await page.evaluate((chosen) => localStorage.setItem('carry-one.pad-guide', chosen), guide);
+          await game.reload();
+          await game.wait(1000);
+          await game.walk('again');
+          await game.question();
+          // The longest wrong answer, and what is said about it
+          for (let i = 0; i < 4; i++) await game.tapPad('lb');
+          await game.tapPad('rt');
+          await expect(page.locator('.run-said')).toBeVisible();
+          const covered = await page.locator('.pad-drawing svg').evaluateAll((halves, isOver) => {
+            const others = ['.run-answer i', '.run-question', '.run-said', ...(isOver ? ['.run-pad'] : [])].flatMap((name) => [...document.querySelectorAll(name)]);
+            return halves.flatMap((half) => {
+              const one = half.getBoundingClientRect();
+              const isOut = one.left < 0 || one.right > innerWidth || one.bottom > innerHeight;
+              const hit = others.filter((other) => {
+                const box = other.getBoundingClientRect();
+                return box.width > 0 && box.left < one.right && box.right > one.left && box.top < one.bottom && box.bottom > one.top;
+              });
+              return [...(isOut ? ['out of the screen'] : []), ...hit.map(({ className }) => className || 'cell')];
+            });
+          }, guide === 'both');
+          expect(covered, guide).toEqual([]);
+        }
+      });
+    }
+  });
+}
+
+test('keeps the bar where the drawing does not fit', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  const game = new PadGame(page);
+  await game.openWithPad();
+  await page.evaluate(() => localStorage.setItem('carry-one.pad-guide', 'drawing'));
+  await game.reload();
+  await game.wait(1000);
+  await game.walk('again');
+  await game.question();
+  await game.tapPad('left');
+  await expect(page.locator('.run-pad')).toBeVisible();
+  await expect(page.locator('.pad-drawing')).toBeHidden();
+});
+
 for (const [width, height] of [[1280, 800], [1366, 600], [800, 600], [390, 780], [320, 568], [740, 360]] as const) {
   test(`fits every button on the screen at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
