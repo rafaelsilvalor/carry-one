@@ -1,7 +1,7 @@
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import { usePadConnected } from '../navigation/padInUse';
-import { padGuides, padWays, usePadGuide, usePadWay, type PadGuide, type PadWay } from '../navigation/padWay';
+import { padGuides, padSizes, padWays, usePadGuide, usePadSize, usePadWay, type PadGuide, type PadSize, type PadWay } from '../navigation/padWay';
 import { useMusic } from '../music/useMusic';
 import { useSound } from '../sound/useSound';
 import type { Tilt } from '../theme/tilts';
@@ -25,6 +25,7 @@ const tiltNames: Record<Tilt, MessageKey> = { deg4: 'tilt.deg4', deg10: 'tilt.de
 const paceNames: Record<Pace, MessageKey> = { full: 'motion.full', soft: 'motion.soft', still: 'motion.still' };
 const wayNames: Record<PadWay, MessageKey> = { digits: 'pad.digits', soroban: 'pad.soroban' };
 const guideNames: Record<PadGuide, MessageKey> = { bar: 'pad.guideBar', drawing: 'pad.guideDrawing', both: 'pad.guideBoth', none: 'pad.guideNone' };
+const sizeNames: Record<PadSize, MessageKey> = { large: 'pad.sizeLarge', real: 'pad.sizeReal' };
 /** From 5 to 100. */
 const volumes = Array.from({ length: 20 }, (_, i) => 5 * (i + 1));
 
@@ -37,6 +38,7 @@ export function useSettings(): Record<SettingId, Setting | undefined> {
   const { choice: music, choose: setMusic } = useMusic();
   const [padWay, setPadWay] = usePadWay();
   const [padGuide, setPadGuide] = usePadGuide();
+  const [padSize, setPadSize] = usePadSize();
   const hasPad = usePadConnected();
   const inQuestions = (part: 'waterInQuestions' | 'constantsInQuestions'): Setting | undefined =>
     water === undefined || motion.pace === 'still'
@@ -82,6 +84,14 @@ export function useSettings(): Record<SettingId, Setting | undefined> {
           (id) => setPadGuide(padGuides.find((guide) => guide === id) ?? padGuide),
         )
       : undefined,
+    padSize:
+      hasPad && (padGuide === 'drawing' || padGuide === 'both')
+        ? optionsOf(
+            padSizes.map((id) => ({ id, name: text(sizeNames[id]) })),
+            padSize,
+            (id) => setPadSize(padSizes.find((size) => size === id) ?? padSize),
+          )
+        : undefined,
   };
 }
 

@@ -26,7 +26,6 @@ interface Props {
 }
 
 const leaveTexts: LeaveTexts = {
-  question: 'training.leaveQuestion',
   warning: 'training.leaveWarning',
   stay: 'training.stay',
   leave: 'training.leave',
@@ -38,6 +37,7 @@ export function TrainingRun({ scenario, start, tools, onAnswer, onEnd }: Props) 
       <RunScreen<Training>
         start={() => openTraining(scenario, start, tools)}
         leaveTexts={leaveTexts}
+        canPause
         corner={({ run }) => <Corner run={run} />}
         praise={praise}
         mistakeHelp={Help}

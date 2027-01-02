@@ -19,7 +19,6 @@ const question = JSON.parse(search.get('question') ?? '{}') as Question;
 const typed = search.get('typed') ?? '';
 
 const leaveTexts = {
-  question: 'run.leaveQuestion',
   warning: 'run.leaveWarning',
   stay: 'run.stay',
   leave: 'run.leave',
@@ -108,6 +107,8 @@ function Page() {
       <LeaveDialog
         ref={leaving}
         texts={leaveTexts}
+        isRunning
+        onOptions={() => undefined}
         onLeave={() => leaving.current?.close()}
         onClose={() => setIsLeaving(false)}
       />

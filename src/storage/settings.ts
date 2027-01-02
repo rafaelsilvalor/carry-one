@@ -13,6 +13,7 @@ const TOOLS_KEY = 'carry-one.tools';
 const MOTION_KEY = 'carry-one.motion';
 const PAD_KEY = 'carry-one.pad';
 const PAD_GUIDE_KEY = 'carry-one.pad-guide';
+const PAD_SIZE_KEY = 'carry-one.pad-size';
 /** index.html reads it by this name, before any module of the game. */
 const PAGE_KEY = 'carry-one.page';
 
@@ -104,6 +105,14 @@ export function readPadGuide(): string | null {
 
 export function savePadGuide(guide: string): void {
   save(PAD_GUIDE_KEY, guide);
+}
+
+export function readPadSize(): string | null {
+  return read(PAD_SIZE_KEY);
+}
+
+export function savePadSize(size: string): void {
+  save(PAD_SIZE_KEY, size);
 }
 
 /** The tools for the Training, in the order they were chosen. Places until someone chooses, or chooses none. */

@@ -131,8 +131,33 @@ test('does not stop the clock while the person decides to leave, and leaving ear
   await game.skip(20_000);
   expect(await game.left()).toBe(before - 20);
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(game.standing).toHaveText(game.texts.text('result.leftRecord'));
+});
+
+test('says that the clock goes on over the settings of a run, and ends under them', async ({ page }) => {
+  const game = new SprintGame(page);
+  await game.openWithHeldClock();
+  await game.choose(light);
+  await game.play();
+  await game.answer('right');
+  await game.question();
+  const before = await game.left();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog').getByRole('heading')).toHaveText(game.texts.text('pause.running'));
+  await page.getByRole('button', { name: game.texts.text('menu.settings') }).click();
+  const options = page.locator('.run-options');
+  for (const level of ['image', 'theme']) {
+    await expect(options.locator('.clock-notice')).toBeVisible();
+    await expect(options.locator('.menu-row[data-marked]')).toHaveAttribute('data-id', level);
+    if (level === 'image') await page.keyboard.press('Enter');
+  }
+  await game.skip(20_000);
+  expect(await game.left()).toBe(before - 20);
+  await game.skip(101_000);
+  await game.isEnded();
+  await expect(options).toHaveCount(0);
 });
 
 test('ends under the question to leave too', async ({ page }) => {

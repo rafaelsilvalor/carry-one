@@ -164,7 +164,7 @@ for (const way of ways) {
           await expect(page.getByRole('dialog')).toBeVisible();
           await press('back');
           await expect(page.getByRole('dialog')).toBeHidden();
-          await press('leave', 'right');
+          await press('leave', 'down', 'down');
           await expect(page.getByRole('dialog').getByRole('button').last()).toBeFocused();
           await expectMark(page);
           await press('choose');

@@ -2,6 +2,8 @@
 
 **Situação:** decidido em 27/12/2026 ao montar a tela do Treino. Rafael confirmou em 28/12/2026.
 
+**Mudou em 02/01/2027:** o menu aberto no meio do Treino para o tempo da conta e os 10 minutos (docs/adr/0040). O resto vale.
+
 **Problema:** o Treino mostra uma dica depois do erro e não tem relógio na tela. É preciso dizer de quem é o tempo de ler a dica, o do diálogo de sair e o da aba escondida.
 
 **Escolha:**

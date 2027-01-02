@@ -73,7 +73,6 @@ function entryOf(run: Placement, day: number): Parameters<typeof keepPlacement>[
 }
 
 const leaveTexts: LeaveTexts = {
-  question: 'placement.leaveQuestion',
   warning: 'placement.leaveWarning',
   stay: 'placement.stay',
   leave: 'placement.leave',

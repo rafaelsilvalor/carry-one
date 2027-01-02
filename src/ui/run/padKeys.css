@@ -207,11 +207,17 @@
 }
 
 .pad-body,
-.pad-top path:first-child {
+.pad-top > path:first-child,
+.pad-top > g path {
   fill: var(--color-bg);
   stroke: var(--color-hit);
-  stroke-width: 3;
+  stroke-width: 6;
   stroke-linejoin: round;
+}
+
+/* Drawn larger than it was made. */
+.pad-top > g path {
+  stroke-width: 4.8;
 }
 
 .pad-button :is(rect, circle),
@@ -219,24 +225,19 @@
   fill: var(--color-surface);
 }
 
-.pad-dish {
-  fill: none;
+/* What is only there to recognize the pad. */
+.pad-line {
   stroke: var(--color-surface);
-  stroke-width: 2;
+  stroke-width: 5;
 }
 
 .pad-drawing text {
   fill: var(--color-text);
-  font-size: 32px;
+  dominant-baseline: central;
+}
+
+.pad-drawing text:not(.pad-hand) {
   text-anchor: middle;
-}
-
-.pad-drawing .pad-top text {
-  font-size: 22px;
-}
-
-.pad-drawing .pad-hand {
-  font-size: 22px;
 }
 
 .pad-drawing .pad-erase {
@@ -250,20 +251,21 @@
   fill: var(--color-text);
 }
 
-.pad-button[data-held].pad-top path:first-child {
+.pad-button[data-held].pad-top > path:first-child,
+.pad-button[data-held].pad-top > g path {
   fill: var(--color-text);
 }
 
-.pad-drawing .pad-button[data-held] text {
+.pad-drawing .pad-button[data-held]:not(.pad-top) text {
   fill: var(--color-bg);
 }
 
-.pad-drawing .pad-button[data-held] .pad-erase {
+.pad-drawing .pad-button[data-held]:not(.pad-top) .pad-erase {
   stroke: var(--color-bg);
 }
 
 /* The colors of `padLook.ts`, the same in every theme: the person learns them from what is in the hand. */
-.pad-button:not([data-held]) circle {
+.pad-button:not([data-held], .pad-small) circle {
   fill: var(--button);
 }
 
@@ -310,7 +312,8 @@
     fill: Highlight;
   }
 
-  .pad-button[data-held].pad-top path:first-child {
+  .pad-button[data-held].pad-top > path:first-child,
+  .pad-button[data-held].pad-top > g path {
     fill: Highlight;
   }
 

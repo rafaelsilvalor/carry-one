@@ -26,6 +26,10 @@
   font-size: 1rem;
 }
 
+.menu-path .clock-notice {
+  margin-left: 1.5em;
+}
+
 .menu-path button {
   min-height: 44px;
   padding: 0;
@@ -269,7 +273,7 @@
   }
 
   /* This line already has the buttons of the pad, so the corner has nothing to say. */
-  body:has(.menu-keys) > #root > .pad-hints {
+  body:has(.menu-keys) .pad-hints {
     display: none;
   }
 }

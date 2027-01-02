@@ -125,6 +125,34 @@ test('does not count a hidden tab in the ten minutes, but counts the reading aft
   await expect(game.end).toContainText(text('training.timeOver', { minutes: 10 }));
 });
 
+test('stops the time under the menu and hides the question, and goes on with the same one', async ({ page }) => {
+  const game = new TrainingGame(page);
+  await openAt(game, 'add_1d', 3);
+  await game.train();
+  await game.give('right');
+  await game.question();
+  const question = game.run.locator('.run-question');
+  const asked = await question.textContent();
+  await page.keyboard.press('Escape');
+  const menu = page.getByRole('dialog');
+  await expect(menu.getByRole('heading')).toHaveText(text('pause.stopped'));
+  await expect(question.locator('> *').first()).toBeHidden();
+  await menu.getByRole('button', { name: text('menu.settings') }).click();
+  await expect(page.locator('.run-options .clock-notice')).toHaveCount(0);
+  // More than the whole Training takes
+  await game.wait(700_000);
+  await page.keyboard.press('Escape');
+  await expect(menu.getByRole('button', { name: text('menu.settings') })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(question.locator('> *').first()).toBeVisible();
+  expect(await question.textContent()).toBe(asked);
+  await game.answer('right');
+  await game.question();
+  await expect.poll(async () => (await runNow(page))?.answers?.length).toBe(2);
+  expect((await runNow(page))?.answers?.[1]?.attempt.latencyMs).toBeLessThan(5000);
+});
+
 test('is a whole run when the person leaves the question that was open after ten minutes', async ({ page }) => {
   const game = new TrainingGame(page);
   await openAt(game, 'add_1d', 3);

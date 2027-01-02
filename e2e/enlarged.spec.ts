@@ -113,6 +113,7 @@ for (const chosenTheme of ['mix', 'blue']) {
           await page.keyboard.press('Escape');
           await check('leave dialog');
           await page.keyboard.press('Tab');
+          await page.keyboard.press('Tab');
           await page.keyboard.press('Enter');
           await game.wait(1000);
           await page.keyboard.press('Tab');

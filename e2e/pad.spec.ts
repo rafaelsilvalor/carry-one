@@ -277,6 +277,52 @@ test('shows the help that the person chose, and the question stays where it is',
   }
 });
 
+test('has the buttons of the drawing in the size that the person chose, and only asks with a drawing', async ({ page }) => {
+  const game = new PadGame(page);
+  await game.openWithPad();
+  await game.walk('system', 'settings', 'pad');
+  const size = game.setting('pad.size');
+  await expect(size).toHaveCount(0);
+  await game.tapPad('down');
+  await game.tapPad('right');
+  await game.tapPad('down');
+  await expect(size).toHaveAttribute('aria-valuetext', 'Larger');
+  await game.tapPad('right');
+  await expect(size).toHaveAttribute('aria-valuetext', 'True size');
+  await game.reload();
+  await game.wait(1000);
+  await game.walk('again');
+  await game.question();
+  await game.tapPad('left');
+  await expect(page.locator('.pad-drawing')).toHaveAttribute('data-size', 'real');
+});
+
+test('changes the way to write in the middle of a run, with the pad', async ({ page }) => {
+  const game = new PadGame(page);
+  await game.openWithPad();
+  await game.walk('again');
+  await game.question();
+  const question = await game.run.locator('.run-question').textContent();
+  await game.tapPad('menu');
+  await game.tapPad('down');
+  await game.tapPad('a');
+  for (let i = 0; i < 3; i++) await game.tapPad('down');
+  await expect(page.locator('.menu-row[data-marked]')).toHaveAttribute('data-id', 'pad');
+  await game.tapPad('a');
+  await game.tapPad('right');
+  await expect(game.setting('pad.way')).toHaveAttribute('aria-valuetext', 'Soroban');
+  await game.tapPad('b');
+  await game.tapPad('b');
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  await game.tapPad('b');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  // The news that the menu closed comes a moment later.
+  await expect(page.locator('.run-pad')).toBeVisible();
+  await game.tapPad('lb', 'up', 'x');
+  await expect(game.run.locator('.run-answer')).toHaveAttribute('aria-label', / 71$/);
+  expect(await game.run.locator('.run-question').textContent()).toBe(question);
+});
+
 test('lights on the drawing what is held', async ({ page }) => {
   const game = new PadGame(page);
   await game.openWithPad('soroban');

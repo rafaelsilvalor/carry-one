@@ -10,11 +10,11 @@ export interface RunClock {
 
 /**
  * A run with a duration counts from its first question, and nothing stops it. The others only count
- * the time that the screen is in front of the person.
+ * the time that the screen is in front of the person, and can be paused.
  */
-export function useRunClock(hasDuration: boolean): RunClock {
+export function useRunClock(hasDuration: boolean, isPaused: boolean): RunClock {
   const startedAt = useRef<number | null>(null);
-  const readInView = useTimeInView();
+  const readInView = useTimeInView(isPaused);
   const read = useCallback(() => {
     if (!hasDuration) return readInView();
     return startedAt.current === null ? 0 : Math.max(0, performance.now() - startedAt.current);

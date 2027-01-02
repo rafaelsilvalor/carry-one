@@ -278,6 +278,7 @@ test('does not exist in the Climb, the Sprint and the placement test', async ({ 
   await isWithout();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await new Game(page).isEnded().catch(() => undefined);
   await game.goToStart();

@@ -12,7 +12,7 @@ O que o jogo faz, em um lugar só. Os números ficam nos cenários; aqui está o
 
 - Cada degrau tem uma lista fixa de contas, tirada da semente. Quem erra recebe a próxima da mesma lista. Assim, duas pessoas com a mesma semente veem as mesmas contas.
 - Cada run nova usa outra semente. Só o Treino depende de quem joga.
-- Sair no meio encerra a run sem recorde. Não há pausa nas que valem recorde.
+- Sair no meio encerra a run sem recorde. Nada que é medido pausa: na Escalada, no Sprint e no teste de nível o tempo continua com o menu aberto, e a tela avisa. No Treino, ele para e a conta fica escondida (docs/adr/0040).
 - O tempo de resposta vai do aparecimento da conta até o Enter. Não há limite por conta na Escalada.
 
 ## Sprint
@@ -91,7 +91,7 @@ A tela que mostra o que a pessoa domina, os tempos dela e os recordes. Só lê o
 - A sugestão de um tempo-alvo menor aparece no fim do Treino, no máximo uma vez.
 - Um nível dominado continua mostrado como dominado depois que a pessoa sobe, embora a contagem recomece.
 - O Treino mostra pontos e sequência, mas não vale recorde.
-- **Os 10 minutos:** não há relógio na tela. Contam a leitura depois de um erro e o diálogo de sair, e não conta a aba escondida. A conta aberta quando o tempo acaba é terminada. Sair dela depois dos 10 minutos também conta como run inteira, sem essa conta (docs/adr/0022).
+- **Os 10 minutos:** não há relógio na tela. Conta a leitura depois de um erro, e não contam o menu aberto nem a aba escondida. A conta aberta quando o tempo acaba é terminada. Sair dela depois dos 10 minutos também conta como run inteira, sem essa conta (docs/adr/0022).
 - **Depois de um erro,** o jogo espera a pessoa continuar, e esse tempo não entra na resposta da conta seguinte.
 - **Sair:** a qualquer momento, e tudo o que foi respondido vale. Sair sem responder não muda nada.
 - **O nível mostrado** antes, no fim e depois do teste é sempre o que vale, calculado do que está guardado. Refazer o teste nunca tira um nível.

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { readPadGuide, readPadWay, savePadGuide, savePadWay } from '../../storage/settings';
+import { readPadGuide, readPadSize, readPadWay, savePadGuide, savePadSize, savePadWay } from '../../storage/settings';
 
 /** How a number is written with a pad: a button for each digit, or a hand for each place. */
 export const padWays = ['digits', 'soroban'] as const;
@@ -9,9 +9,14 @@ export type PadWay = (typeof padWays)[number];
 export const padGuides = ['bar', 'drawing', 'both', 'none'] as const;
 export type PadGuide = (typeof padGuides)[number];
 
+/** The buttons of the drawing: larger than the true ones, so the numbers are easy to read, or as they are. */
+export const padSizes = ['large', 'real'] as const;
+export type PadSize = (typeof padSizes)[number];
+
 /** Digits until someone chooses, because there is nothing to learn in them. */
 export const usePadWay = choiceOf(padWays, readPadWay, savePadWay);
 export const usePadGuide = choiceOf(padGuides, readPadGuide, savePadGuide);
+export const usePadSize = choiceOf(padSizes, readPadSize, savePadSize);
 
 /** One choice kept on the device, the same everywhere on the screen. The first option holds until someone chooses. */
 function choiceOf<Option extends string>(options: readonly [Option, ...Option[]], read: () => string | null, save: (option: string) => void) {

@@ -32,7 +32,7 @@ const menu: readonly Entry[] = [
           },
           { id: 'audio', drawing: 'audio', items: [{ setting: 'sound' }, { setting: 'music' }, { setting: 'volume' }] },
           { id: 'language', drawing: 'languages', items: [{ setting: 'locale' }] },
-          { id: 'pad', drawing: 'pad', items: [{ setting: 'padWay' }, { setting: 'padGuide' }] },
+          { id: 'pad', drawing: 'pad', items: [{ setting: 'padWay' }, { setting: 'padGuide' }, { setting: 'padSize' }] },
         ],
       },
       { id: 'history', drawing: 'history', items: [{ id: 'export', does: 'export', drawing: 'export' }, { id: 'import', does: 'import', drawing: 'import' }] },
@@ -54,6 +54,7 @@ const settingTexts = {
   locale: ['language.label', 'language.about'],
   padWay: ['pad.way', 'pad.wayAbout'],
   padGuide: ['pad.guide', 'pad.guideAbout'],
+  padSize: ['pad.size', 'pad.sizeAbout'],
 } as const satisfies Record<string, readonly [MessageKey, MessageKey]>;
 
 export type SettingId = keyof typeof settingTexts;
@@ -92,8 +93,8 @@ export type MenuItem =
 export interface MenuFacts {
   runs: readonly (ClimbScenario | SprintScenario)[];
   hasTraining: boolean;
-  /** What the first line plays. */
-  last: Scenario;
+  /** What the first line plays. Without it, there is no such line. */
+  last?: Scenario;
   /** False on the first visit, when there is nothing to go on with. */
   hasPlayed: boolean;
   /** The ones that exist now: without bands on the screen, there is no angle to choose. */
@@ -110,7 +111,7 @@ export function menuOf(facts: MenuFacts): Level {
       const [name, about] = settingTexts[setting];
       return facts.settings.has(setting) ? [{ kind: 'setting', id: setting, setting, name, about }] : [];
     }
-    if (entry.id === 'again') return [runOf(facts.last, { id: 'again', name: facts.hasPlayed ? 'menu.again' : 'menu.begin' })];
+    if (entry.id === 'again') return facts.last === undefined ? [] : [runOf(facts.last, { id: 'again', name: facts.hasPlayed ? 'menu.again' : 'menu.begin' })];
     if (needTraining.includes(entry.id) && !facts.hasTraining) return [];
     const shown: Shown = { id: entry.id, name: `menu.${entry.id}`, about: `menu.${entry.id}.about`, drawing: entry.drawing };
     if ('opens' in entry) return [{ ...shown, kind: 'screen', screen: entry.opens }];
@@ -124,6 +125,14 @@ export function menuOf(facts: MenuFacts): Level {
 
 function runOf(scenario: Scenario, { id = scenario.id, name = scenario.name }: { id?: string; name?: Words } = {}): MenuItem {
   return { kind: 'run', id, name, about: scenario.description, drawing: scenario, scenario };
+}
+
+/** Only the level of the settings, for who is in the middle of a run. */
+export function settingsOf(settings: MenuFacts['settings']): Level {
+  const inSystem = menuOf({ runs: [], hasTraining: false, hasPlayed: true, settings }).items.flatMap((item) => (item.kind === 'level' ? item.items : []));
+  const found = inSystem.find((item): item is Level => item.kind === 'level' && item.id === 'settings');
+  if (found === undefined) throw new Error('The menu has no settings');
+  return found;
 }
 
 /** The way from the first level to the line with the mark, by the ids. The last one is the line. */

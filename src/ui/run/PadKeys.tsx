@@ -6,7 +6,7 @@ import type { PadButton } from '../navigation/pad';
 import { PadGlyph } from '../navigation/PadGlyph';
 import { usePadInUse } from '../navigation/padInUse';
 import { usePadTyping } from '../navigation/padTyping';
-import { usePadGuide, usePadWay } from '../navigation/padWay';
+import { usePadGuide, usePadSize, usePadWay } from '../navigation/padWay';
 import type { InputSource } from '../../core/telemetry/attempt';
 import { EraseIcon, type Key } from './Keypad';
 import { PadDrawing, type PadLabels } from './PadDrawing';
@@ -53,6 +53,7 @@ export function PadKeys({ typed, onPress, onWrite, hasRoom = false }: Props) {
   const isInUse = usePadInUse();
   const [way] = usePadWay();
   const [guide] = usePadGuide();
+  const [size] = usePadSize();
   const [held, setHeld] = useState<ReadonlySet<PadButton>>(new Set());
   const [making, setMaking] = useState<Hands>({});
 
@@ -81,10 +82,11 @@ export function PadKeys({ typed, onPress, onWrite, hasRoom = false }: Props) {
   const names: Record<Side, MessageKey> = held.has(higher) ? { left: 'pad.thousands', right: 'pad.hundreds' } : { left: 'pad.tens', right: 'pad.units' };
   const drawing =
     !hasRoom || guide === 'bar' ? null : way === 'digits' ? (
-      <PadDrawing held={held} labels={{ ...digitLabels, rt: text('run.confirm') }} />
+      <PadDrawing held={held} size={size} labels={{ ...digitLabels, rt: text('run.confirm') }} />
     ) : (
       <PadDrawing
         held={held}
+        size={size}
         labels={{ ...handLabels, lt: up, rt: text('run.confirm') }}
         names={{ left: text(names.left), right: text(names.right) }}
       />

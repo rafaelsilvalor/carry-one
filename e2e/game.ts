@@ -226,7 +226,8 @@ export class Game {
   async leave(): Promise<void> {
     await this.page.keyboard.press('Escape');
     await expect(this.page.getByRole('dialog')).toBeVisible();
-    // The first button is the one to stay.
+    // After the ones to stay and to open the settings.
+    await this.page.keyboard.press('Tab');
     await this.page.keyboard.press('Tab');
     await this.page.keyboard.press('Enter');
     await expect(this.result).toBeVisible();

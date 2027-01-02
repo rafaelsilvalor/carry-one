@@ -20,7 +20,6 @@ interface Props {
 }
 
 const leaveTexts: LeaveTexts = {
-  question: 'run.leaveQuestion',
   warning: 'run.leaveWarning',
   stay: 'run.stay',
   leave: 'run.leave',

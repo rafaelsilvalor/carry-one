@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadRuns } from '../src/ui/start/runs';
 import { bars, languageBars, recordBars, type Bars } from '../src/ui/start/bars';
-import { enter, goUp, markOn, menuOf, spotAt, type Level, type MenuFacts, type MenuItem, type SettingId } from '../src/ui/start/menu';
+import { enter, goUp, markOn, menuOf, settingsOf, spotAt, type Level, type MenuFacts, type MenuItem, type SettingId } from '../src/ui/start/menu';
 import { advance, step, type Setting } from '../src/ui/start/useSettings';
 import { scenarioFiles } from '../src/ui/scenarioFiles';
 import english from '../locales/en.json';
@@ -9,7 +9,7 @@ import english from '../locales/en.json';
 const { climbs, sprints } = loadRuns(scenarioFiles);
 const [easiest] = climbs;
 if (easiest === undefined) throw new Error('There is no climb');
-const everySetting = new Set<SettingId>(['theme', 'tilt', 'pace', 'waterInQuestions', 'constantsInQuestions', 'sound', 'music', 'volume', 'locale', 'padWay', 'padGuide']);
+const everySetting = new Set<SettingId>(['theme', 'tilt', 'pace', 'waterInQuestions', 'constantsInQuestions', 'sound', 'music', 'volume', 'locale', 'padWay', 'padGuide', 'padSize']);
 const facts: MenuFacts = { runs: [...climbs, ...sprints], hasTraining: true, last: easiest, hasPlayed: true, settings: everySetting };
 
 /** Every line, with the way to it. */
@@ -46,6 +46,11 @@ describe('the menu', () => {
     expect(ways).toContain('play/arcade/climb');
     expect(ways.filter((way) => /sprint|training|evolution|image|language/.test(way))).toEqual([]);
     expect(ways).toContain('system/settings/audio/sound');
+  });
+
+  it('is the same list of settings over a run', () => {
+    const settings = linesOf(settingsOf(everySetting)).flatMap(({ item }) => (item.kind === 'setting' ? [item.setting] : []));
+    expect(settings.sort()).toEqual([...everySetting].sort());
   });
 
   it('starts instead of going on when nothing was played', () => {

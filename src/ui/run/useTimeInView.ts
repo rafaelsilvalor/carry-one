@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-/** Reads how long the screen has been in front of the person: a hidden tab does not count. */
-export function useTimeInView(): () => number {
+/** Reads how long the screen has been in front of the person: a hidden tab does not count, nor while it is paused. */
+export function useTimeInView(isPaused = false): () => number {
   const watch = useRef<{ ms: number; since: number | null }>({ ms: 0, since: null });
   const read = useCallback(() => {
     const { ms, since } = watch.current;
@@ -9,11 +9,11 @@ export function useTimeInView(): () => number {
   }, []);
   useEffect(() => {
     const update = () => {
-      watch.current = { ms: read(), since: document.hidden ? null : performance.now() };
+      watch.current = { ms: read(), since: document.hidden || isPaused ? null : performance.now() };
     };
     update();
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
-  }, [read]);
+  }, [read, isPaused]);
   return read;
 }

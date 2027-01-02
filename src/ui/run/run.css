@@ -257,23 +257,70 @@
 .run-leaving h2 {
   margin: 0 0 0.5rem;
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: min(1.75rem, 11vw);
   font-weight: var(--font-display-weight);
   line-height: 1.1;
 }
 
 .run-leaving div {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
   margin-top: 1.25rem;
 }
 
 .run .run-leaving button {
+  /* The longest word is whole with letters twice as large on a narrow phone. */
+  padding-inline: min(1rem, 2vw);
+  font-size: min(1em, 8vw);
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 6px;
+}
+
+/* A phone on its side has no height for three lines. */
+@media (max-height: 480px) {
+  .run-leaving {
+    width: min(38rem, 100vw - 2rem);
+  }
+
+  .run-leaving div {
+    flex-flow: row wrap;
+    margin-top: 0.75rem;
+  }
+}
+
+/* The pause of the Training: nobody works the question out with the time stopped. */
+.run[data-paused] :is(.run-question > *, .run-answer > *, .run-places) {
+  visibility: hidden;
+}
+
+.clock-notice {
+  color: var(--color-miss);
+}
+
+.clock-notice svg {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.35em;
+  vertical-align: -0.18em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+/* The settings over the run, as large as on the start. */
+.run-options {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  background: var(--color-bg);
+  border: 0;
 }
 
 /* A phone with the page zoomed to 200%. */

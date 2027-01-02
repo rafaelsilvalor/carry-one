@@ -13,17 +13,17 @@ import type { Setting } from './useSettings';
 interface Props {
   item: MenuItem;
   /** Undefined until it is read, and for what has none. */
-  standing: Standing | undefined;
-  known: KnownTraining | undefined;
-  training: TrainingScenario | undefined;
+  standing?: Standing | undefined;
+  known?: KnownTraining | undefined;
+  training?: TrainingScenario | undefined;
   /** What can set a record, and each one. */
-  runs: readonly Scenario[];
-  standings: Standings | undefined;
+  runs?: readonly Scenario[];
+  standings?: Standings | undefined;
   language: Setting | undefined;
 }
 
 /** What the marked line is, drawn on the water in large bars. The line says the same in words. */
-export function MenuScene({ item: { drawing }, standing, known, training, runs, standings, language }: Props) {
+export function MenuScene({ item: { drawing }, standing, known, training, runs = [], standings, language }: Props) {
   if (drawing === undefined) return null;
   if (drawing === 'tide') return known === undefined ? null : <EvolutionScene {...known} />;
   if (drawing === 'training') return training === undefined ? null : <RunScene chosen={training} standing={standing} />;
@@ -49,7 +49,7 @@ function BarsScene({ way, lanes, children }: Bars & { children?: ReactNode }) {
 }
 
 /** A bar for each run. Their points are not compared: each run has its own rules. */
-function RecordsScene({ runs, standings }: Pick<Props, 'runs' | 'standings'>) {
+function RecordsScene({ runs, standings }: { runs: readonly Scenario[]; standings: Standings | undefined }) {
   const { text, number } = useI18n();
   if (standings === undefined) return null;
   const hasRecord = runs.map(({ id }) => typeof standings.get(id)?.value === 'number');

@@ -4,9 +4,12 @@ const pressable = 'button, input, select, a[href], [role="slider"]';
 
 /** Where the marks can go: the open dialog, the help over a run, or the screen. None while a question is open. */
 function scopeOf(): Element | null {
-  const over = document.querySelector('dialog[open]') ?? document.querySelector('.run-help');
+  const over = openDialog() ?? document.querySelector('.run-help');
   return over ?? document.querySelector('main:not(.run)');
 }
+
+/** One can be over another. What is over the page comes last in it. */
+const openDialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
 
 /** Moves the mark, or changes the value of what has it. False when there was nothing to do on that side. */
 export function move(direction: Direction): boolean {
@@ -95,8 +98,8 @@ export function press(element: Element | null): void {
 
 /** Closes the dialog or goes to the screen before. */
 export function goBack(): boolean {
-  const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
-  if (dialog !== null) {
+  const dialog = openDialog();
+  if (dialog !== undefined) {
     dialog.close();
     return true;
   }

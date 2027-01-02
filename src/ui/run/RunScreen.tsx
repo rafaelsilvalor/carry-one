@@ -29,6 +29,7 @@ import { Keypad, type Key } from './Keypad';
 import { PadKeys } from './PadKeys';
 import { usePadGuide } from '../navigation/padWay';
 import { LeaveDialog, type LeaveTexts } from './LeaveDialog';
+import { OptionsDialog } from './OptionsDialog';
 import { ToolSketch } from './ToolSketch';
 import './run.css';
 import './bands.css';
@@ -77,6 +78,11 @@ interface Props<Run extends AnyRun> {
   corner(view: Exclude<RunView<Run>, { phase: 'ended' }>, readElapsed: () => number): ReactNode;
   /** In milliseconds, for a run that ends with time. Then nothing stops the clock, not even a hidden page. */
   durationMs?: number;
+  /**
+   * Whether the menu over the run stops its time and hides the question. Without it, the time goes on and the menu
+   * says so: what is measured never stops (docs/adr/0040).
+   */
+  canPause?: boolean;
   praise(i18n: I18n, feedback: Feedback<Run>): Praise;
   /**
    * What comes in the place of the keys after a mistake. With it, the mistake waits for `onContinue`
@@ -100,6 +106,7 @@ export function RunScreen<Run extends AnyRun>({
   leaveTexts,
   corner,
   durationMs,
+  canPause = false,
   praise,
   mistakeHelp: MistakeHelp,
   onAnswer,
@@ -111,7 +118,9 @@ export function RunScreen<Run extends AnyRun>({
   const [view, dispatch] = useReducer(updateView<Run>, null, start);
   const leaving = useRef<HTMLDialogElement>(null);
   const [isLeaving, setIsLeaving] = useState(false);
-  const { read: readElapsed, start: startClock } = useRunClock(durationMs !== undefined);
+  const [hasOptions, setHasOptions] = useState(false);
+  const { read: readElapsed, start: startClock } = useRunClock(durationMs !== undefined, canPause && isLeaving);
+  const openedAt = useRef<number | null>(null);
   const isEnterHeld = useHeldEnter();
   const isPadInUse = usePadInUse();
   const [padGuide] = usePadGuide();
@@ -122,8 +131,15 @@ export function RunScreen<Run extends AnyRun>({
     leaving.current?.showModal();
     // The focus on the first button may have scrolled past the question of the dialog.
     leaving.current?.scrollTo(0, 0);
+    // Opened again before the news that it closed, it is still the same pause.
+    openedAt.current ??= performance.now();
     setIsLeaving(true);
   }, []);
+  const closeMenu = () => {
+    if (canPause && openedAt.current !== null) dispatch({ type: 'resume', from: openedAt.current, to: performance.now() });
+    openedAt.current = null;
+    setIsLeaving(false);
+  };
 
   const feedback = view.phase === 'feedback' ? view : null;
   const asked = view.phase === 'question' ? view.run.question : null;
@@ -275,6 +291,7 @@ export function RunScreen<Run extends AnyRun>({
       data-moment={feedback?.moment}
       data-great={praised?.isGreat || undefined}
       data-tool={tool}
+      data-paused={(canPause && isLeaving) || undefined}
       data-pad={isPadInUse ? padGuide : undefined}
       // Keeps the focus off a pressed key, or the next Enter would press it again.
       // In the help, a click gives the focus as anywhere else.
@@ -327,9 +344,12 @@ export function RunScreen<Run extends AnyRun>({
       <LeaveDialog
         ref={leaving}
         texts={leaveTexts}
+        isRunning={!canPause}
+        onOptions={() => setHasOptions(true)}
         onLeave={() => dispatch({ type: 'leave', elapsedMs: readElapsed() })}
-        onClose={() => setIsLeaving(false)}
+        onClose={closeMenu}
       />
+      {hasOptions ? <OptionsDialog isRunning={!canPause} onClose={() => setHasOptions(false)} /> : null}
       <p className="sr-only" role="status">
         {/* Nobody hears what changes under the dialog, so it is said when the dialog closes. */}
         {isLeaving ? '' : (praised?.said ?? announcement(i18n, view))}

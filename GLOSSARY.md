@@ -160,6 +160,14 @@ _Evite_: modo, que é o do jogo; soroban para a **ferramenta** Casas
 O que a conta mostra a quem usa um controle: a **barra** dos botões, o **desenho** das duas metades, os dois ou nada.
 _Evite_: dica; ajuda sozinha, que é a que vem depois do erro
 
+**Tamanho dos botões** (`padSize`):
+Como o **desenho** do controle mostra os botões: **maiores**, para ler os números, ou no **tamanho real**.
+_Evite_: escala, zoom
+
+**Pausa** (`canPause`):
+O menu aberto no meio do **Treino**, com o tempo parado. Nas **runs** medidas o menu abre, mas não é uma pausa.
+_Evite_: pausa para o menu da Escalada, do Sprint ou do teste
+
 **Evolução** (`evolution`):
 A tela com os **níveis** dominados, o tempo e a acurácia de cada um por semana, e os **recordes**. Ela só lê o **histórico**: nada é guardado para ela.
 _Evite_: estatísticas, painel, progresso

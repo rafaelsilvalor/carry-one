@@ -44,6 +44,7 @@ class PlacementTest extends TrainingGame {
     await this.page.keyboard.press('Escape');
     await expect(this.page.getByRole('dialog')).toBeVisible();
     await this.page.keyboard.press('Tab');
+    await this.page.keyboard.press('Tab');
     await this.page.keyboard.press('Enter');
     await this.isEnded();
   }

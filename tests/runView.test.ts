@@ -77,6 +77,18 @@ describe('time', () => {
     expect(lastAttempt(view)).toMatchObject({ typed: '9', latencyMs: 100, firstKeyMs: 0 });
   });
 
+  it('leaves a pause out of the time of the question, before and after the first key', () => {
+    const before = after(opened(), shown(1000), { type: 'resume', from: 1500, to: 21_500 }, digit('9', 21_900), confirm(22_000));
+    expect(before.run.answers[0]?.attempt).toMatchObject({ latencyMs: 1000, firstKeyMs: 900 });
+    const later = after(opened(), shown(1000), digit('9', 1400), { type: 'resume', from: 1500, to: 21_500 }, confirm(22_000));
+    expect(later.run.answers[0]?.attempt).toMatchObject({ latencyMs: 1000, firstKeyMs: 400 });
+  });
+
+  it('counts only from the end of a pause that was there before the question', () => {
+    const view = after(opened(), shown(1000), { type: 'resume', from: 200, to: 5000 }, digit('9', 5300), confirm(5400));
+    expect(view.run.answers[0]?.attempt).toMatchObject({ latencyMs: 400, firstKeyMs: 300 });
+  });
+
   it('is never negative', () => {
     const view = after(opened(), shown(1000), digit('9', 990), confirm(980));
     expect(lastAttempt(view)).toMatchObject({ latencyMs: 0, firstKeyMs: 0 });

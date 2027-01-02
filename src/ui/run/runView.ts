@@ -99,6 +99,8 @@ export type RunEvent =
   | { type: 'swap' }
   | { type: 'confirm'; at: number; elapsedMs: number; source: Answer['inputSource'] }
   | { type: 'feedbackOver'; elapsedMs: number }
+  /** After a pause, which the open question leaves out of its time. */
+  | { type: 'resume'; from: number; to: number }
   /** Sent when the time of the run may be over. The run decides. */
   | { type: 'time'; elapsedMs: number }
   | { type: 'leave'; elapsedMs: number };
@@ -165,6 +167,13 @@ function updateQuestion<Run extends AnyRun>(view: QuestionView<Run>, event: RunE
       const { tools = [] } = view.kind;
       const next = tools[(tools.findIndex((tool) => tool === view.tool) + 1) % tools.length];
       return next === undefined || next === view.tool ? view : { ...view, tool: next, keeping: clearNumbers(view.keeping), hasSwapped: true };
+    }
+    case 'resume': {
+      const { shownAt, firstKeyAt } = view;
+      if (shownAt === null) return view;
+      // The question can have come to the screen already under the pause.
+      const pausedMs = event.to - Math.max(event.from, shownAt);
+      return { ...view, shownAt: shownAt + pausedMs, firstKeyAt: firstKeyAt === null ? null : firstKeyAt + pausedMs };
     }
     case 'confirm':
       return confirm(view, event);
