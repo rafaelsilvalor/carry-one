@@ -249,7 +249,7 @@
     font-size: 1rem;
   }
 
-  .menu-keys kbd {
+  .menu-keys kbd:not(.pad-face) {
     display: inline-block;
     margin-right: 0.25em;
     padding: 0.1em 0.5em;
@@ -257,9 +257,20 @@
     font: inherit;
   }
 
-  /* The buttons of the pad take their place. */
-  body:has(.pad-hints) .menu-keys {
-    visibility: hidden;
+  .menu-keys span {
+    display: flex;
+    gap: 0.35em;
+    align-items: center;
+  }
+
+  /* As tall as the buttons of the pad, which take the place of the keys. */
+  .menu-keys {
+    min-height: 2.6rem;
+  }
+
+  /* This line already has the buttons of the pad, so the corner has nothing to say. */
+  body:has(.menu-keys) > #root > .pad-hints {
+    display: none;
   }
 }
 

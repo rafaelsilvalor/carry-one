@@ -20,18 +20,21 @@ A 3 ficou de fora porque resolveria a conta: em 47 + 38, lançar 40, 7, 30 e 8 d
 | LB | 5 | 5 das dezenas |
 | X, Y, B, A | 6, 7, 8, 9 | 1, 2, 3, 4 das unidades |
 | RB | 0 | 5 das unidades |
-| LT | apaga um | segurado, a esquerda faz as centenas; um toque rápido diz "mil" |
+| LT | apaga um | segurado, a esquerda faz os milhares e a direita as centenas |
 | View | apaga tudo | apaga tudo |
 | RT | responde | responde |
 | Menu | sair | sair |
 
-**Exemplo:** para 78, no soroban, a esquerda aperta LB e cima (5 + 2) e a direita RB e B (5 + 3), tudo junto. Para 9.801: 9 com a direita, um toque em LT, LT com 8 na esquerda, e 1 com a direita.
+**Exemplo:** para 78, no soroban, a esquerda aperta LB e cima (5 + 2) e a direita RB e B (5 + 3), tudo junto. Para 3.212: segura LT, com 3 na esquerda e 2 na direita; solta LT, com 1 na esquerda e 2 na direita. Para 3.000, LT com 3 na esquerda já é o número inteiro.
+
+**O milhar:** a primeira regra era outra. Segurar LT fazia só as centenas, na esquerda, e um toque rápido em LT depois de um algarismo dizia "mil". Rafael chegou às contas com milhar e não achou como escrever 1.000. Desde 02/01/2027, LT sobe as duas mãos duas casas, com o mesmo par de mãos e sem contar tempo. O nome embaixo de cada mão muda enquanto LT está apertado.
 
 **Como funciona:**
 
 - Uma mão termina o algarismo quando solta todos os botões dela. Assim, dois dedos que não chegam juntos ainda fazem um número só.
 - Durante a conta, B é um número e não volta. Menu abre a pergunta de sair, e nela o controle volta a andar como nos menus.
 - Quem usa o controle escolhe a ajuda na tela: a **barra**, com os botões no lugar das teclas, o **desenho** das duas metades do controle, **os dois** ou **nenhuma**, para quem já decorou. Trocar de ajuda não move a conta. Teclado, mouse ou toque trazem as teclas de volta.
+- Como cada marca de controle se parece, com nomes e cores, está em `padLook.ts`. Hoje só há a do Xbox. Outra marca é outra entrada ali, e as dicas dos menus, a barra e a ajuda mudam juntas.
 - No desenho, cada número fica no lugar do botão, e X, Y, B e A têm as cores do Xbox em todos os temas. O botão apertado fica da cor do texto, porque o vermelho já é o B.
 - O desenho precisa de uma janela de 800 por 600. Em uma menor, e na ajuda passo a passo do Treino, a barra fica no lugar dele.
 - Cada resposta guarda a entrada: `gamepad_digits` ou `gamepad_soroban`.

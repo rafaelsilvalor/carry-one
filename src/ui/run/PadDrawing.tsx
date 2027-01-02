@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import type { PadButton } from '../navigation/pad';
+import { colorOf } from '../navigation/padLook';
 import type { Side } from './soroban';
 
 /** What a button of the drawing says. Erasing has no word. */
@@ -12,20 +14,21 @@ interface Props {
 }
 
 /** Of the left hand. The right one is its mirror, and only the buttons of the thumb are of another shape. */
-const width = 210;
-const body = 'M204 34H124C94 34 73 46 62 70C46 106 32 142 32 166C32 186 44 194 60 194C80 194 90 184 102 168C114 153 124 148 142 148H188Z';
-const bumper = 'M43 80C55 46 77 23 118 18';
+const width = 252;
+/** The front of the pad, cut near the middle: the shoulder, the grip going out and down, and the arch below. */
+const body = 'M246 76C206 71 176 72 150 79C130 84 119 92 113 104L85 97C74 126 62 160 56 194C50 226 50 252 62 270C76 290 104 288 121 266C135 248 147 227 165 215C177 208 190 206 206 206H232Z';
+/** Seen from the front: a band along the top, which turns down at the shoulder. */
+const bumper = 'M240 47C194 40 143 45 113 59C98 66 89 77 86 90L108 96C113 84 125 77 147 71C177 64 206 64 238 68Z';
+/** Seen from the side: flat on top, hollow where the finger pulls, and with the tip that comes out. */
+const trigger = 'M20 2H54C66 2 72 8 74 18C76 32 76 44 74 53C67 74 50 85 28 85H11C3 85 0 78 4 70C12 56 15 46 15 35C15 25 13 18 9 11C6 5 12 2 20 2Z';
 const eraser = 'M9 5h12v14H9l-7-7zM12 9l6 6m0-6-6 6';
-const trigger = 'M14 61C24 24 48 -2 92 -9';
 /** Half of a button of the left thumb, and how far from the middle those of the right one are. */
 const arm = 18;
-const reach = 34;
-/** How much the words lean on the arcs on top, as the arcs do. */
-const lean = -40;
+const reach = 37;
 
 const thumbs: Record<Side, { center: readonly [number, number]; buttons: readonly (readonly [PadButton, number, number])[] }> = {
-  left: { center: [122, 92], buttons: [['left', -1, 0], ['up', 0, -1], ['right', 1, 0], ['down', 0, 1]] },
-  right: { center: [width - 122, 92], buttons: [['x', -1, 0], ['y', 0, -1], ['b', 1, 0], ['a', 0, 1]] },
+  left: { center: [158, 144], buttons: [['left', -1, 0], ['up', 0, -1], ['right', 1, 0], ['down', 0, 1]] },
+  right: { center: [width - 158, 144], buttons: [['x', -1, 0], ['y', 0, -1], ['b', 1, 0], ['a', 0, 1]] },
 };
 const tops: Record<Side, { bumper: PadButton; trigger: PadButton; small: PadButton }> = {
   left: { bumper: 'lb', trigger: 'lt', small: 'view' },
@@ -49,7 +52,6 @@ export function PadDrawing({ labels, names, held }: Props) {
 function Half({ side, labels, name, held }: { side: Side; labels: PadLabels; name: string | undefined; held: ReadonlySet<PadButton> }) {
   const isLeft = side === 'left';
   const x = (at: number) => (isLeft ? at : width - at);
-  const turn = isLeft ? lean : -lean;
   const mirror = isLeft ? undefined : `matrix(-1 0 0 1 ${width} 0)`;
   const top = tops[side];
   const {
@@ -58,36 +60,36 @@ function Half({ side, labels, name, held }: { side: Side; labels: PadLabels; nam
   } = thumbs[side];
   const isHeld = (button: PadButton) => held.has(button) || undefined;
   return (
-    <svg viewBox={`0 -24 ${width} 220`}>
+    <svg viewBox={`0 0 ${width} 288`}>
       <g transform={mirror}>
         <path className="pad-body" d={body} />
       </g>
-      {([['trigger', trigger, 42, 15], ['bumper', bumper, 70, 38]] as const).map(([part, arc, atX, atY]) => (
-        <g key={part} className="pad-button" data-button={top[part]} data-held={isHeld(top[part])}>
-          <path className="pad-edge" d={arc} transform={mirror} />
-          <path className="pad-arc" d={arc} transform={mirror} pathLength={100} />
-          <Label text={labels[top[part]]} isErase={top[part] === 'lt' && labels.lt === undefined} at={[x(atX), atY]} turn={turn} />
+      {([['trigger', trigger, 44, 42, 0], ['bumper', bumper, 162, 56, -5]] as const).map(([part, shape, atX, atY, lean]) => (
+        <g key={part} className="pad-button pad-top" data-button={top[part]} data-held={isHeld(top[part])}>
+          <path d={shape} transform={mirror} />
+          <Label text={labels[top[part]]} isErase={top[part] === 'lt' && labels.lt === undefined} at={[x(atX), atY]} turn={isLeft ? lean : -lean} />
         </g>
       ))}
       <g className="pad-button pad-small" data-button={top.small} data-held={isHeld(top.small)}>
-        <rect x={x(180) - 15} y={42} width={30} height={20} rx={10} />
+        <rect x={x(216) - 15} y={84} width={30} height={20} rx={10} />
         {isLeft && name === undefined ? null : (
-          <path className="pad-erase" d={isLeft ? eraser : 'M4 7h16M4 12h16M4 17h16'} transform={`translate(${x(180) - 8.4} 43.6) scale(0.7)`} />
+          <path className="pad-erase" d={isLeft ? eraser : 'M4 7h16M4 12h16M4 17h16'} transform={`translate(${x(216) - 8.4} 85.6) scale(0.7)`} />
         )}
       </g>
+      {isLeft ? <circle className="pad-dish" cx={middle} cy={center} r={60} /> : null}
       {isLeft ? <rect className="pad-cross" x={middle - arm} y={center - arm} width={2 * arm} height={2 * arm} /> : null}
       {buttons.map(([button, right, down]) => {
         const far = isLeft ? 2 * arm : reach;
         const [atX, atY] = [middle + right * far, center + down * far];
         return (
           <g key={button} className="pad-button" data-button={button} data-held={isHeld(button)}>
-            {isLeft ? <rect x={atX - arm} y={atY - arm} width={2 * arm} height={2 * arm} rx={3} /> : <circle cx={atX} cy={atY} r={20} />}
+            {isLeft ? <rect x={atX - arm} y={atY - arm} width={2 * arm} height={2 * arm} rx={3} /> : <circle cx={atX} cy={atY} r={22} style={{ '--button': colorOf(button) } as CSSProperties} />}
             <Label text={labels[button]} at={[atX, atY]} />
           </g>
         );
       })}
       {name === undefined ? null : (
-        <text className="pad-hand" x={x(154)} y={174}>
+        <text className="pad-hand" x={x(207)} y={243}>
           {name}
         </text>
       )}

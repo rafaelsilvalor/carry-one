@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
 import type { PadButton } from '../navigation/pad';
+import { PadGlyph } from '../navigation/PadGlyph';
 import { usePadInUse } from '../navigation/padInUse';
 import { usePadTyping } from '../navigation/padTyping';
 import { usePadGuide, usePadWay } from '../navigation/padWay';
@@ -34,10 +35,6 @@ const hands: Record<Side, readonly (readonly [PadButton, string])[]> = {
 const digitLabels: PadLabels = Object.fromEntries(digits);
 const handLabels: PadLabels = Object.fromEntries([...hands.left, ...hands.right]);
 
-const letters: Partial<Record<PadButton, string>> = { x: 'X', y: 'Y', b: 'B', a: 'A', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', view: 'View' };
-/** Where the arrow of each one points, in degrees from up. */
-const turns: Partial<Record<PadButton, number>> = { up: 0, right: 90, down: 180, left: 270 };
-
 interface Props {
   typed: string;
   onPress(key: Key, source: InputSource): void;
@@ -68,7 +65,7 @@ export function PadKeys({ typed, onPress, onWrite, hasRoom = false }: Props) {
       setMaking({});
       onWrite('');
     } else if (way === 'soroban') {
-      const next = strike(making, typed, { pressed, held: nowHeld, at: performance.now() });
+      const next = strike(making, typed, { pressed, held: nowHeld });
       setMaking(next.hands);
       if (next.typed !== typed) onWrite(next.typed);
     } else {
@@ -80,24 +77,22 @@ export function PadKeys({ typed, onPress, onWrite, hasRoom = false }: Props) {
   usePadTyping((pressed, nowHeld) => flushSync(() => type(pressed, nowHeld)));
 
   if (!isInUse || guide === 'none') return null;
-  const hundreds = number(100);
-  const names: Record<Side, MessageKey> = { left: held.has(higher) ? 'pad.hundreds' : 'pad.tens', right: 'pad.units' };
+  const up = `×${number(100)}`;
+  const names: Record<Side, MessageKey> = held.has(higher) ? { left: 'pad.thousands', right: 'pad.hundreds' } : { left: 'pad.tens', right: 'pad.units' };
   const drawing =
     !hasRoom || guide === 'bar' ? null : way === 'digits' ? (
       <PadDrawing held={held} labels={{ ...digitLabels, rt: text('run.confirm') }} />
     ) : (
       <PadDrawing
         held={held}
-        labels={{ ...handLabels, lt: hundreds, rt: text('run.confirm') }}
+        labels={{ ...handLabels, lt: up, rt: text('run.confirm') }}
         names={{ left: text(names.left), right: text(names.right) }}
       />
     );
   const key = (button: PadButton, children: ReactNode, isWord = false) => (
     <span key={button} data-held={held.has(button) || undefined} data-word={isWord || undefined}>
       {children}
-      <kbd data-button={button}>
-        <ButtonName button={button} />
-      </kbd>
+      <PadGlyph button={button} />
     </span>
   );
   const answer = key('rt', text('run.confirm'), true);
@@ -117,7 +112,7 @@ export function PadKeys({ typed, onPress, onWrite, hasRoom = false }: Props) {
     <>
       {drawing}
       <div className="run-pad" data-way={way} aria-hidden="true">
-        {key(higher, `${hundreds} · ${number(1000)}`, true)}
+        {key(higher, up, true)}
         {(['left', 'right'] as const).map((side) => (
           <div key={side} className="run-hand">
             <small>{text(names[side])}</small>
@@ -128,15 +123,5 @@ export function PadKeys({ typed, onPress, onWrite, hasRoom = false }: Props) {
         {answer}
       </div>
     </>
-  );
-}
-
-function ButtonName({ button }: { button: PadButton }) {
-  const turn = turns[button];
-  if (turn === undefined) return letters[button];
-  return (
-    <svg className="pad-arrow" viewBox="0 0 10 10" style={{ rotate: `${turn}deg` }}>
-      <path d="M5 1l4 7H1z" />
-    </svg>
   );
 }

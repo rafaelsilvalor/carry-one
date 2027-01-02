@@ -13,18 +13,6 @@
   pointer-events: none;
 }
 
-.pad-hints kbd {
-  display: inline-grid;
-  place-items: center;
-  width: 1.6em;
-  height: 1.6em;
-  border: 2px solid;
-  border-radius: 50%;
-  font: inherit;
-  font-weight: 700;
-  line-height: 1;
-}
-
 /* Where there is no free corner, they have a line of their own and cover nothing. */
 @media (max-width: 799px), (max-height: 599px) {
   .pad-hints {

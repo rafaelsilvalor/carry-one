@@ -83,11 +83,7 @@ class PadGame extends TrainingGame {
       return [...(bead === undefined ? [] : [bead]), ...(digit > 4 ? [five] : [])];
     };
     const [units, tens, hundreds, thousands] = [0, 1, 2, 3].map((place) => Math.floor(answer / 10 ** place) % 10) as [number, number, number, number];
-    if (thousands > 0) {
-      await this.tapPad(...chord(thousands, hands.right));
-      await this.tapPad('lt');
-    }
-    if (hundreds > 0) await this.tapPad('lt', ...chord(hundreds, hands.left));
+    if (answer > 99) await this.tapPad('lt', ...chord(thousands, hands.left), ...chord(hundreds, hands.right));
     // As a person does, with both hands.
     await this.tapPad(...chord(tens, hands.left), ...chord(units, hands.right));
     await expect(this.run.locator('.run-answer')).toHaveAttribute('aria-label', new RegExp(` ${answer}$`));
@@ -292,7 +288,7 @@ test('lights on the drawing what is held', async ({ page }) => {
   const lit = () => page.locator('.pad-button[data-held]').evaluateAll((all) => all.map((one) => one.getAttribute('data-button')).sort());
   await game.hold('lt', 'up', 'a');
   expect(await lit()).toEqual(['a', 'lt', 'up']);
-  await expect(page.locator('.pad-hand').first()).toHaveText('hundreds');
+  await expect(page.locator('.pad-hand')).toHaveText(['thousands', 'hundreds']);
   await game.letGo('lt', 'up', 'a');
   expect(await lit()).toEqual([]);
   await expect(page.locator('.pad-hand')).toHaveText(['tens', 'units']);

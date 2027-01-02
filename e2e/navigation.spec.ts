@@ -252,12 +252,18 @@ for (const { theme, size } of [
 test('shows the buttons of the pad only to who uses it', async ({ page }) => {
   await plugPad(page);
   await new Game(page).open();
-  const hints = page.locator('.pad-hints');
-  await expect(hints).toBeHidden();
+  // In the place of the keys, which never moves
+  const line = page.locator('.menu-keys');
+  const placeOf = () => line.evaluate((one) => JSON.stringify(one.getBoundingClientRect()));
+  const before = await placeOf();
+  await expect(line).toContainText('Enter');
   await pressPad(page, buttons.down);
-  await expect(hints).toBeVisible();
+  await expect(line).not.toContainText('Enter');
+  await expect(line.locator('.pad-face')).toHaveText('A');
+  await expect(page.locator('.pad-hints')).toBeHidden();
+  expect(await placeOf()).toBe(before);
   await page.keyboard.press('ArrowDown');
-  await expect(hints).toBeHidden();
+  await expect(line).toContainText('Enter');
 });
 
 test('a direction held on the pad goes on', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/useI18n';
 import './navigation.css';
+import { PadGlyph } from './PadGlyph';
 import { usePadInUse } from './padInUse';
 
 /** What A and B do, only while a pad is in use. A dialog covers the ones of the page, so it has its own. */
@@ -9,10 +10,10 @@ export function PadHints() {
   return (
     <p className="pad-hints" aria-hidden="true">
       <span>
-        <kbd>A</kbd> {text('pad.choose')}
+        <PadGlyph button="a" /> {text('pad.choose')}
       </span>
       <span className="pad-back">
-        <kbd>B</kbd> {text('pad.back')}
+        <PadGlyph button="b" /> {text('pad.back')}
       </span>
     </p>
   );

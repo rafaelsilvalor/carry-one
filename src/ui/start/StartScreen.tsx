@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, use
 import type { ClimbScenario, Scenario, SprintScenario, TrainingScenario } from '../../core/scenario/loadScenario';
 import type { MessageKey } from '../i18n/translator';
 import { useI18n } from '../i18n/useI18n';
+import { PadCross, PadGlyph } from '../navigation/PadGlyph';
+import { usePadInUse } from '../navigation/padInUse';
 import '../screens.css';
 import type { ScreenText } from '../screenText';
 import { StorageProblem } from '../StorageProblem';
@@ -253,22 +255,28 @@ function Arrows({ isUp = false }: { isUp?: boolean }) {
   );
 }
 
-/** Which keys do what, for who has a keyboard. The pad has its own. */
+/** Which keys do what, or which buttons of the pad, always in the same place. */
 function Keys({ isSettings, isDeep }: { isSettings: boolean; isDeep: boolean }) {
   const { text } = useI18n();
+  const isPad = usePadInUse();
   return (
     <p className="menu-keys" aria-hidden="true">
       <span>
-        <kbd>
-          <Arrows isUp />
-        </kbd> {text('menu.move')}
+        {isPad ? (
+          <PadCross along="y" />
+        ) : (
+          <kbd>
+            <Arrows isUp />
+          </kbd>
+        )}{' '}
+        {text('menu.move')}
       </span>
       <span>
-        <kbd>{isSettings ? <Arrows /> : 'Enter'}</kbd> {text(isSettings ? 'menu.change' : 'menu.enter')}
+        {!isPad ? <kbd>{isSettings ? <Arrows /> : 'Enter'}</kbd> : isSettings ? <PadCross along="x" /> : <PadGlyph button="a" />} {text(isSettings ? 'menu.change' : 'menu.enter')}
       </span>
       {isDeep ? (
         <span>
-          <kbd>Esc</kbd> {text('menu.back')}
+          {isPad ? <PadGlyph button="b" /> : <kbd>Esc</kbd>} {text('menu.back')}
         </span>
       ) : null}
     </p>

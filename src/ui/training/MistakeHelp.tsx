@@ -4,6 +4,7 @@ import { explain, toolFor, type Explanation } from '../../core/engine/shortcut';
 import { readMistake } from '../../core/validators/readMistake';
 import { useI18n } from '../i18n/useI18n';
 import { Digits } from '../run/Digits';
+import { PadGlyph } from '../navigation/PadGlyph';
 import { usePadInUse } from '../navigation/padInUse';
 import { Keypad, type Key } from '../run/Keypad';
 import { PadKeys } from '../run/PadKeys';
@@ -267,7 +268,11 @@ function GoOn({ ref, isPaused, onContinue }: GoOnProps) {
 
 /** Says that A presses this one, while a pad is in use and the focus is here. */
 function PadA() {
-  return usePadInUse() ? <span className="pad-a" aria-hidden="true" /> : null;
+  return usePadInUse() ? (
+    <span className="pad-a" aria-hidden="true">
+      <PadGlyph button="a" />
+    </span>
+  ) : null;
 }
 
 /** One calculation: digits in cells of one width, and what the shortcut changed in another color. */

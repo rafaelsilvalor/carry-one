@@ -1,0 +1,35 @@
+/* The black of the pad and not of the theme: with it, the four colors are read over anything. */
+.pad-face {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border: 2px solid var(--button);
+  border-radius: 50%;
+  background: #11151c;
+  color: var(--button);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* A run gives its icons lines and no filling. */
+kbd > .pad-arrow {
+  width: 0.8em;
+  height: 0.8em;
+  fill: currentColor;
+  stroke: none;
+}
+
+.pad-cross-glyph {
+  width: 1.7em;
+  height: 1.7em;
+  fill: #11151c;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.pad-cross-glyph .pad-arms {
+  fill: currentColor;
+  stroke: none;
+}

@@ -3,12 +3,10 @@ import { heldButtons, type PadButton } from '../src/ui/navigation/pad';
 import { strike, type Hands } from '../src/ui/run/soroban';
 
 /** Plays what the fingers do: `+` presses, `-` lets go, and buttons in the same word go together. */
-function play(moves: string, typed = '', msEach = 100): string {
+function play(moves: string, typed = ''): string {
   let hands: Hands = {};
   const held = new Set<PadButton>();
-  let at = 0;
   for (const move of moves.split(' ')) {
-    at += msEach;
     const pressed: PadButton[] = [];
     for (const [, sign, name] of move.matchAll(/([+-])(\w+)/g)) {
       const button = name as PadButton;
@@ -18,7 +16,7 @@ function play(moves: string, typed = '', msEach = 100): string {
         pressed.push(button);
       }
     }
-    ({ hands, typed } = strike(hands, typed, { pressed, held: new Set(held), at }));
+    ({ hands, typed } = strike(hands, typed, { pressed, held: new Set(held) }));
   }
   return typed;
 }
@@ -35,8 +33,7 @@ describe('the soroban on a pad', () => {
       const [units, tens, hundreds, thousands] = [0, 1, 2, 3].map((place) => Math.floor(n / 10 ** place) % 10) as [number, number, number, number];
       const make = (digit: number, names: readonly string[], five: string) => (digit === 0 ? [] : [chord(digit, names, five, '+'), chord(digit, names, five, '-')]);
       const moves = [
-        ...(thousands > 0 ? [...make(thousands, right, 'rb'), '+lt', '-lt'] : []),
-        ...(hundreds > 0 ? ['+lt', ...make(hundreds, left, 'lb'), '-lt'] : []),
+        ...(n > 99 ? ['+lt', ...make(thousands, left, 'lb'), ...make(hundreds, right, 'rb'), '-lt'] : []),
         ...make(tens, left, 'lb'),
         ...make(units, right, 'rb'),
       ];
@@ -47,8 +44,10 @@ describe('the soroban on a pad', () => {
   it.each([
     ['both hands at once', '+lb+up+rb+b', '78'],
     ['the 5 a little later, and gone a little sooner', '+up +lb -lb -up', '70'],
-    ['the hundreds and the units at once', '+lt+down+rb+y', '407'],
-    ['the trigger a little later than the hand', '+down +lt -down-lt +left', '410'],
+    ['the thousands and the hundreds with the trigger held', '+lt +right+y -right-y -lt +left+y', '3212'],
+    ['a round thousand', '+lt+right -lt-right', '3000'],
+    ['the trigger a little later than the hands', '+right+y +lt -right-y-lt +left+y', '3212'],
+    ['the trigger gone a little sooner', '+lt +a -lt -a +up+rb', '425'],
     ['another button of the same hand before the first one is up', '+up +right -up -right', '30'],
   ])('takes %s', (_, moves, typed) => {
     expect(play(moves)).toBe(typed);
@@ -59,12 +58,8 @@ describe('the soroban on a pad', () => {
     expect(play('+down -down +rb+y -rb-y +right -right +rb+b -rb-b')).toBe('38');
   });
 
-  it('says "thousand" only with a quick press, after one digit', () => {
-    expect(play('+lt -lt', '9')).toBe('9000');
-    expect(play('+lt -lt', '9', 400)).toBe('9');
-    expect(play('+lt -lt', '98')).toBe('98');
-    expect(play('+lt -lt')).toBe('');
-    expect(play('+lt +left -left -lt', '9')).toBe('109');
+  it('does nothing with the trigger alone', () => {
+    expect(play('+lt -lt', '9')).toBe('9');
   });
 
   it('goes on from what the keyboard wrote', () => {
